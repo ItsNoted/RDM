@@ -1,0 +1,8 @@
+services:
+  rdm:
+    volumes:
+      - type: bind
+        source: "${RDM_MAGAZINES_DIR:?Set RDM_MAGAZINES_DIR to an absolute host path}"
+        target: /magazines
+        bind:
+          create_host_path: false

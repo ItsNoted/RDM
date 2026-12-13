@@ -36,9 +36,21 @@ Open [http://localhost:8080](http://localhost:8080), then go to **Admin → Sour
 | `data` → `/data` | SQLite catalog, settings, download history, search index, and generated covers |
 | `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
 
+### Choose where PDFs go
+
+To save PDFs in a folder you can open directly, set `RDM_MAGAZINES_DIR` to an absolute path on the Docker host. It can be on a local disk or a NAS that is already mounted on that host.
+
+~~~sh
+export RDM_MAGAZINES_DIR="/mnt/library/Magazines"
+mkdir -p "$RDM_MAGAZINES_DIR"
+docker compose -f compose.yaml -f compose.storage.yaml up -d --build
+~~~
+
+The folder needs to be writable by the container user (UID and GID `1000:1000` on Linux). Without the storage override, the default named volume remains in use. The database always stays separate. See [moving an existing library](docs/configuration.md#moving-existing-pdfs-to-a-host-folder) before switching storage.
+
 ### How downloads are saved
 
-The `/magazines` volume groups PDFs by publication and year. Here is an example:
+Whether you use a host folder or a Docker volume, RDM groups PDFs by publication and year. Here is an example:
 
 ```text
 /magazines/
