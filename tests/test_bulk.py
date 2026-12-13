@@ -3,8 +3,7 @@ from threading import Event,Lock
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
-from fastapi.testclient import TestClient
-from test_mdm import m, TMP
+from test_mdm import m, signed_in, TMP
 
 class BulkQueue(TestCase):
     def test_newest_first_no_overlap_or_duplicates(self):
@@ -35,7 +34,7 @@ class BulkQueue(TestCase):
                 if len(starts)==4:done.set()
             with m.lock:m.cancels.pop(jid,None)
         # Use an independent executor with the same actual worker count.
-        with ThreadPoolExecutor(max_workers=m.pool._max_workers) as worker, patch.object(m,'pool',worker),patch.object(m,'download',fake),TestClient(m.app) as client:
+        with ThreadPoolExecutor(max_workers=m.pool._max_workers) as worker, patch.object(m,'pool',worker),patch.object(m,'download',fake),signed_in() as client:
             route=f'/api/discover/{pid}/download-all'
             self.assertEqual(client.post(route).json(),dict(queued=4,skipped=1,unavailable=1))
             self.assertTrue(started.wait(3))
@@ -51,7 +50,7 @@ class BulkQueue(TestCase):
         for i in range(103):
             iid=m.issue(None,'Complete queue fixture','Issue '+str(i),'1920','https://example.com/all-'+str(i)+'.pdf',rights='Fixture rights')
         pid=m.sql('SELECT publication_id FROM issues WHERE id=?',(iid,),True)['publication_id']
-        with patch.object(m.pool,'submit') as worker,TestClient(m.app) as c:
+        with patch.object(m.pool,'submit') as worker,signed_in() as c:
             result=c.post(f'/api/public-domain/{pid}/download-all')
             self.assertEqual(result.status_code,200);self.assertEqual(result.json()['queued'],103)
             self.assertEqual(worker.call_count,103)

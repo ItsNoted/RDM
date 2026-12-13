@@ -21,9 +21,9 @@ cd Reader-Discovery-Manager
 docker compose up -d --build
 ~~~
 
-Open [http://localhost:8080](http://localhost:8080), then go to **Admin → Sources** to run your first scan. A scan catalogs issues; it does not automatically download PDFs. Automatic PDF downloads are off by default.
+Open [http://localhost:8080](http://localhost:8080) and sign in with username `admin` and password `admin`. RDM requires you to set a new password before opening the library. Then go to **Admin → Sources** to run your first scan. A scan catalogs issues; it does not automatically download PDFs. Automatic PDF downloads are off by default.
 
-**Keep RDM private.** The bundled app does not authenticate users. Compose listens on localhost by default. Use an authenticated reverse proxy or a private tunnel if you need remote access. Add only sources you trust.
+**Keep RDM private.** The login protects the library and settings. Compose listens on localhost by default, and the default password only works at a loopback address. For a LAN or remote installation, [set a strong first-run password before opening access](docs/configuration.md#sign-in-and-passwords), and use HTTPS or a private tunnel. Add only sources you trust.
 
 ## Sources
 

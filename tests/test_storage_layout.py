@@ -4,10 +4,9 @@ from pathlib import Path
 from threading import Event
 from unittest import TestCase
 from unittest.mock import patch
-from fastapi.testclient import TestClient
 import fitz
 import storage_layout as layout
-from test_mdm import m
+from test_mdm import m, signed_in
 
 class StorageLayout(TestCase):
     def test_names_and_safe_root(self):
@@ -62,6 +61,6 @@ class StorageLayout(TestCase):
             m.download(jid,item,str(m.ROOT),Event())
         row=m.sql('SELECT local_path FROM issues WHERE id=?',(item,),True)
         self.assertEqual(Path(row['local_path']).relative_to(m.ROOT),Path('Layout Fixture/2026/Layout Fixture - Spring–Summer 2026.pdf'))
-        with TestClient(m.app) as client:
+        with signed_in() as client:
             self.assertEqual(client.get('/files').status_code,200)
             self.assertEqual(client.get(f'/api/read/{item}').content,blob)

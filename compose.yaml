@@ -4,6 +4,8 @@ services:
     restart: unless-stopped
     environment:
       MDM_TRUSTED_HOSTS: localhost,127.0.0.1
+      RDM_INITIAL_PASSWORD: "${RDM_INITIAL_PASSWORD:-}"
+      RDM_SECURE_COOKIE: "${RDM_SECURE_COOKIE:-off}"
     ports:
       - "127.0.0.1:8080:8080"
     volumes:

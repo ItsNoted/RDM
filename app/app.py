@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import requests, fitz
 from bs4 import BeautifulSoup
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -18,6 +18,7 @@ import farm_publishers
 import auto_downloads
 import storage_layout
 import daily_scan
+from auth import Auth
 import source_categories
 from contextlib import asynccontextmanager, contextmanager
 
@@ -514,9 +515,11 @@ def scan(sid):
         sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',(((f'{count} catalog issues found' if s['kind'] in ('pdfmagaz','freemagazinespdf') else f'{count} PDF links found') if count else 'No matching issues found; check archive or adapter'),sid))
     except Exception as e: sql('UPDATE sources SET status=?,last_scan=CURRENT_TIMESTAMP WHERE id=?',('Error: '+str(e)[:180],sid))
 
+auth = Auth(DATA / "auth.sqlite3")
 daily_scanner=daily_scan.DailyScan(sql,lock,scan)
 @asynccontextmanager
 async def mdm_lifespan(_app):
+    auth.initialize()
     daily_scanner.start()
     try:
         yield
@@ -524,6 +527,7 @@ async def mdm_lifespan(_app):
         daily_scanner.close()
 
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
+app.middleware('http')(auth.middleware)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
 
 @app.get('/api/sources/daily')
@@ -544,15 +548,6 @@ def old_publication_link(legacy_id: str):
         if legacy_id == slug + "-" + sha256(key.encode()).hexdigest()[:16]:
             return RedirectResponse("/discover/" + str(row['publication_id']), status_code=301)
     raise HTTPException(404, "Magazine title not found")
-@app.middleware('http')
-async def protect(request:Request,call_next):
-    # Local trusted deployment; reject cross-origin writes and require JSON.
-    if request.method in ('POST','DELETE','PUT','PATCH'):
-        origin=request.headers.get('origin')
-        if origin and urlparse(origin).netloc!=request.headers.get('host'):
-            from fastapi.responses import JSONResponse
-            return JSONResponse({'detail':'Cross-origin write denied'},403)
-    return await call_next(request)
 @app.get('/')
 @app.get('/whats-new')
 @app.get('/about')

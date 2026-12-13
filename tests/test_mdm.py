@@ -1,17 +1,30 @@
 import os, tempfile, unittest, sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 TMP=tempfile.TemporaryDirectory(); os.environ['MDM_DATA']=TMP.name+'/data'; os.environ['MDM_STORAGE_ROOT']=TMP.name+'/magazines'
+os.environ['RDM_INITIAL_PASSWORD']='fixture log in password'
+os.environ['RDM_SECURE_COOKIE']='off'
 import app as m
+
+@contextmanager
+def signed_in():
+    with TestClient(m.app, base_url='http://localhost') as client:
+        response = client.post('/login', headers={'Origin': 'http://localhost'},
+                               data={'username':'admin','password':'fixture log in password'},
+                               follow_redirects=False)
+        assert response.status_code == 303 and response.headers['location'] == '/', response.text
+        yield client
+
 class TestMDM(unittest.TestCase):
     def test_sources_seed_once(self):
         before=m.sql('SELECT id,url FROM sources'); m.init(); self.assertEqual(before,m.sql('SELECT id,url FROM sources')); self.assertGreaterEqual(len(before),19)
     def test_grouping(self):
         a=m.issue(None,'Test Magazine','Issue 1','2024-01','https://example.com/one.pdf'); b=m.issue(None,'test magazine','Issue 2','2024-02','https://example.com/two.pdf'); self.assertEqual(m.sql('SELECT publication_id FROM issues WHERE id=?',(a,),True),m.sql('SELECT publication_id FROM issues WHERE id=?',(b,),True))
     def test_routes(self):
-        with TestClient(m.app) as c:
+        with signed_in() as c:
             for path in ['/','/discover','/discover/1','/library','/library/1','/downloads','/downloads/1','/admin','/admin/sources','/admin/sources/new','/admin/sources/1','/admin/settings','/issues/new','/issues/1','/issues/1/read','/issues/1/pdf']:
                 r=c.get(path); self.assertEqual(r.status_code,200,path); self.assertIn('Reading Discovery Manager',r.text)
             state=c.get('/api/state').json(); self.assertTrue(state['publications']); self.assertGreaterEqual(len(state['sources']),19)
@@ -21,7 +34,7 @@ class TestMDM(unittest.TestCase):
         self.assertEqual(m.publisher_scan(s,doc,s['url']),2); rows=m.sql('SELECT * FROM issues WHERE source_id=?',(sid,)); self.assertEqual(len(rows),2); self.assertEqual(rows[0]['publication_id'],rows[1]['publication_id']); self.assertEqual(rows[0]['cover'],'https://example.org/cover.jpg'); self.assertEqual(rows[0]['date'],'2025-01')
     def test_catalog_only_not_downloadable(self):
         iid=m.issue(None,'Fixture Title','Issue 1','','https://example.org/listing',page='https://example.org/listing',catalog_only=True)
-        with TestClient(m.app) as c: self.assertEqual(c.post(f'/api/download/{iid}').status_code,400)
+        with signed_in() as c: self.assertEqual(c.post(f'/api/download/{iid}').status_code,400)
     def test_legacy_migration(self):
         old=m.DB; path=Path(TMP.name)/'old.sqlite3'
         with sqlite3.connect(path) as c:
@@ -38,7 +51,7 @@ class TestMDM(unittest.TestCase):
         row=m.sql('SELECT * FROM issues WHERE source_id=?',(src['id'],),True)
         self.assertEqual((row['publication'],row['title'],row['date'],row['catalog_only'],row['free'],row['rights']),('Fixture Magazine','July 2026','2026-07',1,0,''))
         self.assertEqual(row['cover'],'https://freemagazinespdf.com/cover.jpg')
-        with TestClient(m.app) as c:
+        with signed_in() as c:
             self.assertEqual(c.post('/api/download/'+str(row['id'])).status_code,400)
             self.assertEqual(c.get('/api/indexer',params={'source_id':src['id'],'tag':'unknown','q':'fixture'}).json()['total'],1)
             self.assertEqual(c.get('/api/indexer',params={'source_id':src['id'],'tag':'free'}).json()['total'],0)
@@ -47,7 +60,7 @@ class TestMDM(unittest.TestCase):
         self.assertFalse(m.archives.rights({'rights':'No known copyright'}))
         self.assertTrue(m.archives.rights({'licenseurl':'https://creativecommons.org/publicdomain/mark/1.0/'}))
         iid=m.issue(None,'Historical fixture','Issue 1','1925','https://example.org/historical.pdf',rights='Fixture public domain')
-        with TestClient(m.app) as c:
+        with signed_in() as c:
             for path in ('/public-domain','/public-domain/search','/indexer','/indexer/remote'):
                 self.assertEqual(c.get(path).status_code,200)
             for tag in ('free','public-domain'):

@@ -4,6 +4,8 @@ RDM ships with a loopback-only Docker Compose configuration. Keep it on a truste
 
 | Environment variable | Purpose |
 | --- | --- |
+| `RDM_INITIAL_PASSWORD` | Optional strong first-run password for `admin`. Only used before an account has been created. |
+| `RDM_SECURE_COOKIE` | Set to `on` if HTTPS terminates at your reverse proxy and the app receives HTTP. |
 | `MDM_DATA` | Catalog directory. The container uses `/data`. |
 | `RDM_MAGAZINES_DIR` | Absolute path on the Docker host, used only with `compose.storage.yaml`. |
 | `MDM_STORAGE_ROOT` | Download directory. The container uses `/magazines`. |
@@ -12,6 +14,13 @@ RDM ships with a loopback-only Docker Compose configuration. Keep it on a truste
 | `MDM_OCR_PAGES` | Maximum pages to try for OCR on eligible public-domain PDFs; defaults to 20. |
 
 Publisher cover URLs are preferred. A saved PDF can supply its first page as a cover if needed. Where neither is available, RDM shows a generated placeholder. There is no guarantee that catalog-only entries can be downloaded.
+
+## Sign-in and passwords
+
+- Default username and password: `admin` / `admin`, available through the localhost address only. The first successful login requires a replacement password of at least 12 characters. No API token is needed.
+- For a new LAN or proxy install, put a strong `RDM_INITIAL_PASSWORD` in the untracked local `.env` before first launch. It is used once. Changing or removing the variable after account creation does not reset the account. Keep the file private and remove the variable from your runtime configuration after initialization.
+- The password is stored as a salted hash in `auth.sqlite3` in the persistent `/data` volume. Back up that volume. Password changes sign out all other sessions. Use **Password** in the header to change it, or **Sign out** to end your current session.
+- Use HTTPS for remote access, preserve the original Host header at the proxy, and enable `RDM_SECURE_COOKIE=on` if the proxy terminates HTTPS. Plain HTTP on untrusted networks does not protect your password in transit.
 
 ## Bind a host folder for PDFs
 
