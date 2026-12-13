@@ -1,1 +1,52 @@
-# Reader-Discovery-Manager
+# Reading Discovery Manager
+
+**Find what to read next. Keep what you download.**
+
+Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It starts with magazines, but the app is designed around reading material rather than one publication format. A fresh install includes source presets, not a copy of anyone’s library.
+
+| Page | What it does |
+| --- | --- |
+| **Discover** | Browse publications in a grid or list, sort by most issues or recently added, and open a title to see its issues. |
+| **Public Domain** | Explore eligible archive issues by title or decade. |
+| **Indexer** | Search the local catalog and text extracted from saved PDFs. Remote archive search is separate. |
+| **My Library** | Read saved PDFs in your browser and find them on disk by publication and year. |
+
+## Get started
+
+With Git and Docker Compose installed:
+
+~~~sh
+git clone https://github.com/ItsNoted/Reader-Discovery-Manager.git
+cd Reader-Discovery-Manager
+docker compose up -d --build
+~~~
+
+Open [http://localhost:8080](http://localhost:8080), then go to **Admin → Sources** to run your first scan. A scan catalogs issues; it does not automatically download PDFs. Automatic PDF downloads are off by default.
+
+**Keep RDM private.** The bundled app does not authenticate users. Compose listens on localhost by default. Use an authenticated reverse proxy or a private tunnel if you need remote access. Add only sources you trust.
+
+## Storage and upgrades
+
+| Volume | Contents |
+| --- | --- |
+| `data` → `/data` | SQLite catalog, settings, download history, search index, and generated covers |
+| `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
+
+Back up both volumes. When upgrading an existing install, retain its actual volumes and local Compose overrides. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
+
+## Project layout
+
+~~~text
+app/                  Python application, source adapters, and preset metadata
+  static/             Browser UI: HTML, CSS, and JavaScript
+tests/                Offline fixtures and regression tests
+docs/                 Configuration and migration notes
+.github/              Pull request template
+~~~
+
+- [Configuration and test commands](docs/configuration.md)
+- [How to contribute a source](CONTRIBUTING.md)
+
+## License
+
+The original RDM source is available under the [MIT License](LICENSE). Third-party dependencies, including [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright), retain their own license terms. The project license does not cover publications, PDFs, or cover images.

@@ -1,0 +1,12 @@
+# Contributing a source
+
+Pull requests for new magazine sources are welcome. Start with the publisher’s archive, or an archive that documents the right to distribute the issues.
+
+1. Try the source in a local RDM install. Start with an existing adapter.
+2. Verify at least **three distinct, complete, downloadable issues**. Include the archive URL and the verified issue links in the pull request.
+3. For a **public-domain** title, verify **at least five** complete issues and document why they qualify. Five is the minimum, not an import cap. List any additional verified issues the source can discover.
+4. Include a short publication description, a category, and a small offline fixture if the parsing code changes.
+
+Use an official publisher download or another authorized direct link. Samples, article-only PDFs, duplicates, file lockers, and links requiring access workarounds do not qualify. Free to read does not mean public domain. Do not submit adult content, uploaded PDFs, access tokens, or private instance data.
+
+See [app/sources.py](app/sources.py) for the source registry and [app/publisher_profiles.json](app/publisher_profiles.json) for data-driven publisher profiles. Only add parsing code if a current adapter cannot handle the archive. Run the [offline tests](docs/configuration.md#run-the-tests) before opening the pull request.

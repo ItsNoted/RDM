@@ -1,0 +1,917 @@
+[
+  {
+    "name": "Library of Congress Magazine",
+    "url": "https://www.loc.gov/lcm/",
+    "pdf": "/lcm/pdf/LCM_\\d{4}_\\d{4}\\.pdf",
+    "label": "download print edition",
+    "title_pattern": "LCM_(?P<year>\\d{4})_(?P<month>\\d{2})(?P<end>\\d{2})\\.pdf",
+    "title_template": "{months} {year}"
+  },
+  {
+    "name": "UNCG Magazine",
+    "url": "https://magazine.uncg.edu/past-issues/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]+\\.pdf",
+    "label": "^single pages$",
+    "title_pattern": "(?P<season>fall|spring|summer|winter)[ _-]*(?P<year>20\\d{2})",
+    "title_template": "{season} {year}",
+    "context_pattern": "(?:Spring|Summer|Fall|Winter)\\s+20\\d{2}",
+    "context_levels": 5
+  },
+  {
+    "name": "Universitas",
+    "url": "https://www.slu.edu/universitas/archive/index.php",
+    "pdf": "/universitas/(?:archive/)?-pdf/universitas[^/]+\\.pdf",
+    "label": "^(?:fall|spring|summer|winter)\\s+20\\d{2}\\b"
+  },
+  {
+    "name": "UCSF Magazine",
+    "url": "https://magazine.ucsf.edu/archive",
+    "pdf": "/sites/default/files/\\d{4}-\\d{2}/UCSFMag[^/]+\\.pdf",
+    "label": "^download pdf$",
+    "title_pattern": "(?P<season>fall|spring|summer|winter)[ _-]*(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "Caltech Techer",
+    "url": "https://www.alumni.caltech.edu/techer/explore/archives/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]*techer[^/]*\\.pdf",
+    "label": "^(?:fall|spring|summer|winter)\\s+20\\d{2}$"
+  },
+  {
+    "name": "Washington State Magazine",
+    "url": "https://magazine.wsu.edu/past-issues/",
+    "pdf": "/documents/\\d{4}/\\d{2}/wsm-[a-z]{3}\\d{2}-legacy\\.pdf",
+    "title_pattern": "wsm-(?P<mon>[a-z]{3})(?P<short_year>\\d{2})-legacy\\.pdf",
+    "title_template": "{month_name} {year}",
+    "short_year_base": 2000
+  },
+  {
+    "name": "NIH MedlinePlus Magazine",
+    "url": "https://magazine.medlineplus.gov/issues/past-issues",
+    "pdf": "/(?:pdf|themes/ee/site/default/asset/img/common)/[^/]+\\.pdf",
+    "label": "^Download this issue as a PDF$",
+    "context_pattern": "20\\d{2},\\s*Issue\\s*\\d+|(?:Spring|Summer|Fall|Winter)\\s+20\\d{2}",
+    "context_levels": 2
+  },
+  {
+    "name": "Virginia Wildlife",
+    "url": "https://dwr.virginia.gov/virginia-wildlife/issues/",
+    "pdf": "/wp-content/uploads/(?:[a-z0-9_-]+/)*[^/]+\\.pdf",
+    "label": "^Download Issue \\(PDF\\)$",
+    "title_pattern": "(?P<season>january[_ -]february|march[_ -]april|may[_ -]june|july[_ -]august|september[_ -]october|november[_ -]december|spring|summer|fall|winter)[_ -]+(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "Morris Arboretum Seasons",
+    "url": "https://www.morrisarboretum.org/learn-discover/seasons-magazine",
+    "pdf": "/(?:sites/default/files|wp-content/uploads)/[^?]+\\.pdf",
+    "label": "^(?:Fall|Spring|Summer|Winter)\\s*(?:[/–-]\\s*(?:Fall|Spring|Summer|Winter)\\s*)?20\\d{2}"
+  },
+  {
+    "name": "Concordia University Magazine",
+    "url": "https://www.concordia.ca/alumni-friends/magazine/previous-issues.html",
+    "pdf": "/content/dam/concordia/aar/docs/magazine/[^/]+\\.pdf",
+    "label": "Download the PDF",
+    "title_pattern": "(?P<season>fall|spring|summer|winter)[ _-]*(?P<year>20\\d{2})",
+    "title_template": "{season} {year}",
+    "context_pattern": "(?:Spring|Summer|Fall|Winter)\\s+20\\d{2}",
+    "context_levels": 3
+  },
+  {
+    "name": "WashU Engineering Momentum",
+    "url": "https://wuit-shared-apa.wustl.edu/news/magazine/archive.html",
+    "pdf": "/(?:[^/]+/)*Momentum[^/]*\\.pdf",
+    "title_pattern": "Momentum(?P<suffix>[^/]+)\\.pdf",
+    "title_template": "Momentum {suffix}"
+  },
+  {
+    "name": "Australian Wildlife Matters",
+    "url": "https://www.australianwildlife.org/news-and-resources/wildlife-matters/publications",
+    "pdf": "/media/\\d+/download",
+    "context_pattern": "(?:(?:Issue|Volume)\\s+\\d+)(?:\\s*[:–-]\\s*[^|]{0,65})?",
+    "context_levels": 6,
+    "title_pattern": "/media/(?P<issue>\\d+)/download",
+    "title_template": "Archive file {issue}",
+    "context_container": ".node__content",
+    "title_for_hint": true
+  },
+  {
+    "name": "CHM Core",
+    "url": "https://computerhistory.org/past-core-issues/",
+    "pdf_hosts": [
+      "computerhistory.org",
+      "d1yx3ys82bpsa0.cloudfront.net"
+    ],
+    "pdf": "/(?:[^/]+/)*[^/]*core[^/]*\\.pdf",
+    "context_pattern": "Core Magazine,\\s*(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+)?(?:19|20)\\d{2}(?:/(?:19|20)\\d{2})?",
+    "context_levels": 1
+  },
+  {
+    "name": "Commodore Free",
+    "url": "https://commodorefree.com/rss/pdf-feed.xml",
+    "pdf_hosts": [
+      "commodorefree.com"
+    ],
+    "pdf": "/magazine/(?:[^/]+/)*issue\\d+[^/]*\\.pdf",
+    "title_pattern": "issue[_ -]*(?P<issue>\\d+)[^/]*\\.pdf",
+    "title_template": "Issue {issue}",
+    "nested": "",
+    "rss": true,
+    "upgrade_http_hosts": [
+      "www.commodorefree.com",
+      "commodorefree.com"
+    ],
+    "canonical_hosts": {
+      "www.commodorefree.com": "commodorefree.com"
+    }
+  },
+  {
+    "name": "California Geology",
+    "url": "https://conservation.ca.gov/cgs/publications/cg-magazine",
+    "pdf": "/cgs/documents/publications/california-geology-magazine/CG_20\\d{2}(?:-\\d+)?\\.pdf",
+    "nested": "/cgs/publications/cg-magazine/20\\d{2}/?",
+    "title_pattern": "CG_(?P<year>20\\d{2})(?:-(?P<issue>\\d+))?\\.pdf",
+    "title_template": "{year} edition",
+    "page_hosts": [
+      "www.conservation.ca.gov"
+    ],
+    "pdf_hosts": [
+      "conservation.ca.gov",
+      "www.conservation.ca.gov"
+    ]
+  },
+  {
+    "name": "Total Amiga",
+    "url": "https://www.totalamiga.org/backissues1.html",
+    "pdf": "/pdf/totalamiga_\\d+\\.pdf",
+    "nested": "/(?:backissues[2-7]|issue\\d+)\\.html",
+    "title_pattern": "totalamiga_(?P<issue>\\d+)\\.pdf",
+    "title_template": "Issue {issue}",
+    "max_pages": 36
+  },
+  {
+    "name": "Beam Line",
+    "url": "https://www.slac.stanford.edu/pubs/beamline/pastissues.html",
+    "pdf": "/pubs/beamline/pdf/\\d{2}[ivx]+\\.pdf",
+    "upgrade_http_hosts": [
+      "www.slac.stanford.edu"
+    ]
+  },
+  {
+    "name": "The Earth Observer",
+    "url": "https://science.nasa.gov/earth-science/the-earth-observer/archives/",
+    "pdf_hosts": [
+      "science.nasa.gov",
+      "assets.science.nasa.gov"
+    ],
+    "pdf": "/content/dam/science/esd/earth-observer/[^?]+\\.pdf",
+    "label": "\\b(?:19|20)\\d{2}\\b",
+    "selector": "main table"
+  },
+  {
+    "name": "Penn College Magazine",
+    "url": "https://www.pct.edu/magazine/past-issues",
+    "pdf": "(?:/media/\\d+/download|/sites/default/files/\\d{4}-\\d{2}/[^/]*(?:Penn College Magazine|One College Avenue)[^/]*\\.pdf)",
+    "label": "^Download PDF$",
+    "context_pattern": "(?:Spring|Summer|Fall|Winter)\\s+20\\d{2}",
+    "context_levels": 2,
+    "title_pattern": "(?P<season>spring|summer|fall|winter)[ _-]*(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "USC Health",
+    "url": "https://www.keckmedicine.org/magazine/usc-health-past-issues/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/(?:usc-health|uschealth)[^/]+\\.pdf",
+    "label": "^Download PDF$",
+    "exclude": "(?:cover|excerpt|preview)",
+    "context_pattern": "(?:Spring|Summer|Fall|Winter)\\s+20\\d{2}",
+    "context_levels": 4,
+    "title_pattern": "(?P<season>spring|summer|fall|winter)[ _-]*(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "The Black Range Naturalist",
+    "url": "https://blackrange.org/black-range-naturalist/",
+    "pdf": "/resources/brn-\\d+-\\d+[^/]*\\.pdf",
+    "label": "^BRN Vol\\.?\\s*[1-9]\\b",
+    "title_pattern": "brn-(?P<volume>\\d+)-(?P<issue>\\d+)",
+    "title_template": "Vol. {volume}, No. {issue}"
+  },
+  {
+    "name": "Notes on Virginia",
+    "url": "https://www.dhr.virginia.gov/notes-on-virginia/",
+    "pdf": "/pdf_files/notes_on_va/Notes_on_VA_[^/]+\\.pdf",
+    "title_pattern": "Notes_on_VA_(?P<year>19\\d{2}|20\\d{2})[_ -]?no\\.?(?P<issue>\\d+)",
+    "title_template": "{year} · Issue {issue}"
+  },
+  {
+    "name": "Yale Canopy",
+    "url": "https://environment.yale.edu/canopy/issues",
+    "pdf": "/[^?]+\\.pdf",
+    "label": "^Download 20\\d{2} PDF$",
+    "context_pattern": "20\\d{2}",
+    "context_levels": 2
+  },
+  {
+    "name": "Lewis Ginter Botanical Garden Magazine",
+    "url": "https://www.lewisginter.org/visit/about/news/garden-times/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]+\\.pdf",
+    "label": "\\b20\\d{2}\\s*\\(PDF\\)"
+  },
+  {
+    "name": "Missouri S&T Magazine",
+    "url": "https://magazine.mst.edu/archives/",
+    "pdf": "/files/20\\d{2}/\\d{2}/[^/]+\\.pdf",
+    "label": "^Download PDF$",
+    "context_pattern": "(?:Spring|Summer|Fall|Winter)\\s+20\\d{2}",
+    "context_levels": 3
+  },
+  {
+    "name": "Missouri Conservationist",
+    "url": "https://mdc.mo.gov/magazines/missouri-conservationist",
+    "pdf": "/sites/default/files/(?:[^/]+/)*[^/]+\\.pdf",
+    "nested": "/magazines/missouri-conservationist/20\\d{2}-\\d{2}(?:/[^/]*)?/?",
+    "label": "^Download Issue$",
+    "page_heading": "main h1"
+  },
+  {
+    "name": "The Cactus and Succulent Review",
+    "url": "https://www.cactusandsucculentreview.org.uk/low-res-downloads.html",
+    "pdf": "/assets/downloads/low-res/\\d{4}/csr-[^/]+\\.pdf",
+    "title_pattern": "csr-(?P<season>[a-z]+)[ _-]*(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "Subtropicals",
+    "url": "https://www.rnzih.org.nz/pages/Subtropicals_Magazine.htm",
+    "pdf": "/Subtropicals_magazine/[^/]+\\.pdf",
+    "title_pattern": "Vol(?P<volume>\\d+)-No(?P<issue>\\d+)",
+    "title_template": "Vol. {volume}, No. {issue}"
+  },
+  {
+    "name": "Epiflora",
+    "url": "https://www.rnzih.org.nz/pages/Epiflora_Magazine.htm",
+    "pdf": "/Epiflora/Epiflora_[^/]+\\.pdf",
+    "title_pattern": "(?P<season>[A-Za-z]+)_(?P<year>19\\d{2}|20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "Sandia Research Magazine",
+    "url": "https://www.sandia.gov/news/publications/research-magazine/",
+    "pdf": "/app/uploads/sites/\\d+/\\d{4}/\\d{2}/sandiaresearch[^/]+\\.pdf",
+    "nested": "/news/publications/research-magazine/[^/]+/?"
+  },
+  {
+    "name": "Wittenberg Magazine",
+    "url": "https://www.wittenberg.edu/administration/universitycommunications/wittenberg-magazine-2003-present",
+    "pdf": "/sites/default/files/[^?]*\\.pdf",
+    "nested": "/administration/universitycommunications/wittenberg-magazine-[a-z-]*20\\d{2}",
+    "label": "full issue|download.*pdf|20\\d{2}.*pdf",
+    "exclude": "class.?notes|cover|excerpt|preview"
+  },
+  {
+    "name": "All Hands Magazine: Fleet Edition",
+    "url": "https://www.dvidshub.net/publication/1097/all-hands-magazine-fleet-edition",
+    "pdf_hosts": [
+      "d34w7g4gy10iej.cloudfront.net"
+    ],
+    "pdf": "/pubs/pdf_\\d+\\.pdf",
+    "nested": "/publication/issues/\\d+",
+    "label": "^Download PDF$",
+    "page_heading": "h1",
+    "match_issue_id": true
+  },
+  {
+    "name": "RetroMagazine World",
+    "url": "https://www.retromagazine.net/category/retromagazine-world/numeri-in-inglese/",
+    "pdf": "/download/RetroMagazine_\\d+_eng\\.pdf",
+    "nested": "/retromagazine-world-\\d+-eng[^/]*/?",
+    "title_pattern": "RetroMagazine_(?P<issue>\\d+)_eng\\.pdf",
+    "title_template": "Issue {issue}",
+    "resolver": "/getrm\\.php",
+    "resolver_query": "id=\\d+_eng",
+    "resolver_pdf": "https://www\\.retromagazine\\.net/download/RetroMagazine_\\d+_eng\\.pdf",
+    "max_pages": 15
+  },
+  {
+    "name": "Gleanings",
+    "url": "https://gesneriadsociety.org/current-gleanings/",
+    "selector": "body",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]*gleanings[^/]*\\.pdf",
+    "exclude": "(?:index|guide|submit|sample|cover)"
+  },
+  {
+    "name": "Gardenwise",
+    "url": "https://www.nparks.gov.sg/sbg/research/publications/gardenwise",
+    "selector": "body",
+    "pdf": "/(?:sbg/research/publications/)?-/media/sbg/gardenwise/[^/]+/gw_\\d{4}_vol_\\d+[^/]*\\.pdf",
+    "title_pattern": "gw_(?P<year>\\d{4})_vol_(?P<vol>\\d+)",
+    "title_template": "Volume {vol} · {year}"
+  },
+  {
+    "name": "NC State Engineering",
+    "url": "https://engr.ncsu.edu/communications/archives/",
+    "selector": "body",
+    "pdf": "/wp-content/uploads/sites/\\d+/\\d{4}/\\d{2}/[^/]+\\.pdf",
+    "label": "^Download Issue"
+  },
+  {
+    "name": "Dartmouth Engineer",
+    "url": "https://engineering.dartmouth.edu/magazine/archives",
+    "selector": "body",
+    "pdf": "/(?:production/)?images/PDFS/Magazine/[^/]+\\.pdf",
+    "pdf_hosts": [
+      "assets.engineering.dartmouth.edu",
+      "engineering.dartmouth.edu"
+    ],
+    "title_pattern": "(?P<season>spring|fall|summer|winter)[-_ ]?(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "Purdue Alumnus",
+    "url": "https://purduealumnus.org/past-issues/",
+    "selector": "body",
+    "pdf": "//wp-content/uploads/Purdue Alumnus_[A-Z]{2}\\d{2}_web\\.pdf",
+    "exclude": "^$",
+    "normalize_paths": true,
+    "title_pattern": "_(?P<season>SP|SU)(?P<short_year>\\d{2})_web\\.pdf",
+    "short_year_base": 2000,
+    "title_template": "{season} {year}",
+    "season_labels": {
+      "Sp": "Spring",
+      "Su": "Summer"
+    }
+  },
+  {
+    "name": "Texas Engineer",
+    "url": "https://magazine.engr.utexas.edu/past-issues",
+    "selector": "body",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/TexasEngineer_\\d{4}\\.pdf",
+    "label": "Download the print magazine",
+    "title_pattern": "_(?P<year>\\d{4})\\.pdf",
+    "title_template": "{year}"
+  },
+  {
+    "name": "Paged Out!",
+    "url": "https://pagedout.institute/?page=issues.php",
+    "selector": "body",
+    "pdf": "/download/PagedOut_\\d{3}\\.pdf",
+    "title_pattern": "PagedOut_(?P<n>\\d{3})",
+    "title_template": "Issue {n}"
+  },
+  {
+    "name": "Outdoor America",
+    "url": "https://iwla.org/outdoor-america-archives/",
+    "selector": "body",
+    "pdf": "/wp-content/uploads/(?:\\d{4}/\\d{2}/)?(?:[^/]*Outdoor[- _]America[^/]*|[^/]*Issue[- _]?\\d[^/]*)\\.pdf",
+    "exclude": "(?:media[- _]kit|advert|preview|excerpt)"
+  },
+  {
+    "name": "Connecticut Wildlife",
+    "url": "https://portal.ct.gov/deep/wildlife/ct-wildlife-magazine-archive?archived=true",
+    "selector": "body",
+    "pdf": "/-/media/deep/wildlife/pdf_files/outreach/connecticut_wildlife_magazine/cw[-_a-z0-9 ]*\\.pdf",
+    "exclude": "(?:index|calendar|cover|subscription|guidelines)",
+    "context_pattern": "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Winter)(?:/(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Winter))? 20\\d{2}",
+    "context_levels": 2
+  },
+  {
+    "name": "Andrews FOCUS",
+    "url": "https://www.andrews.edu/focus/index.html",
+    "selector": "body",
+    "pdf": "/focus/archives/\\d{4}-\\d+-focus(?:[-_][^/]*)?\\.pdf",
+    "title_pattern": "(?P<year>\\d{4})-(?P<n>\\d+)-focus",
+    "title_template": "{year} · Issue {n}"
+  },
+  {
+    "name": "On Wisconsin Outdoors",
+    "url": "https://onwisconsinoutdoors.com/back-issues/",
+    "selector": "body",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/(?:On-Wisconsin-Outdoors|OWO)[^/]*\\.pdf",
+    "exclude": "(?:media[- _]kit|advert|preview|excerpt|sample)"
+  },
+  {
+    "name": "UVic Torch",
+    "url": "https://www.uvic.ca/alumni/read-and-explore/explore-the-archive/index.php",
+    "selector": "body",
+    "pdf": "/alumni/_assets/docs/[^/]*torch[^/]*\\.pdf",
+    "title_pattern": "(?:torch[-_])?(?P<season>spring|autumn|fall|summer|winter)[-_]?(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "WC&P",
+    "url": "https://wcponline.com/digital-archive/",
+    "selector": "body",
+    "pdf": "/(?:\\d{4}/\\d{2}/|[^/]*/)*WCP[^/]+\\.pdf",
+    "pdf_hosts": [
+      "cdn.wcponline.com"
+    ],
+    "label": "Download PDF"
+  },
+  {
+    "name": "American Culinary Federation National Culinary Review",
+    "url": "https://acfchefs.org/ACF/Media2/Publications2/NCR2/NCRArchives2/ACF/About/Media/Publications/NCR/Archives/",
+    "selector": "body",
+    "pdf": "/Downloads/NCR/\\d{6}\\.pdf",
+    "title_pattern": "/(?P<year>\\d{4})(?P<month>\\d{2})\\.pdf",
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "name": "This Is UNBC",
+    "url": "https://www.unbc.ca/about-unbc/unbc-magazine-archive",
+    "selector": "body",
+    "pdf": "/sites/default/files/(?:[^/]+/)*(?:this[_ -]?is[_ -]?unbc|unbc[_ -]?update)[^/]*\\.pdf",
+    "title_pattern": "(?P<season>spring|fall|summer|winter)[-_]?(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "Entrepreneur India",
+    "url": "https://www.niir.org/entrepreneur-india-magazine",
+    "selector": "body",
+    "pdf": "/pdf/[^/]*(?:magazine|\\bEI\\b|EI_)[^/]*\\.pdf",
+    "exclude": "(?:advert|brochure|sample|media.?kit)"
+  },
+  {
+    "name": "Aviation Safety Callback",
+    "url": "https://asrs.arc.nasa.gov/publications/callback.html",
+    "selector": "body",
+    "pdf": "/docs/cb/cb_\\d+\\.pdf",
+    "title_pattern": "cb_(?P<n>\\d+)\\.pdf",
+    "title_template": "Issue {n}"
+  },
+  {
+    "name": "CCCU Advance",
+    "url": "https://www.cccu.org/archived-issues/",
+    "selector": "body",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/Advance[^/]*\\.pdf",
+    "label": "Download the PDF"
+  },
+  {
+    "name": "Wings",
+    "url": "https://xerces.org/wings",
+    "selector": "body",
+    "pdf": "/sites/default/files/publications/[^/]*Wings[^/]*\\.pdf",
+    "nested": "/publications/wings-magazine/wings-[^/]+",
+    "label": "Download as (?:a )?PDF",
+    "page_heading": "h1"
+  },
+  {
+    "name": "Elements of Science",
+    "url": "https://www.uml.edu/Sciences/Publications/default.aspx",
+    "selector": "body",
+    "pdf": "/docs/[^/]*elements[^/]*\\.pdf",
+    "title_pattern": "(?P<season>spring|autumn|fall|summer|winter)[-_ ]?(?P<year>20\\d{2})",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "X-Ray Mag",
+    "url": "https://codelift-managed.xray-mag.com/Magazines",
+    "selector": "body",
+    "pdf": "/pdfs/mags/X-Ray\\d+_protected\\.pdf",
+    "label": "global edition",
+    "title_pattern": "X-Ray(?P<n>\\d+)",
+    "title_template": "Issue {n}"
+  },
+  {
+    "name": "Irregular Magazine",
+    "url": "https://www.irregular-magazine.com/back-issues/",
+    "selector": "body",
+    "pdf": "/i\\d+v[1-9]",
+    "label": "\\bIssue\\s+\\d+",
+    "title_pattern": "/i(?P<n>\\d+)v(?P<v>[1-9])$",
+    "title_template": "Volume {v} · Issue {n}"
+  },
+  {
+    "name": "Living Woods",
+    "url": "https://woodlands.co.uk/living-woods-magazine/",
+    "selector": "body",
+    "pdf": "/(?:files/\\d{4}/\\d{2}/|wordpress/wp-content/uploads/(?:\\d{4}/\\d{2}/)?)(?:LW\\d+|living-woods-\\d+)[^/]*\\.pdf",
+    "pdf_hosts": [
+      "livingwoodsmagazine.co.uk",
+      "www.woodlands.co.uk",
+      "woodlands.co.uk"
+    ],
+    "title_pattern": "(?:LW|living-woods-)(?P<n>\\d+)",
+    "title_template": "Issue {n}"
+  },
+  {
+    "name": "UD Magazine",
+    "url": "https://www.udel.edu/home/magazine/archive/",
+    "selector": "body",
+    "pdf": "/ocm/magazine/UDMagazinev\\d+n\\d+\\.pdf",
+    "pdf_hosts": [
+      "www1.udel.edu"
+    ],
+    "title_pattern": "v(?P<v>\\d+)n(?P<n>\\d+)",
+    "title_template": "Volume {v} · Issue {n}"
+  },
+  {
+    "name": "Backdirt",
+    "url": "https://www.ioa.ucla.edu/content/backdirt",
+    "selector": "body",
+    "pdf": "/sites/default/files/(?:media/assets/|[^/]+/)*[^/]*Backdirt[^/]*\\.pdf",
+    "pdf_hosts": [
+      "ioa.ucla.edu",
+      "www.ioa.ucla.edu"
+    ],
+    "title_pattern": "(?P<year>20\\d{2})",
+    "title_template": "{year}"
+  },
+  {
+    "name": "Nature Alberta",
+    "url": "https://naturealberta.ca/magazine/",
+    "selector": "body",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]*(?:Nature[-_ ]Alberta|NA[-_ ]Mag)[^/]*\\.pdf",
+    "exclude": "(?:subscription|media[-_ ]kit|advert|excerpt|sample|form|cover)"
+  },
+  {
+    "name": "Vanderbilt Magazine",
+    "url": "https://news.vanderbilt.edu/vanderbilt-magazine/issues/",
+    "selector": "body",
+    "pdf": "/vu-news/vanderbiltmagazine/archives/VMAG-\\d{4}-[A-Z]+\\.pdf",
+    "pdf_hosts": [
+      "cdn.vanderbilt.edu"
+    ],
+    "title_pattern": "(?P<year>20\\d{2})-(?P<season>spring|autumn|fall|summer|winter)",
+    "title_template": "{season} {year}"
+  },
+  {
+    "name": "Kaleidoscope",
+    "url": "https://kdl.org/kaleidoscope/",
+    "selector": "body",
+    "pdf": "/(?:winter|summer|fall|spring)\\d{4}(?:-\\d{2,4})?kaleidoscope/?",
+    "label": "\\b(?:winter|spring|summer|fall|pdf)\\b",
+    "title_pattern": "/(?P<season>winter|spring|summer|fall)(?P<year>\\d{4})(?:-\\d{2,4})?kaleidoscope",
+    "title_template": "{season} {year}"
+  },
+  {
+    "selector": "body",
+    "name": "MMR Magazine",
+    "url": "https://mmrmag.com/magazine.php",
+    "pdf": "/wp-content/uploads/magazines/mmr/\\d{4}/MMR[-_][^/]+\\.pdf",
+    "pdf_hosts": [
+      "artistpro.media"
+    ],
+    "viewer_host": "artistpro.media",
+    "viewer_paths": {
+      "/magazine-viewer/": "pdf",
+      "/wp-content/plugins/artistpro-crm/assets/pdfjs-viewer/web/viewer.html": "file"
+    },
+    "title_pattern": "(?P<season>January|February|March|April|May|June|July|August|September|October|November|December)[-_ ](?P<year>\\d{4})\\.pdf",
+    "title_template": "{season} {year}"
+  },
+  {
+    "selector": "body",
+    "name": "Together Magazine",
+    "url": "https://www.gowpf.org/together",
+    "pdf": "/(?:media/together/issue-\\d+-(?:fall|winter|spring|summer)-\\d{4}|_files/ugd/[a-f0-9_]+)\\.pdf",
+    "pdf_hosts": [
+      "www.gowpf.org",
+      "www.togethermagazineonline.com"
+    ],
+    "label": "(?:Download PDF|PDF of Issue \\d+)",
+    "title_pattern": "/issue-(?P<n>\\d+)-(?P<season>fall|winter|spring|summer)-(?P<year>\\d{4})",
+    "title_template": "Issue {n} · {season} {year}"
+  },
+  {
+    "selector": "body",
+    "name": "Aperio",
+    "url": "https://azrielifoundation.org/aperio-magazine/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/Aperio[^/]*\\.pdf",
+    "label": "Download PDF"
+  },
+  {
+    "selector": "body",
+    "name": "Seton Magazine",
+    "url": "https://www.setonmagazine.com/download-pdf-issues",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]*\\.pdf",
+    "label": "^Download PDF$"
+  },
+  {
+    "selector": "body",
+    "name": "Principium",
+    "url": "https://i4is.org/publications/principium/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/Principium[-_ ]?\\d+[^/]*\\.pdf",
+    "label": "^Download Issue \\d+$",
+    "title_pattern": "Principium[-_ ]?(?P<n>\\d+)",
+    "title_template": "Issue {n}"
+  },
+  {
+    "name": "The Observatory",
+    "url": "https://www.obsmag.org/issues/published/",
+    "selector": "body",
+    "pdf": "/issues/published/20\\d{2}/(?:0[1-9]|1[0-2])/\\d+\\.pdf",
+    "nested": "/issues/published/(?:202[5-9]|20[3-9]\\d)/",
+    "subarchive": "/issues/published/20\\d{2}/(?:0[1-9]|1[0-2])/",
+    "max_pages": 8,
+    "max_issue_pages": 36,
+    "label": "^Full issue$",
+    "title_pattern": "/(?P<year>20\\d{2})/(?P<month>\\d{2})/(?P<n>\\d+)\\.pdf",
+    "title_template": "{month_name} {year} · Issue {n}"
+  },
+  {
+    "name": "LA Emergency Management Newsletter",
+    "url": "https://emergency.lacity.gov/newsletters",
+    "category": "Off-grid & Preparedness",
+    "pdf": "/sites/g/files/wph1791/files/\\d{4}-\\d{2}/[^/]+\\.pdf",
+    "selector": "body",
+    "label": "^Issue\\s+\\d+\\b",
+    "exclude": "(?:translation|translat(?:ed|ion)|spanish|korean|armenian|tagalog|farsi|punjabi|chinese)"
+  },
+  {
+    "name": "EU Civil Protection Knowledge Network Newsletter",
+    "url": "https://civil-protection-knowledge-network.europa.eu/ucpkn-newsletter/archive-ucpkn-newsletters",
+    "category": "Off-grid & Preparedness",
+    "pdf": "/system/files/\\d{4}-\\d{2}/[^/]*newsletter[^/]*\\.pdf",
+    "selector": "body",
+    "label": "^Download$",
+    "title_pattern": "(?:issue|newsletter)[ _-]*(?P<n>\\d+)",
+    "title_template": "Issue {n}"
+  },
+  {
+    "name": "Wilderness Medicine Magazine",
+    "url": "https://wms.org/magazine/magazine/Issues/Wilderness-Medicine-Print.aspx",
+    "category": "Off-grid & Preparedness",
+    "pdf": "/common/Uploaded files/Magazine/Wilderness Medicine Print/\\d+\\.pdf",
+    "selector": "body",
+    "title_pattern": "/(?P<v>\\d{1,2})(?P<n>\\d)\\.pdf",
+    "title_template": "Volume {v} · Issue {n}"
+  },
+  {
+    "name": "Wilderness Medicine Letter",
+    "url": "https://wms.org/magazine/magazine/Issues/Wilderness-Medicine-Letter.aspx",
+    "category": "Off-grid & Preparedness",
+    "pdf": "/common/Uploaded files/Magazine/Wilderness Medicine Letter/\\d+\\.pdf",
+    "selector": "body",
+    "title_pattern": "/(?P<v>\\d{1,2})(?P<n>\\d)\\.pdf",
+    "title_template": "Volume {v} · Issue {n}"
+  },
+  {
+    "name": "BuildingEnergy Magazine",
+    "url": "https://nesea.org/buildingenergy-magazine",
+    "category": "Off-grid & Preparedness",
+    "pdf": "/(?:[^/]+/)*[^/]*buildingenergy[^/]*magazine[^/]*\\.pdf",
+    "selector": "body"
+  },
+  {
+    "name": "Sprig’s Food Garden",
+    "url": "https://topsoilpet.com/magazine/",
+    "category": "Gardening & Farming",
+    "pdf": "/",
+    "selector": "body",
+    "pdf_query": "ts_mag=food-garden-[0-9]+",
+    "label": "^Download \\(PDF\\)$",
+    "title_by_query": {
+      "pattern": "ts_mag=food-garden-(\\d+)",
+      "template": "Issue {n}"
+    }
+  },
+  {
+    "name": "Western Pennsylvania Mushroom Club Newsletter",
+    "url": "https://newsletters.wpamushroomclub.org/newsletters",
+    "category": "Outdoors & Wildlife",
+    "pdf": "/newsletter-pdfs/[^/]+\\.pdf",
+    "selector": "body"
+  },
+  {
+    "name": "Spore Print",
+    "url": "https://www.albertamushrooms.ca/spore-print/",
+    "category": "Outdoors & Wildlife",
+    "pdf": "/(?:[^/]+/)*[^/]*spore[ -]print[^/]*\\.pdf",
+    "selector": "body"
+  },
+  {
+    "name": "North Dakota Outdoors",
+    "url": "https://gf.nd.gov/magazine/archive",
+    "category": "Outdoors & Wildlife",
+    "pdf": "/sites/default/files/20\\d{2}-\\d{2}/ndo-[^/]+\\.pdf",
+    "selector": "body",
+    "nested": "/magazine/20\\d{2}/[a-z][a-z-]*",
+    "page_heading": "h1"
+  },
+  {
+    "name": "Outdoor Oklahoma",
+    "url": "https://www.wildlifedepartment.com/outdoorok/magazine/outdoor-oklahoma-magazine-archive",
+    "category": "Outdoors & Wildlife",
+    "pdf": "/Magazine/\\d{4}/\\d{4}[a-z]+\\.pdf",
+    "selector": "body",
+    "pdf_hosts": [
+      "www.wildlifedepartment.com",
+      "wildlifedepartment.com"
+    ],
+    "title_pattern": "/(?P<year>\\d{4})/\\d{4}[a-z]+\\.pdf$",
+    "title_template": "{label} {year}",
+    "title_uses_label": true,
+    "label": "[A-Za-z]+/[A-Za-z]+"
+  },
+  {
+    "name": "Wetherby Classic Car Club Magazine",
+    "url": "https://www.wetherbyclassiccarclub.org.uk/club.magazines.html",
+    "category": "Business & Trades",
+    "pdf": "/WCCC Magazine 20\\d{2}-\\d{2} .*\\.pdf",
+    "selector": "body",
+    "title_pattern": "(?P<year>20\\d{2})-(?P<month>\\d{2})",
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "name": "Mid-Continent Railway Gazette",
+    "url": "https://museum.midcontinent.org/gazette-archive-home/",
+    "category": "History & Culture",
+    "pdf": "/gazette-archive/19\\d{2}/Mid-Continent-Railway-Gazette-.*\\.pdf",
+    "selector": "body",
+    "upgrade_http_hosts": [
+      "www.museum.midcontinent.org",
+      "museum.midcontinent.org"
+    ],
+    "canonical_hosts": {
+      "www.museum.midcontinent.org": "museum.midcontinent.org"
+    },
+    "title_pattern": "(?P<mon>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-_ ](?P<year>19\\d{2})",
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "name": "AeroSafety World",
+    "url": "https://flightsafety.org/aerosafety-world/past-issues/",
+    "category": "Science & Technology",
+    "pdf": "/wp-content/uploads/20\\d{2}/\\d{2}/(?:asw|avsw)_[a-z]+\\d{2}(?:-[a-z]+\\d{2})?\\.pdf",
+    "selector": "body",
+    "nested": "/asw-issue/[^/]+-20(?:0[7-9]|1[0-2])/?",
+    "max_pages": 36,
+    "page_heading": "h1"
+  },
+  {
+    "name": "DENA",
+    "url": "https://www.designing-electronics.com/latest-issues/",
+    "category": "Science & Technology",
+    "pdf": "/wp-content/uploads/(?:\\d{4}/\\d{2}/)?DENA-[^/]*\\.pdf",
+    "selector": "body"
+  },
+  {
+    "name": "Fraunhofer Microelectronics News",
+    "url": "https://www.mikroelektronik.fraunhofer.de/en/Presse/NachrichtenUebersicht/nachrichten-download.html",
+    "category": "Science & Technology",
+    "pdf": "/(?:[^/]+/)*NL_?\\d+_+ENG[^/]+\\.pdf",
+    "selector": "body",
+    "title_pattern": "NL_?(?P<n>\\d+)_+ENG",
+    "title_template": "Issue {n}"
+  },
+  {
+    "name": "Eureka",
+    "url": "https://armclub.org.uk/eureka/",
+    "category": "Computing & Gaming",
+    "pdf": "/eureka/eureka\\d+\\.pdf",
+    "selector": "body",
+    "title_pattern": "eureka(?P<n>\\d+)",
+    "title_template": "Issue {n}"
+  },
+  {
+    "name": "Wakefield RISC OS Computer Club Newsletter",
+    "url": "https://www.wrocc.org.uk/newsletter",
+    "category": "Computing & Gaming",
+    "pdf": "/newsletter/\\d+\\.\\d+-[a-z]{3}\\d{2}\\.pdf",
+    "selector": "body",
+    "title_pattern": "/(?P<v>\\d+)\\.(?P<n>\\d+)-(?P<mon>[A-Za-z]{3})(?P<short_year>\\d{2})",
+    "title_template": "{month_name} {year} · Volume {v}, issue {n}",
+    "short_year_base": 2000
+  },
+  {
+    "name": "HUB-4",
+    "url": "https://hub-4.com/magazines",
+    "category": "Science & Technology",
+    "pdf": "/files/document/\\d+/[^/]+\\.pdf",
+    "selector": "body",
+    "label": "^Download PDF$"
+  },
+  {
+    "name": "Engineering Subcontractor",
+    "url": "https://engineeringsubcontractor.com/magazine/",
+    "category": "Science & Technology",
+    "pdf": "/images/magazine_pdf_downloads/\\d{4}/ES_[^/]+\\.pdf",
+    "selector": "body"
+  },
+  {
+    "name": "NWS Aware",
+    "url": "https://www.weather.gov/publications/aware",
+    "nested": "/publications/aware-archive/?",
+    "max_pages": 1,
+    "pdf": "/media/publications/Aware/(?:[01][0-9]|2[0-9])[a-z_0-9-]*aware\\.pdf",
+    "title_pattern": "/(?P<short_year>[0-2][0-9])(?P<mon>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-_]aware\\.pdf$",
+    "title_template": "{month_name} {year}",
+    "short_year_base": 2000,
+    "category": "Off-grid & Preparedness"
+  },
+  {
+    "name": "Mountain Rescue Magazine",
+    "url": "https://www.mountain.rescue.org.uk/back_issues/",
+    "nested": "/back_issues/issue-[a-z0-9-]+/?",
+    "page_heading": "h2.fl-heading",
+    "pdf": "/wp-content/uploads/20[0-9]{2}/[0-9]{2}/[^/]+\\.pdf",
+    "label": "^Download$",
+    "category": "Outdoors & Wildlife"
+  },
+  {
+    "name": "SUN Powered",
+    "url": "https://www.solarcookers.org/newsletters/",
+    "pdf": "/application/files/(?!9517/7790/0105/SCI26_Spring_Newsletter_r7-single_pages\\.pdf)[0-9]+/[0-9]+/[0-9]+/[^/]+\\.pdf",
+    "label": "^(?:Spring|Summer|Fall|Autumn|Winter) 20[0-9]{2}$",
+    "category": "Off-grid & Preparedness"
+  },
+  {
+    "name": "NEBLINE",
+    "url": "https://lancaster.unl.edu/nebline/archive/",
+    "pdf": "/sites/unl\\.edu\\.ianr\\.extension\\.lancaster/files/media/file/(?:[0-9]{2}_)?nebline-(?:jan|mar|may|jun|jul|aug|oct|nov)[a-z-]*-(?:20)?[0-9]{2}\\.pdf",
+    "label": "^(?:January/February|March/April|May|June/July|August/September|October|November/December)$",
+    "title_pattern": "-(?:20)?(?P<short_year>[0-9]{2})\\.pdf$",
+    "short_year_base": 2000,
+    "title_template": "{label} {year}",
+    "title_uses_label": true,
+    "category": "Gardening & Farming"
+  },
+  {
+    "name": "The Turning Journal",
+    "url": "https://montgomerycountywoodturners.org/newsletters/",
+    "category": "Business & Trades",
+    "selector": "body",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]+\\.pdf",
+    "label": "^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$",
+    "title_pattern": "/uploads/(?P<year>\\d{4})/",
+    "title_template": "{month_name} {year}",
+    "label_as_month": true
+  },
+  {
+    "name": "Radio Controlled Soaring Digest",
+    "url": "https://www.rcsoaring.com/rcsd/",
+    "category": "Science & Technology",
+    "selector": "body",
+    "pdf": "/rcsd/RCSD-\\d{4}-\\d{2}\\.pdf",
+    "title_pattern": "RCSD-(?P<year>\\d{4})-(?P<month>\\d{2})",
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "url": "https://www.mira.org/newsletr/archive.htm",
+    "pdf": "/newsletr/web/NL_\\d{4}_\\d_[A-Za-z]+_Web\\.pdf",
+    "title_pattern": "NL_(?P<year>\\d{4})_(?P<n>\\d)_(?P<season>[A-Za-z]+)_Web\\.pdf",
+    "season_labels": {
+      "Spr": "Spring",
+      "Sum": "Summer",
+      "Fal": "Fall",
+      "Win": "Winter"
+    },
+    "title_template": "{season} {year} · Issue {n}"
+  },
+  {
+    "url": "https://www.cladglobal.com/CLADmag-architecture-design-magazine",
+    "pdf": "/pdf/CLADmag_(?:\\d{4}_H[12]|issue\\d+_\\d{4})\\.pdf"
+  },
+  {
+    "url": "https://victoria.rasc.ca/skynews/",
+    "pdf": "/media/skynews[-_][a-z0-9_-]+\\.pdf",
+    "exclude": "(?:skynews-498-nov-2024|\\bsample\\b)",
+    "title_pattern": "(?:-(?P<mon>[A-Za-z]{3})[a-z]*-(?P<year>\\d{4})(?:-ap)?\\.pdf$)",
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "name": "Alderney Wildlife",
+    "category": "Outdoors & Wildlife",
+    "url": "https://www.alderneywildlife.org/what-we-do/news-and-updates/magazines",
+    "unwrap_publisher_file": true,
+    "normalize_paths": true,
+    "pdf": "/sites/default/files/20\\d\\d-\\d\\d/[^/]+\\.pdf",
+    "exclude": "\\bnatural world\\b|\\b(?:sample|excerpt|preview|annual report|membership)\\b"
+  },
+  {
+    "name": "PAStimes",
+    "category": "Science & Technology",
+    "url": "https://pasaz.org/newsletters",
+    "normalize_paths": true,
+    "pdf": "/newsletters/(?:[^/]+/)*[^/]*(?:pastimes|pas[-_ ]*times)[^/]*\\.pdf",
+    "title_pattern": "(?P<mon>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-_ ]+(?P<year>20\\d\\d)",
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "name": "Front Range Woodturners Newsletter",
+    "category": "General Collections",
+    "url": "https://www.frontrangewoodturners.org/?page_id=702",
+    "normalize_paths": true,
+    "pdf": "/wp-content/uploads/20\\d\\d/\\d{2}/(?:\\d{2}-\\d{2}-newsletter\\d*|FRW[-_ ]Newsletter[-_ ]20\\d\\d[-_ ]\\d{2})\\.pdf",
+    "title_pattern": "(?:^|/)(?P<month>0[1-9]|1[0-2])-(?P<short_year>\\d{2})-newsletter",
+    "short_year_base": 2000,
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "name": "AstroNotes (RASC Ottawa)",
+    "category": "Science & Technology",
+    "url": "https://www.ottawa.rasc.ca/astronotes/",
+    "normalize_paths": true,
+    "frame_viewer": true,
+    "viewer_host": "www.ottawa.rasc.ca",
+    "viewer_paths": {
+      "/wp-content/plugins/embedpress/assets/pdf/web/viewer.html": "file"
+    },
+    "nested": "/newsletter/(?:\\d{4}-\\d{2}[^/]*|astronotes-\\d{4}-\\d{2}[^/]*)/",
+    "max_pages": 32,
+    "pdf": "/wp-content/uploads/(?:20\\d{2}/\\d{2}/)?[^/]*astronotes[^/]*\\.pdf",
+    "title_pattern": "(?:^|/)(?P<year>(?:19|20)\\d{2})-(?P<month>0[1-9]|1[0-2])-AstroNotes",
+    "title_template": "{month_name} {year}"
+  }
+]

@@ -1,0 +1,22 @@
+services:
+  rdm:
+    build: .
+    restart: unless-stopped
+    environment:
+      MDM_TRUSTED_HOSTS: localhost,127.0.0.1
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - data:/data
+      - magazines:/magazines
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  data:
+  magazines:

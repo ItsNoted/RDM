@@ -1,0 +1,878 @@
+import json, os, sqlite3, re, time, uuid, socket, ipaddress, threading, shutil, unicodedata
+from pathlib import Path
+from hashlib import sha256
+from urllib.parse import urlparse, urljoin, unquote, parse_qs
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import requests, fitz
+from bs4 import BeautifulSoup
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from sources import PRESETS
+import archives
+import verified_publishers
+import publisher_profiles
+import farm_publishers
+import auto_downloads
+import storage_layout
+import daily_scan
+import source_categories
+from contextlib import asynccontextmanager, contextmanager
+
+@contextmanager
+def connect(path, timeout=30):
+    c=sqlite3.connect(path,timeout=timeout)
+    try:
+        with c: yield c
+    finally: c.close()
+
+BASE=Path(__file__).resolve().parent
+PUBLICATION_DESCRIPTIONS={unicodedata.normalize('NFKC', ' '.join(name.split())).casefold(): desc for name, desc in json.loads((BASE/'publication_descriptions.json').read_text(encoding='utf-8')).items()}
+DATA=Path(os.environ.get('MDM_DATA', BASE/'data')).resolve(); DATA.mkdir(parents=True,exist_ok=True)
+COVERS=DATA/'covers'; COVERS.mkdir(exist_ok=True)
+ROOT=Path(os.environ.get('MDM_STORAGE_ROOT', BASE/'magazines')).resolve(); ROOT.mkdir(parents=True,exist_ok=True)
+DB=DATA/'mdm.sqlite3'; pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix="mdm-download"); lock=threading.RLock(); cancels={}
+MAX=500*1024*1024
+
+def sql(q,p=(),one=False):
+    with connect(DB,timeout=30) as c:
+        c.row_factory=sqlite3.Row
+        r=c.execute(q,p)
+        if r.description:
+            return (dict(x) if (x:=r.fetchone()) else None) if one else [dict(x) for x in r.fetchall()]
+        return r.lastrowid
+
+def clean(s):
+    return re.sub(r'\s+',' ',re.sub(r'[^\w .()-]',' ',s,flags=re.UNICODE)).strip(' .')[:100] or 'Untitled'
+
+def source(name,url,kind,category=None):
+    return sql('INSERT INTO sources(name,url,kind,category) VALUES(?,?,?,?)',(name,url,kind,source_categories.for_source(name,category)))
+
+def publication_id(name, conn):
+    name=' '.join(name.split()) or 'Untitled'
+    key=unicodedata.normalize('NFKC',name).casefold()
+    conn.execute('INSERT OR IGNORE INTO publications(name,name_key) VALUES(?,?)',(name,key))
+    return conn.execute('SELECT id FROM publications WHERE name_key=?',(key,)).fetchone()[0]
+
+FREE_URLS=set(farm_publishers.SOURCES)|set(publisher_profiles.SOURCES)|set(verified_publishers.KEYS)|{u for _,u,_ in PRESETS}|{'https://kywoodlandsmagazine.mgcafe.uky.edu/past-issues','https://www.fws.gov/library/collections/fish-wildlife-news','https://magazine.raspberrypi.com/issues','https://spinoff.nasa.gov/spinoff/archives'}
+
+def issue(sid,publication,title,date,url,cover='',page='',description='',catalog_only=False,rights=''):
+    with connect(DB,timeout=30) as c:
+        pid=publication_id(publication,c)
+        name=c.execute('SELECT name FROM publications WHERE id=?',(pid,)).fetchone()[0]
+        if catalog_only:
+            existing=c.execute('SELECT id FROM issues WHERE page=?',(page,)).fetchone()
+            if existing: return existing[0]
+        src=c.execute('SELECT url FROM sources WHERE id=?',(sid,)).fetchone()
+        free=int(not catalog_only and bool(rights or (src and src[0] in FREE_URLS)))
+        r=c.execute('INSERT OR IGNORE INTO issues(source_id,publication,title,date,url,cover,page,description,publication_id,catalog_only,rights,free) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(sid,name,title,date,url,cover,page,description,pid,int(catalog_only),rights,free))
+        if free and cover and urlparse(cover).scheme=='https':
+            c.execute("UPDATE issues SET cover=? WHERE url=? AND source_id=? AND coalesce(cover,'')='' AND catalog_only=0",(cover,url,sid))
+        if rights: c.execute('UPDATE issues SET rights=?,free=1 WHERE url=?',(rights,url))
+        return c.execute('SELECT id FROM issues WHERE url=?',(url,)).fetchone()[0]
+
+def init():
+    with connect(DB) as c:
+        c.executescript('''CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE IF NOT EXISTS sources(id INTEGER PRIMARY KEY,name TEXT,url TEXT UNIQUE,kind TEXT,last_scan TEXT DEFAULT '',status TEXT DEFAULT 'Ready'); CREATE TABLE IF NOT EXISTS issues(id INTEGER PRIMARY KEY,source_id INTEGER,publication TEXT,title TEXT,date TEXT,url TEXT UNIQUE,cover TEXT,page TEXT,description TEXT,local_path TEXT DEFAULT '',size INTEGER DEFAULT 0,pages INTEGER DEFAULT 0,body TEXT DEFAULT ''); CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,issue_id INTEGER,status TEXT,received INTEGER DEFAULT 0,total INTEGER DEFAULT 0,speed REAL DEFAULT 0,error TEXT DEFAULT '',destination TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);''')
+        source_categories.migrate(c)
+        if "enabled" not in {col[1] for col in c.execute("PRAGMA table_info(sources)")}:
+            c.execute("ALTER TABLE sources ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1))")
+        auto_downloads.migrate(c)
+        if 'history_hidden' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
+            c.execute('ALTER TABLE jobs ADD COLUMN history_hidden INTEGER NOT NULL DEFAULT 0')
+        if not c.execute('SELECT 1 FROM sources WHERE url=?',(verified_publishers.CERN,)).fetchone():
+            c.execute("UPDATE sources SET url=?,status='Ready',last_scan='' WHERE name='CERN Courier' AND url='https://cern-courier.web.cern.ch/p/magazine/'",(verified_publishers.CERN,))
+        if not c.execute('SELECT 1 FROM sources WHERE url=?',(verified_publishers.WIREFRAME,)).fetchone():
+            c.execute("UPDATE sources SET url=?,status='Ready',last_scan='' WHERE name='Wireframe' AND url='https://wireframe.raspberrypi.org/issues'",(verified_publishers.WIREFRAME,))
+        c.execute('CREATE TABLE IF NOT EXISTS publications(id INTEGER PRIMARY KEY,name TEXT NOT NULL,name_key TEXT UNIQUE NOT NULL)')
+        cols={row[1] for row in c.execute('PRAGMA table_info(issues)')}
+        if 'publication_id' not in cols: c.execute('ALTER TABLE issues ADD COLUMN publication_id INTEGER REFERENCES publications(id)')
+        if 'rights' not in cols: c.execute("ALTER TABLE issues ADD COLUMN rights TEXT NOT NULL DEFAULT ''")
+        if 'free' not in cols: c.execute('ALTER TABLE issues ADD COLUMN free INTEGER NOT NULL DEFAULT 0')
+        if 'catalog_only' not in cols: c.execute('ALTER TABLE issues ADD COLUMN catalog_only INTEGER NOT NULL DEFAULT 0')
+        for iid,name in c.execute('SELECT id,publication FROM issues WHERE publication_id IS NULL').fetchall():
+            pid=publication_id(name,c)
+            c.execute('UPDATE issues SET publication_id=? WHERE id=?',(pid,iid))
+        c.execute("UPDATE issues SET free=1 WHERE catalog_only=0 AND (rights<>'' OR source_id IN (SELECT id FROM sources WHERE url IN ("+','.join('?' for _ in FREE_URLS)+'))) ',tuple(sorted(FREE_URLS)))
+        c.execute('CREATE INDEX IF NOT EXISTS idx_issues_publication ON issues(publication_id)')
+        c.execute('UPDATE jobs SET status="interrupted",speed=0 WHERE status IN ("queued","downloading","processing")')
+        c.execute('UPDATE sources SET status="Scan interrupted; scan again" WHERE status IN ("Scanning","Queued")')
+        c.execute('INSERT OR IGNORE INTO settings VALUES("folder",?)',(str(ROOT),))
+    if not sql('SELECT * FROM settings WHERE key="seeded"',one=True):
+        pi=source('The MagPi','https://magazine.raspberrypi.com/issues','raspberrypi')
+        prefix='https://magazines-assets.raspberrypi.com/storage/representations/proxy/'
+        covers={1:'eyJfcmFpbHMiOnsiZGF0YSI6MTMwOCwicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--6242f0a347b63ffbd7a408928e1ce74853d686a4/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--ade0e924a0004d8a145a0fe65dec0b22b38e168e/MagPi-01-Cover1.png',60:'eyJfcmFpbHMiOnsiZGF0YSI6MTAwNSwicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--37d3295243cab905d5e6dc070221d552ee389fb1/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--ade0e924a0004d8a145a0fe65dec0b22b38e168e/MagPi60-Cover.png',130:'eyJfcmFpbHMiOnsiZGF0YSI6ODM4NywicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--33f9436b64f30dfb78900d234e13cc818905ba4d/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJqcGciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--0746f39dc02728e06a69580ce8b044931fd99fad/001_MagPi130_Cover_JW_v2.jpg'}
+        for n,date,desc in [(1,'2012-05','Introducing Raspberry Pi'),(60,'2017-08','Raspberry Pi troubleshooting'),(130,'2023-06','Raspberry Pi micro brewery')]:
+            page=f'https://magazine.raspberrypi.com/issues/{n}'
+            issue(pi,'The MagPi',f'Issue {n:03}',date,page+'/pdf/download',prefix+covers[n],page,desc)
+        nasa=source('NASA Spinoff','https://spinoff.nasa.gov/spinoff/archives','web')
+        issue(nasa,'NASA Spinoff','2025 Edition','2025','https://ntts-prod.s3.amazonaws.com/t2p/prod/spinoff/NASA.Spinoff_2025_508.pdf',page='https://spinoff.nasa.gov/Spinoff_2025_Release',description='Technology transfer and innovation')
+        sql('INSERT INTO settings VALUES("seeded","yes")')
+    with connect(DB) as c:
+        if not c.execute('SELECT 1 FROM settings WHERE key="presets_v2"').fetchone():
+            c.executemany('INSERT OR IGNORE INTO sources(name,url,kind,category) VALUES(?,?,?,?)',source_categories.with_categories(PRESETS))
+            c.execute('INSERT INTO settings VALUES("presets_v2","yes")')
+    with connect(DB) as c:
+        if not c.execute('SELECT 1 FROM settings WHERE key="presets_v3"').fetchone():
+            c.executemany('INSERT OR IGNORE INTO sources(name,url,kind,category) VALUES(?,?,?,?)',source_categories.with_categories(archives.PRESETS))
+            c.execute('INSERT INTO settings VALUES("presets_v3","yes")')
+    with connect(DB) as c:
+        if not c.execute('SELECT 1 FROM settings WHERE key="presets_v3_catalog"').fetchone():
+            c.execute('INSERT OR IGNORE INTO sources(name,url,kind,category) VALUES(?,?,?,?)',('Free Magazines PDF','https://freemagazinespdf.com/','freemagazinespdf',source_categories.for_source('Free Magazines PDF')))
+            c.execute('INSERT INTO settings VALUES("presets_v3_catalog","yes")')
+init()
+
+queue_gate=threading.Condition(lock)
+queue_paused=bool(sql("SELECT value FROM settings WHERE key='download_paused' AND value='1'",one=True))
+
+def wait_for_queue(event):
+    with queue_gate:
+        queue_gate.wait_for(lambda: not queue_paused or event.is_set())
+        if event.is_set():
+            raise InterruptedError()
+
+def validate_url(url):
+    u=urlparse(url)
+    if u.scheme not in ('http','https') or not u.hostname or u.username or u.password or u.port not in (None,80,443): raise ValueError('Use a public HTTP(S) URL on port 80 or 443.')
+    for a in socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),type=socket.SOCK_STREAM):
+        if not ipaddress.ip_address(a[4][0]).is_global: raise ValueError('Private or reserved addresses are blocked.')
+
+def fetch(url):
+    s=requests.Session(); s.trust_env=False
+    try:
+        for _ in range(7):
+            validate_url(url)
+            r=s.get(url,stream=True,timeout=(12,25),allow_redirects=False,headers={'User-Agent':'MDM/0.1 personal magazine manager','Accept-Encoding':'identity'})
+            if r.is_redirect:
+                url=urljoin(url,r.headers['Location']); r.close(); continue
+            r.raise_for_status(); return r
+        raise ValueError('Too many redirects')
+    except: s.close(); raise
+
+def html(r):
+    data=bytearray()
+    for chunk in r.iter_content(65536):
+        data.extend(chunk)
+        if len(data)>5*1024*1024: raise ValueError('Source page exceeds 5 MB')
+    return BeautifulSoup(bytes(data),'html.parser')
+
+def update_job(id,**kw):
+    if kw.get('status')=='complete':
+        kw.setdefault('completed_at',datetime.now(timezone.utc).isoformat(timespec='seconds'))
+    sql('UPDATE jobs SET '+','.join(k+'=?' for k in kw)+' WHERE id=?',(*kw.values(),id))
+
+def swu_drive_id(item):
+    """Limit hosted downloads to file previews listed on the official magazine archive."""
+    if item['page'] != 'https://swuhealth.gov/magazine/' or item['rights']:
+        return None
+    u=urlparse(item['url'])
+    if u.scheme!='https' or u.netloc!='drive.google.com':
+        return None
+    m=re.fullmatch(r'/file/d/([A-Za-z0-9_-]{10,100})/view/?',u.path)
+    return m[1] if m else None
+
+def swu_public_download(soup,preview_url,file_id):
+    p=urlparse(preview_url)
+    if p.scheme!='https' or p.netloc!='drive.google.com' or not re.fullmatch(r'/file/d/'+re.escape(file_id)+r'/view/?',p.path):
+        raise ValueError('Google Drive did not return the public file preview')
+    # Use the Download URL advertised by Drive. Never invent confirmation, session, or sharing values.
+    markup=str(soup).replace(r'\u003d','=').replace(r'\u0026','&').replace('&amp;','&')
+    for raw in re.findall(r'https://drive\.usercontent\.google\.com/uc\?[^\s"<>\\]+',markup):
+        target=urlparse(raw)
+        fields=parse_qs(target.query)
+        if target.netloc=='drive.usercontent.google.com' and fields=={'id':[file_id],'export':['download']}:
+            return raw
+    raise ValueError('Google Drive did not advertise an unrestricted public download')
+
+def download(jid, iid, dest, event):
+    item=sql('SELECT * FROM issues WHERE id=?',(iid,),True); tmp=None
+    automatic=sql('SELECT origin FROM jobs WHERE id=?',(jid,),True)['origin']=='automatic'
+    try:
+        wait_for_queue(event)
+        update_job(jid,status='downloading')
+        r=fetch(item['url'])
+        if 'html' in r.headers.get('Content-Type','').lower():
+            if automatic:
+                r.close(); raise ValueError('Publisher did not return a direct PDF')
+            if item['rights']:
+                r.close(); raise ValueError('Archive did not return a direct PDF')
+            hosted_id=swu_drive_id(item)
+            with r:
+                soup=html(r)
+                if hosted_id:
+                    target=swu_public_download(soup,r.url,hosted_id)
+                else:
+                    link=next((a for a in soup.select('a[href]') if 'get your free pdf' in a.get_text(' ',strip=True).lower() or urlparse(a['href']).path.lower().endswith('.pdf')),None)
+                    if not link: raise ValueError('No public PDF link found on download page')
+                    target=urljoin(r.url,link['href'])
+            r=fetch(target)
+            if hosted_id and ('html' in r.headers.get('Content-Type','').lower() or urlparse(r.url).netloc!='drive.usercontent.google.com'):
+                r.close()
+                raise ValueError('Google Drive requires a browser for this file or did not return a PDF')
+        with r:
+            total=int(r.headers.get('Content-Length','0') or 0)
+            if total>MAX: raise ValueError('PDF exceeds 500 MB limit')
+            update_job(jid,total=total)
+            path=storage_layout.allocate_path(storage_layout.desired_path(ROOT,dest,item),iid)
+            folder=path.parent
+            folder.mkdir(parents=True,exist_ok=True)
+            storage_layout.ensure_within(path,ROOT)
+            tmp=folder/f'.mdm-{jid}.part'; received=0; start=time.monotonic(); last=start
+            with tmp.open('wb') as f:
+                for chunk in r.iter_content(128*1024):
+                    if event.is_set(): raise InterruptedError()
+                    if not chunk: continue
+                    received+=len(chunk)
+                    if received>MAX: raise ValueError('PDF exceeds 500 MB limit')
+                    f.write(chunk)
+                    now=time.monotonic()
+                    if now-last>.35: update_job(jid,received=received,speed=received/max(now-start,.01)); last=now
+            if total and received!=total: raise ValueError('Incomplete transfer')
+        if event.is_set(): raise InterruptedError()
+        update_job(jid,status='processing',received=received,total=total or received,speed=0)
+        with fitz.open(tmp) as doc:
+            if not doc.is_pdf or doc.needs_pass or not len(doc): raise ValueError('File is not a readable PDF')
+            page=doc[0]; pix=page.get_pixmap(matrix=fitz.Matrix(420/page.rect.width,420/page.rect.width),alpha=False); pix.save(COVERS/f'{iid}.png')
+            pages=len(doc); chunks=[]
+            ocr_limit=max(0,min(100,int(os.environ.get('MDM_OCR_PAGES','20')))) if item['rights'] else 0
+            for n,p in enumerate(doc):
+                if event.is_set(): raise InterruptedError()
+                txt=p.get_text()
+                if n<ocr_limit and len(txt.strip())<30:
+                    try: txt=p.get_text(textpage=p.get_textpage_ocr(language='eng',dpi=150,full=True))
+                    except Exception: pass # Missing language data must not prevent saving the PDF.
+                chunks.append(txt)
+            text='\n'.join(chunks)[:2_000_000]
+        if event.is_set(): raise InterruptedError()
+        os.link(tmp,path,follow_symlinks=False)  # Never overwrite a PDF already on disk.
+        sql('UPDATE issues SET local_path=?,size=?,pages=?,body=? WHERE id=?',(str(path),received,pages,text,iid))
+        update_job(jid,status='complete',received=received,total=received,speed=0)
+    except InterruptedError: update_job(jid,status='cancelled',speed=0)
+    except Exception as e: update_job(jid,status='failed',error=str(e)[:400],speed=0)
+    finally:
+        if tmp: tmp.unlink(missing_ok=True)
+        with lock: cancels.pop(jid,None)
+
+def split_title(label):
+    parts=re.split(r'\s+[–—-]\s+',label,maxsplit=1)
+    return (parts[0].strip(),parts[1].strip()) if len(parts)==2 else (label,'Issue')
+
+def issue_date(label):
+    label=re.sub(r'\b(?:issue|no\.?|number|vol(?:ume)?\.?)\s*#?\s*\d+\b','',label,flags=re.I)
+    m=re.search(r'\b(\d{1,2}\s+)?([A-Za-z]+)\s+((?:19|20)\d{2})\b',label)
+    if m:
+        try: return datetime.strptime((m[1] or '')+m[2]+' '+m[3],'%d %B %Y' if m[1] else '%B %Y').strftime('%Y-%m-%d' if m[1] else '%Y-%m')
+        except ValueError: pass
+    m=re.search(r'\b(?:19|20)\d{2}(?:-\d{2}(?:-\d{2})?)?\b',label)
+    return m[0] if m else ''
+
+def page_links(soup,base,pattern=None):
+    host=urlparse(base).hostname; seen=set()
+    for a in soup.select('a[href]'):
+        url=urljoin(base,a['href']).split('#')[0]; u=urlparse(url)
+        if u.scheme not in ('http','https') or u.hostname!=host or url==base or url in seen: continue
+        if pattern and not re.fullmatch(pattern,u.path): continue
+        label=a.get_text(' ',strip=True) or a.get('title','') or (a.img.get('alt','') if a.img else '')
+        if not label: continue
+        seen.add(url); yield url,label
+
+def discover_pdfmagaz(s,soup,base):
+    count=0
+    for page,label in list(page_links(soup,base,r'/\d+-[^/]+/?'))[:50]:
+        if sql('SELECT id FROM issues WHERE page=?',(page,),True): continue
+        # Metadata only: external file host links are not imported or resolved.
+        try:
+            with fetch(page) as r: doc=html(r)
+            h=doc.find('h1'); label=h.get_text(' ',strip=True) if h else label
+            pub,title=split_title(label)
+            img=doc.select_one('meta[property="og:image"]')
+            cover=urljoin(page,img.get('content','')) if img and img.get('content') else ''
+            if not cover:
+                img=next((im for im in doc.select('img[src]') if im.get('alt','').strip()==label),None)
+                if img: cover=urljoin(page,img['src'])
+            if urlparse(cover).scheme not in ('http','https'): cover=''
+            text=doc.get_text(' ',strip=True)
+            desc='Catalog listing. Attach a publisher-authorized PDF to download.'
+            issue(s['id'],pub,title,issue_date(title),page,cover,page,desc,True)
+            # Store no outbound link to the unverified listing; use URL only as internal discovery key.
+            count+=1
+        except Exception: continue
+        time.sleep(.25)
+    return count
+
+def discover_nested(s,soup,base):
+    count=0
+    for page,label in list(page_links(soup,base))[:40]:
+        if urlparse(page).path.lower().endswith('.pdf'):
+            issue(s['id'],s['name'],label,issue_date(label),page); count+=1; continue
+        try:
+            with fetch(page) as r: doc=html(r)
+            heading=doc.find('h1'); label=heading.get_text(' ',strip=True) if heading else label
+            pub,title=split_title(label)
+            pub,title=s['name'],label
+            og=doc.select_one('meta[property="og:image"]'); cover=urljoin(page,og.get('content','')) if og and og.get('content') else ''
+            if urlparse(cover).scheme not in ('http','https'): cover=''
+            for a in doc.select('a[href]'):
+                target=urljoin(page,a['href'])
+                if urlparse(target).scheme in ('http','https') and urlparse(target).path.lower().endswith('.pdf'):
+                    issue(s['id'],pub,title,issue_date(title),target,cover,page); count+=1
+        except Exception: continue
+        time.sleep(.25)
+    return count
+
+def pdf_links(doc,base,strict=False):
+    for a in doc.select('a[href], enclosure[url]'):
+        target=urljoin(base,a.get('href') or a.get('url') or '') .split('#')[0]
+        if urlparse(target).scheme not in ('http','https'): continue
+        label=a.get_text(' ',strip=True)
+        path=unquote(urlparse(target).path)
+        if not (path.lower().endswith('.pdf') or re.search(r'\b(?:download|get)\b.*\b(?:free|pdf)\b|\bfull pdf\b',label,re.I)): continue
+        if re.search(r'contents|sample|preview|excerpt|article only',label,re.I): continue
+        if strict and not re.search(r'full (?:issue|pdf)|download.*(?:free|pdf)|free.*pdf',label,re.I): continue
+        yield a,target,label
+
+def pdf_metadata(a,target,label,base,fallback=''):
+    filename=Path(unquote(urlparse(target).path)).stem
+    title=label
+    cover=''
+    for parent in [a,*list(a.parents)[:5]]:
+        if parent.name in ('body','html','main'): break
+        links=list(pdf_links_shallow(parent))
+        if len(links)>1: break
+        img=parent.find('img',src=True)
+        if img and not cover: cover=urljoin(base,img['src'])
+        h=parent.find(['h2','h3','h4','h5'])
+        if h:
+            title=h.get_text(' ',strip=True); break
+        if img and img.get('alt') and re.search(r'issue|20\d\d|19\d\d|volume',img['alt'],re.I): title=img['alt']; break
+    if not title or re.fullmatch(r'(?:download|read|view|free|magazine|pdf|here|online|\s|[()])+',title,re.I): title=fallback or filename
+    if not title or title.lower() in ('pdf','download'): title=filename
+    if urlparse(cover).scheme not in ('http','https'): cover=''
+    return title[:150],issue_date(title) or issue_date(filename),cover
+
+def pdf_links_shallow(parent):
+    for a in parent.select('a[href]'):
+        if urlparse(a['href']).path.lower().endswith('.pdf') or re.search(r'download.*pdf',a.get_text(' ',strip=True),re.I): yield a
+
+def publisher_scan(s,doc,base,nested=False):
+    count=0; seen=set()
+    def collect(doc,page,fallback='',strict=False):
+        nonlocal count
+        for a,target,label in pdf_links(doc,page,strict):
+            if target in seen: continue
+            if s['name']=='Full Circle Magazine' and not re.search(r'issue\d+_en\.pdf',target,re.I): continue
+            title,date,cover=pdf_metadata(a,target,label,page,fallback)
+            if s['name']=='Full Circle Magazine':
+                n=re.search(r'issue(\d+)_en',target,re.I); title=f'Issue {int(n[1]):03}' if n else title
+            if s['name']=='Custom PC':
+                n=re.search(r'/issues/(\d+)/pdf',target); 
+                if not n: continue
+                title=f'Issue {int(n[1]):03}'
+            issue(s['id'],s['name'],title,date,target,cover,page); count+=1; seen.add(target)
+    collect(doc,base)
+    if nested:
+        candidates=[]
+        for page,label in page_links(doc,base):
+            path=urlparse(page).path
+            if s['name']=='Full Circle Magazine' and not re.search(r'full.circle.magazine.\d+|/magazine/|/magazines/\d+',path,re.I) and not re.search(r'Full Circle Magazine \d+',label,re.I): continue
+            if s['name']=='FreeBSD Journal' and not path.startswith('/our-work/journal/browser-based-edition/'): continue
+            if s['name']=='Custom PC' and not re.search(r'custom.pc|cpc',label+' '+path,re.I): continue
+            if not re.search(r'issue|magazine|journal|\b20\d{2}\b|\b19\d{2}\b|full.circle|/news/',label+' '+path,re.I) and s['name']!='FreeBSD Journal': continue
+            if path.lower().endswith('.pdf'): continue
+            candidates.append((page,label))
+        for page,label in candidates[:60]:
+            try:
+                with fetch(page) as r: sub=html(r)
+                collect(sub,page,label,strict=s['name'] in ('FreeBSD Journal','Custom PC'))
+            except Exception: continue
+            time.sleep(.2)
+    return count
+
+
+KENTUCKY_ARCHIVE='https://kywoodlandsmagazine.mgcafe.uky.edu/past-issues'
+FWS_ARCHIVE='https://www.fws.gov/library/collections/fish-wildlife-news'
+FWS_ISSUE=r'/media/(?:winter|spring|summer|fall)(?:-(?:winter|spring|summer|fall))?-(?:19|20)\d{2}-fish-wildlife-news/?'
+FWS_SEEDS=(
+    'summer-2026','winter-2026','summer-2025','winter-spring-2025',
+    'spring-2024','winter-2024','summer-2023','summer-2006','summer-2004',
+)
+def official_magazine_scan(s,doc,base):
+    host=urlparse(base).hostname
+    if s['url']==KENTUCKY_ARCHIVE:
+        if host!='kywoodlandsmagazine.mgcafe.uky.edu': raise ValueError('Unexpected Kentucky archive host')
+        seen=set()
+        for a in doc.select('main a[href]'):
+            target=urljoin(base,a['href']).split('#')[0]
+            u=urlparse(target)
+            if u.scheme!='https' or u.hostname!=host or not u.path.startswith('/sites/kywoodlandsmagazine.ca.uky.edu/files/') or not u.path.lower().endswith('.pdf') or not a.img or u.path.lower().endswith('/cover.pdf') or target in seen: continue
+            context=a.parent.get_text(' ',strip=True)
+            m=re.search(r'\bVol(?:ume)?\.?\s*(\d+),?\s*Issue\s*(\d+)\b',context,re.I)
+            if not m: continue
+            title=f'Volume {m[1]}, Issue {m[2]}'
+            printed=context[:m.start()].strip()
+            issue(s['id'],s['name'],title,issue_date(printed),target,urljoin(base,a.img.get('src','')) if a.img.get('src') else '',base)
+            seen.add(target)
+        return len(seen)
+    if host!='www.fws.gov' or s['url']!=FWS_ARCHIVE: raise ValueError('Unexpected wildlife archive host')
+    pages=list(dict.fromkeys([p for p,_ in page_links(doc,base,FWS_ISSUE)]+['https://www.fws.gov/media/'+p+'-fish-wildlife-news' for p in FWS_SEEDS]))
+    seen=set()
+    for page in pages[:60]:
+        try:
+            with fetch(page) as r:
+                if urlparse(r.url).hostname!=host: continue
+                sub=html(r)
+            h=sub.select_one('main h1') or sub.find('h1')
+            if not h: continue
+            label=h.get_text(' ',strip=True)
+            m=re.fullmatch(r'((?:winter|spring|summer|fall)(?:\s*[-–/]\s*(?:winter|spring|summer|fall))?\s+((?:19|20)\d{2}))\s+Fish\s*(?:&|and)\s*Wildlife News',label,re.I)
+            if not m: continue
+            for a in sub.select('a[href]'):
+                target=urljoin(page,a['href']).split('#')[0]
+                u=urlparse(target)
+                if u.scheme!='https' or u.hostname!=host or not u.path.startswith('/sites/default/files/documents/') or not u.path.lower().endswith('.pdf'): continue
+                if target not in seen:
+                    issue(s['id'],s['name'],m[1],issue_date(m[1]),target,'',page)
+                    seen.add(target)
+                break
+        except (OSError,ValueError):
+            continue
+        finally:
+            time.sleep(.2)
+    return len(seen)
+
+
+def discover_freemagazinespdf(s,soup,base):
+    # Catalog metadata only. Never follow download buttons or file-host links.
+    hosts={'freemagazinespdf.com','www.freemagazinespdf.com'}
+    if urlparse(base).hostname not in hosts: raise ValueError('Unexpected catalog host')
+    seen=set(); count=0
+    for a in soup.select('article h2 a[href], article h3 a[href], h2 a[href], h3 a[href], a[rel="bookmark"][href]'):
+        page=urljoin(base,a['href']).split('#')[0].split('?')[0].rstrip('/')+'/'
+        u=urlparse(page); label=a.get_text(' ',strip=True) or a.get('title','')
+        if u.hostname not in hosts or u.scheme not in ('http','https') or not re.fullmatch(r'/[a-z0-9-]+/',u.path,re.I) or not label or not re.search(r'\b(?:19|20)\d{2}\b|\b(?:issue|vol|no)\.?\s*\d',label,re.I) or page in seen: continue
+        seen.add(page)
+        if len(seen)>60: break
+        if sql('SELECT id FROM issues WHERE page=?',(page,),True): continue
+        card=a.find_parent('article') or a.parent.parent
+        img=card.select_one('img') if card else None
+        cover=urljoin(base,img.get('data-src') or img.get('src') or '') if img else ''
+        if urlparse(cover).scheme not in ('http','https') or urlparse(cover).hostname not in hosts: cover=''
+        pub,title=split_title(label)
+        if title=='Issue':
+            m=re.search(r'\s+(?=(?:issue|vol|no)\.?\s*\d|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})',label,re.I)
+            if m: pub,title=label[:m.start()].strip(),label[m.end():].strip()
+            else: title=label
+        issue(s['id'],pub[:150],title[:250],issue_date(title),page,cover,page,'Third-party catalog listing; PDF distribution rights not verified. Attach a publisher-authorized PDF to download.',True)
+        count+=1
+    return count
+
+ADAPTERS={'freemagazinespdf':discover_freemagazinespdf,'pdfmagaz':discover_pdfmagaz,'nested':discover_nested,'publisher':publisher_scan,'publisher_nested':lambda s,d,b:publisher_scan(s,d,b,True)}
+
+def scan(sid):
+    s=sql('SELECT * FROM sources WHERE id=?',(sid,),True)
+    try:
+        if s['kind'] in ('public_archive','modernist'):
+            count=0
+            if s['kind']=='public_archive':
+                for item in archives.search(fetch,s)['items']:
+                    try:
+                        import_archive(s,item['key']); count+=1
+                    except ValueError: continue
+                    time.sleep(.2)
+            else:
+                for item in archives.modernist(fetch,html,s):
+                    issue(sid,**item); count+=1
+            sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',(f'{count} public-domain PDFs found (bounded scan)',sid)); return
+        with fetch(s['url']) as r: soup=html(r); base=r.url
+        count=0
+        if s['kind']=='raspberrypi' and s['url'] not in verified_publishers.KEYS:
+            prefix=urlparse(base).path.rstrip('/')
+            links=list(dict.fromkeys(urljoin(base,a['href']).rstrip('/') for a in soup.select('a[href]') if re.fullmatch(re.escape(prefix)+r'/\d+/?',urlparse(urljoin(base,a['href'])).path)))[:180]
+            for page in links:
+                try:
+                    with fetch(page) as r: p=html(r)
+                    a=next((a for a in p.select('a[href]') if re.fullmatch(r'(?:download (?:free )?pdf|pdf download|get (?:your )?free pdf)',a.get_text(' ',strip=True),re.I)),None)
+                    if not a: continue
+                    n=int(page.rsplit('/',1)[-1]); date=issue_date(p.get_text(' ',strip=True))
+                    img=next((i for i in p.select('img[src]') if 'issue' in i.get('alt','').lower()),None)
+                    cover=urljoin(page,img['src']) if img else ''
+                    issue(sid,s['name'],f'Issue {n:03}',date,urljoin(page,a['href']),cover,page); count+=1
+                except Exception: continue
+                time.sleep(.2)
+        elif s['url'] in farm_publishers.SOURCES: count=farm_publishers.scan(s['url'],soup,base,fetch,html,issue,issue_date,sid,s['name'])
+        elif s['url'] in publisher_profiles.SOURCES: count=publisher_profiles.scan(s['url'],soup,base,fetch,html,issue,issue_date,sid,s['name'])
+        elif s['url'] in verified_publishers.KEYS:
+            known=set()
+            if s['url']==verified_publishers.MAGPI:
+                known={int(m[1]) for row in sql('SELECT page FROM issues WHERE source_id=?',(sid,)) if (m:=re.fullmatch(r'https://magazine\.raspberrypi\.com/issues/(\d+)/?',row['page'] or ''))}
+            count=verified_publishers.scan(s['url'],soup,base,fetch,html,issue,issue_date,sid,s['name'],known)
+        elif s['url'] in (KENTUCKY_ARCHIVE,FWS_ARCHIVE): count=official_magazine_scan(s,soup,base)
+        elif s['kind'] in ADAPTERS: count=ADAPTERS[s['kind']](s,soup,base)
+        else: count=publisher_scan(s,soup,base)
+        sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',(((f'{count} catalog issues found' if s['kind'] in ('pdfmagaz','freemagazinespdf') else f'{count} PDF links found') if count else 'No matching issues found; check archive or adapter'),sid))
+    except Exception as e: sql('UPDATE sources SET status=?,last_scan=CURRENT_TIMESTAMP WHERE id=?',('Error: '+str(e)[:180],sid))
+
+daily_scanner=daily_scan.DailyScan(sql,lock,scan)
+@asynccontextmanager
+async def mdm_lifespan(_app):
+    daily_scanner.start()
+    try:
+        yield
+    finally:
+        daily_scanner.close()
+
+app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
+app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
+
+@app.get('/api/sources/daily')
+def daily_scan_status():
+    return daily_scanner.status()
+
+if trusted_hosts := os.environ.get('MDM_TRUSTED_HOSTS'):
+    from starlette.middleware.trustedhost import TrustedHostMiddleware
+    app.add_middleware(TrustedHostMiddleware,allowed_hosts=trusted_hosts.split(','),www_redirect=False)
+
+@app.get('/title/{legacy_id}', include_in_schema=False)
+def old_publication_link(legacy_id: str):
+    if not re.fullmatch(r"[a-z0-9-]{1,62}-[0-9a-f]{16}", legacy_id):
+        raise HTTPException(404, "Magazine title not found")
+    for row in sql("SELECT DISTINCT publication,publication_id FROM issues WHERE publication_id IS NOT NULL"):
+        key = " ".join(row['publication'].lower().split())
+        slug = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", key).encode("ascii", "ignore").decode()).strip("-")[:62].rstrip("-") or "magazine"
+        if legacy_id == slug + "-" + sha256(key.encode()).hexdigest()[:16]:
+            return RedirectResponse("/discover/" + str(row['publication_id']), status_code=301)
+    raise HTTPException(404, "Magazine title not found")
+@app.middleware('http')
+async def protect(request:Request,call_next):
+    # Local trusted deployment; reject cross-origin writes and require JSON.
+    if request.method in ('POST','DELETE','PUT','PATCH'):
+        origin=request.headers.get('origin')
+        if origin and urlparse(origin).netloc!=request.headers.get('host'):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({'detail':'Cross-origin write denied'},403)
+    return await call_next(request)
+@app.get('/')
+@app.get('/whats-new')
+@app.get('/about')
+@app.get('/indexer')
+@app.get('/indexer/remote')
+@app.get('/discover')
+@app.get('/discover/{pid:int}')
+@app.get('/public-domain')
+@app.get('/public-domain/search')
+@app.get('/public-domain/{pid:int}')
+@app.get('/files')
+@app.get('/library')
+@app.get('/library/{pid:int}')
+@app.get('/downloads')
+@app.get('/downloads/{jid:int}')
+@app.get('/admin')
+@app.get('/admin/sources')
+@app.get('/admin/sources/new')
+@app.get('/admin/sources/{sid:int}')
+@app.get('/admin/settings')
+@app.get('/issues/new')
+@app.get('/issues/{iid:int}')
+@app.get('/issues/{iid:int}/read')
+@app.get('/issues/{iid:int}/pdf')
+def home(): return FileResponse(BASE/'static/index.html',headers={'Cache-Control':'no-store'})
+@app.get('/api/state')
+def state(compact:bool=False, about:int=0):
+    issues=[] if compact else sql('SELECT id,source_id,publication,publication_id,title,date,url,cover,page,description,local_path,size,pages,catalog_only,rights,free FROM issues ORDER BY date DESC,id DESC')
+    for i in issues:
+        i['downloaded']=bool(i['local_path'] and Path(i['local_path']).is_file())
+        local=f'/api/cover/{i["id"]}' if (COVERS/f'{i["id"]}.png').is_file() else ''
+        publisher=i['cover'] or (local if local and (COVERS/f'{i["id"]}.publisher').is_file() else '')
+        i['image']=publisher or local
+        i['cover_kind']='publisher' if publisher else 'page' if local else ''
+        i['cover_backup']=local if local and publisher and local!=publisher else ''
+    publications=sql('SELECT id,name,name_key FROM publications ORDER BY name COLLATE NOCASE')
+    for publication in publications:
+        key=publication.pop('name_key')
+        if publication['id']==about and key in PUBLICATION_DESCRIPTIONS:
+            publication['description']=PUBLICATION_DESCRIPTIONS[key]
+    return dict(daily_scan=daily_scanner.status(),download_paused=queue_paused,library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sql('SELECT * FROM sources ORDER BY id'),source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
+@app.get('/api/indexer')
+def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999):
+    if tag not in ('all','free','public-domain','unknown') or sort not in ('new','old','az') or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
+    clauses=['1=1']; args=[]
+    if q.strip():
+        clauses.append("instr(lower(coalesce(i.publication,'')||' '||coalesce(i.title,'')||' '||coalesce(i.date,'')||' '||coalesce(i.description,'')||' '||coalesce(i.body,'')||' '||coalesce(s.name,'')),lower(?))>0"); args.append(q.strip())
+    if source_id: clauses.append('i.source_id=?'); args.append(source_id)
+    if tag=='free': clauses.append('i.free=1 AND i.catalog_only=0')
+    if tag=='public-domain': clauses.append("i.rights<>'' AND i.catalog_only=0")
+    if tag=='unknown': clauses.append("i.free=0 AND i.rights='' ")
+    if lo or hi!=9999: clauses.append('CAST(substr(i.date,1,4) AS INTEGER) BETWEEN ? AND ?'); args.extend([lo,hi])
+    where=' FROM issues i LEFT JOIN sources s ON s.id=i.source_id WHERE '+' AND '.join(clauses)
+    order={'new':'i.date DESC,i.id DESC','old':'i.date ASC,i.id ASC','az':'i.publication COLLATE NOCASE,i.title COLLATE NOCASE,i.id'}[sort]
+    with connect(DB) as c:
+        c.row_factory=sqlite3.Row
+        total=c.execute('SELECT count(*)'+where,args).fetchone()[0]
+        rows=[dict(r) for r in c.execute('SELECT i.id,i.publication,i.publication_id,i.title,i.date,i.source_id,i.free,i.rights,i.catalog_only,i.local_path,i.size,coalesce(s.name,"Manual / removed source") AS source_name'+where+' ORDER BY '+order+' LIMIT ? OFFSET ?',(*args,limit,(page-1)*limit))]
+    for i in rows:
+        path=i.pop('local_path'); i['downloaded']=bool(path and Path(path).is_file())
+    return dict(items=rows,total=total,page=page,limit=limit)
+
+@app.get('/api/search')
+def search(q:str=''):
+    return [x['id'] for x in sql('SELECT id FROM issues WHERE instr(lower(publication||" "||title||" "||date||" "||description||" "||body),lower(?))>0',(q,))]
+class SourceIn(BaseModel):
+    name:str=Field(min_length=1,max_length=100); url:str=Field(min_length=8,max_length=2048); kind:str='web'; category:str|None=Field(default=None,max_length=50)
+@app.post('/api/sources')
+def add_source(x:SourceIn):
+    if x.kind not in ('web','rss','direct','raspberrypi','nested','pdfmagaz','publisher','publisher_nested','public_archive','modernist','freemagazinespdf'): raise HTTPException(400,'Unknown source type')
+    try:
+        category=source_categories.for_source(x.name,x.category)
+    except ValueError as e:
+        raise HTTPException(422,str(e))
+    try:
+        validate_url(x.url)
+        kind='pdfmagaz' if urlparse(x.url).hostname in ('pdfmagaz.in','www.pdfmagaz.in') else x.kind
+        if urlparse(x.url).hostname in ('freemagazinespdf.com','www.freemagazinespdf.com'): kind='freemagazinespdf'
+        if kind=='freemagazinespdf' and urlparse(x.url).hostname not in ('freemagazinespdf.com','www.freemagazinespdf.com'): raise ValueError('Use a Free Magazines PDF URL for this adapter')
+        if kind=='pdfmagaz' and urlparse(x.url).hostname not in ('pdfmagaz.in','www.pdfmagaz.in'): raise ValueError('Use a PDFMagaz URL for this adapter')
+        if kind=='public_archive': archives.collection(x.url)
+        if kind=='modernist' and (urlparse(x.url).hostname!='modjourn.org' or not re.fullmatch(r'/journal/(?:[^/]+/?)?',urlparse(x.url).path)): raise ValueError('Use a Modernist Journals journal archive URL')
+        sid=source(x.name.strip(),x.url,kind,category)
+    except Exception as e: raise HTTPException(400,str(e))
+    if kind=='direct': issue(sid,x.name,x.name,'',x.url)
+    return {'id':sid}
+@app.post('/api/sources/scan-all')
+def scan_all():
+    with lock:
+        if daily_scanner.running: raise HTTPException(409,'The daily source scan is running. Try again when it finishes.')
+        rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf") AND status NOT IN ("Scanning","Queued")')
+        for row in rows: sql('UPDATE sources SET status="Queued" WHERE id=?',(row['id'],))
+        def run():
+            for row in rows:
+                sid=row['id']
+                with lock:
+                    if not sql('SELECT id FROM sources WHERE id=? AND enabled=1 AND status="Queued"',(sid,),True): continue
+                    sql('UPDATE sources SET status="Scanning" WHERE id=?',(sid,))
+                scan(sid)
+        threading.Thread(target=run,daemon=True).start()
+    return {'count':len(rows)}
+@app.post('/api/sources/{sid}/scan')
+def scan_source(sid:int):
+    with lock:
+        if daily_scanner.running: raise HTTPException(409,'The daily source scan is running. Try again when it finishes.')
+        s=sql('SELECT * FROM sources WHERE id=?',(sid,),True)
+        if not s: raise HTTPException(404)
+        if not s['enabled']: raise HTTPException(409,'This source is disabled')
+        if s['kind']=='direct': raise HTTPException(400,'Direct PDF sources need no scan')
+        if s['status'] in ('Scanning','Queued'): raise HTTPException(409,'Already scanning')
+        sql('UPDATE sources SET status="Scanning" WHERE id=?',(sid,)); threading.Thread(target=scan,args=(sid,),daemon=True).start()
+    return {'ok':True}
+class SourceEnabled(BaseModel):
+    enabled: bool = Field(strict=True)
+
+@app.put('/api/sources/{sid}/enabled')
+def set_source_enabled(sid:int,x:SourceEnabled):
+    with lock:
+        s=sql('SELECT enabled,status FROM sources WHERE id=?',(sid,),True)
+        if not s: raise HTTPException(404,'Source not found')
+        # Drop scans queued but not yet started. Leave a running scan and all jobs alone.
+        status='Ready' if not x.enabled and s['status']=='Queued' else s['status']
+        sql('UPDATE sources SET enabled=?,status=? WHERE id=?',(int(x.enabled),status,sid))
+    return {'id':sid,'enabled':x.enabled}
+
+@app.delete('/api/sources/{sid}')
+def remove_source(sid:int):
+    with lock:
+        if sql('SELECT id FROM sources WHERE id=? AND status IN ("Scanning","Queued")',(sid,),True): raise HTTPException(409,'Wait for scan to finish')
+        sql('DELETE FROM sources WHERE id=?',(sid,))
+    return {'ok':True}
+class IssueIn(BaseModel):
+    publication:str=Field(min_length=1,max_length=100); title:str=Field(min_length=1,max_length=150); date:str=Field(default='',max_length=20); url:str=Field(max_length=2048)
+@app.post('/api/issues')
+def add_issue(x:IssueIn):
+    try: validate_url(x.url)
+    except Exception as e: raise HTTPException(400,str(e))
+    iid=issue(None,x.publication,x.title,x.date,x.url); return {'ok':True,'id':iid}
+class PdfIn(BaseModel):
+    url:str=Field(min_length=8,max_length=2048)
+@app.post('/api/issues/{iid}/pdf')
+def attach_pdf(iid:int,x:PdfIn):
+    i=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
+    if not i: raise HTTPException(404)
+    if not i['catalog_only']: raise HTTPException(409,'Issue already has a PDF source')
+    try:
+        validate_url(x.url)
+        if not urlparse(x.url).path.lower().endswith('.pdf'): raise ValueError('Enter an authorized direct PDF URL ending in .pdf')
+        sql('UPDATE issues SET url=?,catalog_only=0 WHERE id=?',(x.url,iid))
+    except Exception as e: raise HTTPException(400,str(e))
+    return {'ok':True}
+def archive_source(sid):
+    s=sql('SELECT * FROM sources WHERE id=? AND kind="public_archive"',(sid,),True)
+    if not s: raise HTTPException(404,'Archive source not found')
+    if not s['enabled']: raise HTTPException(409,'This source is disabled')
+    return s
+
+def import_archive(s,key,publication=''):
+    item=archives.metadata(fetch,s,key,publication)
+    return issue(s['id'],**item)
+
+@app.get('/api/archives/{sid}/search')
+def archive_search(sid:int,q:str='',page:int=1,lo:int=1700,hi:int=9999):
+    s=archive_source(sid)
+    if not 1<=page<=1000: raise HTTPException(400,'Page out of range')
+    try: return archives.search(fetch,s,q,page,lo,hi)
+    except Exception as e: raise HTTPException(502,str(e)[:250])
+
+class ArchiveImport(BaseModel):
+    key:str=Field(max_length=200); publication:str=Field(default='',max_length=150)
+@app.post('/api/archives/{sid}/import')
+def archive_import(sid:int,x:ArchiveImport):
+    s=archive_source(sid)
+    try: return {'id':import_archive(s,x.key,x.publication)}
+    except ValueError as e: raise HTTPException(400,str(e))
+    except Exception as e: raise HTTPException(502,str(e)[:250])
+
+def download_order(row):
+    date = str(row['date'] or '').strip()
+    match = re.fullmatch(r"(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?",date)
+    date_key = tuple(int(v or 0) for v in match.groups()) if match else (0,0,0)
+    number = re.search(r"\b(?:issue|number|no\.?)\s*#?\s*(\d{1,9})\b|#\s*(\d{1,9})\b",row['title'],re.I)
+    issue_number = int(next(v for v in number.groups() if v)) if number else 0
+    return (*date_key, issue_number,row['id'])
+
+def queue_publication(pid, public_domain):
+    with lock:
+        with connect(DB,timeout=30) as db:
+            db.row_factory=sqlite3.Row
+            db.execute('BEGIN IMMEDIATE')
+            if not db.execute('SELECT 1 FROM publications WHERE id=?',(pid,)).fetchone():
+                raise HTTPException(404,'Magazine title not found')
+            rights_clause="rights<>''" if public_domain else "rights=''"
+            rows=db.execute(f'SELECT id,title,date,catalog_only,local_path FROM issues WHERE publication_id=? AND {rights_clause}',(pid,)).fetchall()
+            active_ids={r['issue_id'] for r in db.execute('SELECT issue_id FROM jobs WHERE status IN ("queued","downloading","processing")')}
+            dest=db.execute('SELECT value FROM settings WHERE key="folder"').fetchone()[0]
+            queued=[]; skipped=0; unavailable=0
+            for row in sorted(rows,key=download_order,reverse=True):
+                iid=row['id']
+                if row['catalog_only']:
+                    unavailable+=1
+                    continue
+                if iid in active_ids or (row['local_path'] and Path(row['local_path']).is_file()):
+                    skipped+=1
+                    continue
+                jid=db.execute('INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)',(iid,'queued',dest)).lastrowid
+                queued.append((jid,iid))
+        # Publish the whole batch before submitting it to the single FIFO worker.
+        for jid,iid in queued:
+            event=threading.Event()
+            cancels[jid]=event
+            pool.submit(download,jid,iid,dest,event)
+    return {'queued':len(queued),'skipped':skipped,'unavailable':unavailable}
+
+@app.post('/api/public-domain/{pid}/download-all')
+def download_all(pid:int):
+    return queue_publication(pid,True)
+
+@app.post('/api/discover/{pid}/download-all')
+def download_discover_title(pid:int):
+    return queue_publication(pid,False)
+
+@app.post('/api/download/{iid}')
+def enqueue(iid:int):
+    with lock:
+        i=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
+        if not i: raise HTTPException(404)
+        if i['catalog_only']: raise HTTPException(400,'Attach an authorized direct PDF URL first')
+        if i['local_path'] and Path(i['local_path']).exists(): raise HTTPException(409,'Already downloaded')
+        if sql('SELECT id FROM jobs WHERE issue_id=? AND status IN ("queued","downloading","processing")',(iid,),True): raise HTTPException(409,'Already queued')
+        dest=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value']; jid=sql('INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)',(iid,'queued',dest)); ev=threading.Event(); cancels[jid]=ev; pool.submit(download,jid,iid,dest,ev)
+    return {'id':jid}
+def _auto_source_ids():
+    scanner=globals().get('daily_scanner')
+    return scanner.eligible_source_ids() if scanner else frozenset()
+
+def _reserve_auto_job(conn,row):
+    iid=row['id']
+    if conn.execute('SELECT id FROM jobs WHERE issue_id=? AND (origin=? OR status IN (?,?,?))',
+                    (iid,'automatic','queued','downloading','processing')).fetchone():
+        return None
+    dest=conn.execute('SELECT value FROM settings WHERE key="folder"').fetchone()[0]
+    jid=conn.execute('INSERT INTO jobs(issue_id,status,destination,origin) VALUES(?,?,?,?)',
+                     (iid,'queued',dest,'automatic')).lastrowid
+    return (jid,iid,dest)
+
+def _launch_auto_job(jid,iid,dest):
+    ev=threading.Event()
+    cancels[jid]=ev
+    pool.submit(download,jid,iid,dest,ev)
+
+auto_download_service=auto_downloads.AutoDownloads(connect,DB,lock,_auto_source_ids,
+                        _reserve_auto_job,_launch_auto_job,
+                        today=lambda:datetime.now(daily_scan.EASTERN).date())
+
+daily_scanner.after_scan = auto_download_service.after_scan
+
+class AutoDownloadIn(BaseModel):
+    enabled: bool = Field(strict=True)
+
+@app.get('/api/auto-downloads')
+def auto_download_configuration():
+    return auto_download_service.configuration()
+
+@app.put('/api/auto-downloads')
+def set_all_auto_downloads(x:AutoDownloadIn):
+    return auto_download_service.toggle_all(x.enabled)
+
+@app.put('/api/auto-downloads/{pid}')
+def retired_title_auto_download(pid:int):
+    raise HTTPException(410,'Use the global Automatic downloads switch')
+
+def dismiss_history(status):
+    # Dismiss history entries without deleting jobs, downloaded files or issue records.
+    with connect(DB,timeout=30) as c:
+        cleared=c.execute('UPDATE jobs SET history_hidden=1 WHERE status=? AND history_hidden=0',(status,)).rowcount
+    return {'cleared':cleared}
+
+@app.post('/api/jobs/clear-completed')
+def clear_completed():
+    return dismiss_history('complete')
+
+@app.post('/api/jobs/clear-failed')
+def clear_failed():
+    return dismiss_history('failed')
+
+class QueuePauseIn(BaseModel):
+    paused: bool
+
+@app.post('/api/jobs/queue-pause')
+def set_queue_paused(x:QueuePauseIn):
+    global queue_paused
+    with queue_gate:
+        sql("INSERT INTO settings(key,value) VALUES('download_paused',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",('1' if x.paused else '0',))
+        queue_paused=x.paused
+        queue_gate.notify_all()
+    return {'paused':queue_paused}
+
+@app.post('/api/jobs/{jid}/cancel')
+def cancel(jid:int):
+    with lock:
+        if jid not in cancels: raise HTTPException(409,'Not active')
+        cancels[jid].set()
+        queue_gate.notify_all()
+    return {'ok':True}
+class FolderIn(BaseModel): folder:str
+@app.post('/api/settings')
+def settings(x:FolderIn):
+    p=Path(x.folder).expanduser(); p=(p if p.is_absolute() else ROOT/p).resolve()
+    if not p.is_relative_to(ROOT): raise HTTPException(400,f'Choose a folder inside {ROOT}')
+    try: p.mkdir(parents=True,exist_ok=True); probe=p/f'.mdm-{uuid.uuid4().hex}'; probe.touch(); probe.unlink()
+    except OSError as e: raise HTTPException(400,str(e))
+    sql('UPDATE settings SET value=? WHERE key="folder"',(str(p),)); return {'ok':True}
+@app.get('/api/cover/{iid}')
+def cover(iid:int):
+    p=COVERS/f'{iid}.png'
+    if not p.is_file(): raise HTTPException(404)
+    return FileResponse(p,media_type='image/png')
+@app.get('/api/read/{iid}')
+def read(iid:int):
+    i=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
+    if not i or not i['local_path'] or not Path(i['local_path']).is_file(): raise HTTPException(404,'Download the issue first')
+    return FileResponse(i['local_path'],media_type='application/pdf',headers={'Content-Disposition':'inline'})

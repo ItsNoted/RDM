@@ -1,0 +1,20 @@
+# Publisher-controlled archives. No file locker services.
+PRESETS = [
+ ('HackSpace','https://magazine.raspberrypi.com/hackspace/issues','raspberrypi'),
+ ('Hello World','https://www.raspberrypi.org/hello-world/issues','publisher'),
+ ('Full Circle Magazine','https://fullcirclemagazine.org/magazines/','publisher_nested'),
+ ('PCLinuxOS Magazine','https://www.pclosmag.com/pdf.html','publisher'),
+ ('FreeBSD Journal','https://freebsdfoundation.org/our-work/journal/browser-based-edition/','publisher_nested'),
+ ('Custom PC','https://www.raspberrypi.com/news/category/publications/custom-pc/','publisher_nested'),
+ ('Wireframe','https://magazine.raspberrypi.com/collections/wireframe','raspberrypi'),
+ ('ODROID Magazine','https://magazine.odroid.com/','publisher_nested'),
+ ('CERN Courier','https://cerncourier.com/p/magazine/','publisher'),
+ ('Earth Is Blue','https://sanctuaries.noaa.gov/magazine/','publisher'),
+ ('EO Kids','https://science.nasa.gov/kids/earth/eo-kids/','publisher_nested'),
+ ('Army History','https://history.army.mil/Publications/Army-History-Magazine/Past-Issues/','publisher'),
+ ('Collections Magazine','https://bentley.umich.edu/about/collections-magazine/','publisher'),
+ ('Resolve','https://engineering.lehigh.edu/research/resolve','publisher_nested'),
+ ('Texas Architect','https://magazine.texasarchitects.org/issue/','publisher'),
+ ('Southwest Utah Health Magazine','https://swuhealth.gov/magazine/','publisher'),
+ ('Nebraska Workforce Trends','https://dol.nebraska.gov/trends','publisher'),
+]

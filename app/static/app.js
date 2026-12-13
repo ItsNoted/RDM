@@ -1,0 +1,431 @@
+const $=s=>document.querySelector(s), e=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const active=j=>['queued','downloading','processing'].includes(j.status), fmt=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?(n/1024).toFixed(0)+' KB':Math.round(n||0)+' B';
+const parts=location.pathname.split('/').filter(Boolean), root=parts[0]||'discover', section=root==='admin'?(parts[1]||'sources'):root, id=Number(root==='admin'?parts[2]:parts[1])||null, mode=parts[2]||'', isGroup=['discover','library','public-domain'].includes(root)&&parts[1]!=='search', base='/'+root;
+const publicOverview=root==='public-domain'&&!id;
+const discoveryOverview=!id&&root==='discover';
+const requestedTitleSort=new URLSearchParams(location.search).get('sort');
+const titleSorts=publicOverview?['issues','az','new','old']:['issues','added','new','old','az'];
+const titleDefaultSort=titleSorts.includes(requestedTitleSort)?requestedTitleSort:'issues';
+let data={issues:[],publications:[],sources:[],jobs:[],folder:'',root:''},query='',sort=discoveryOverview||publicOverview?titleDefaultSort:'new',matches=null,searchToken=0,timer,ready=false,decade='',remotePage=1,remoteResults=null,remoteBusy=false;
+const link=(url,label,cls='')=>`<a class="btn ${cls}" href="${e(url)}">${label}</a>`;
+const kinds={web:'Website',rss:'RSS feed',direct:'Direct PDF',raspberrypi:'Raspberry Pi archive',nested:'Nested archive',pdfmagaz:'PDFMagaz (catalog only)',freemagazinespdf:'Free Magazines PDF (catalog only)',publisher:'Publisher archive',publisher_nested:'Publisher issue pages',public_archive:'Public-domain archive',modernist:'Modernist Journals'};
+async function api(url,method='GET',body){const r=await fetch('/api'+url,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(!r.ok){const j=await r.json();throw Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail))}return r.json()}
+function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('show'),4500)}
+async function act(fn){try{await fn();await refresh()}catch(err){toast(err.message)}}
+function heading(k,t,sub,button=''){return `<div class="intro"><div><div class="eyebrow">${e(k)}</div><h1>${e(t)}</h1><p>${e(sub)}</p></div>${button}</div>`}
+function empty(t){return `<div class="empty" style="grid-column:1/-1">${e(t)}</div>`}
+function stat(label,n){return `<div class="stat"><span>${e(label)}</span><strong>${e(n)}</strong></div>`}
+function cover(i){return `<div class="cover">${i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image)?`<img src="${e(i.image)}" alt="${e(i.publication+' '+i.title)} cover" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="placeholder" style="display:none">`:'<div class="placeholder">'}<small>PUBLICATION</small><div>${e(i.publication)}</div><small>${e(i.title)}</small></div>${i.downloaded?'<span class="pill">IN LIBRARY</span>':''}</div>`}
+function issueAction(i){const j=data.jobs.find(j=>j.issue_id===i.id&&active(j));return i.downloaded?link('/issues/'+i.id+'/read','Read','primary'):j?link('/downloads/'+j.id,j.total?Math.floor(j.received/j.total*100)+'%':e(j.status)):i.catalog_only?link('/issues/'+i.id+'/pdf','Attach PDF'):`<button onclick="queue(${i.id})">↓ Download</button>`}
+function tags(i,hideFree=false){if(hideFree&&i.free&&!i.rights)return '';return `<span class="tags">${i.rights?'<span class="tag pd">Public Domain</span>':''}${i.free&&!hideFree?'<span class="tag free">Free</span>':''}${!i.free&&!i.rights?'<span class="tag unknown">'+(i.catalog_only?'Catalog only':'Unverified')+'</span>':''}</span>`}
+function issueCard(i){return `<article class="mag"><a class="coverlink" href="/issues/${i.id}">${cover(i)}</a><h3><a href="/issues/${i.id}">${e(i.title)}</a></h3><p>${e(i.date||'Date unavailable')}</p>${tags(i)}<div class="actions">${issueAction(i)}${link('/issues/'+i.id,'Details')}</div></article>`}
+function discoverCoverChoice(items){
+ const valid=x=>typeof x==='string'&&(/^https?:\/\//i.test(x)||/^\/api\/cover\/\d+$/.test(x));
+ const first=items.find(i=>i.cover_kind==='publisher'&&valid(i.image))||items.find(i=>valid(i.image))||items[0];
+ const second=items.find(i=>i.cover_kind!=='publisher'&&valid(i.image)&&i.image!==first.image);
+ return {item:first,image:valid(first.image)?first.image:'',fallback:valid(first.cover_backup)?first.cover_backup:second?.image||''};
+}
+function discoverCoverError(img){
+ if(img.dataset.fallback){const url=img.dataset.fallback;delete img.dataset.fallback;img.src=url;return}
+ img.hidden=true;img.nextElementSibling.hidden=false;
+}
+function discoverArt(items,mini=false){
+ const cover=discoverCoverChoice(items),i=cover.item,title=i.publication||'Untitled', words=title.match(/[\p{L}\p{N}]+/gu)||[];
+ const initials=(words.length>1?words.slice(0,2).map(w=>Array.from(w)[0]).join(''):Array.from(words[0]||'R').slice(0,2).join('')).toUpperCase();
+ const tint=Math.abs(Array.from(title).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))|0,0))%4;
+ const img=cover.image?'<img src="'+e(cover.image)+'" alt="'+e(title)+' issue cover" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback="'+e(cover.fallback)+'" onerror="discoverCoverError(this)">':'';
+ return '<div class="discover-cover'+(mini?' discover-cover-mini':'')+'">'+img+'<div class="discover-cover-default tone-'+tint+'"'+(img?' hidden':'')+'><span class="rdm-cover-kicker">RDM / INDEX</span><b class="rdm-cover-mark" aria-hidden="true">'+e(initials)+'</b><div class="rdm-cover-caption"><strong>'+e(title)+'</strong><small>No cover available</small></div></div></div>';
+}
+function discoverTitleCategories(issues,sources){
+ const general='General Collections',bySource=new Map(sources.map(s=>[Number(s.id),s.category]));
+ const picks=new Map();
+ for(const issue of issues){
+  if(issue.rights||!issue.publication_id)continue;
+  const sid=Number(issue.source_id),category=bySource.get(sid);
+  if(!category)continue;
+  const old=picks.get(issue.publication_id),rank=category===general?1:0;
+  if(!old||rank<old.rank||(rank===old.rank&&sid<old.sid))picks.set(issue.publication_id,{category,rank,sid});
+ }
+ return new Map([...picks].map(([id,v])=>[id,v.category]));
+}
+function discoverMeta(category,saved){
+ return '<span class="discover-category">'+e(category||'General Collections')+'</span>'+(saved?'<span class="discover-saved"> · '+saved+' saved</span>':'');
+}
+function groupCard(items,category=''){let i=items.find(i=>i.image)||items[0], count=items.length, dest=base+'/'+i.publication_id;return `<article class="mag publication"><a class="coverlink" href="${dest}">${root==='discover'||publicOverview?discoverArt(items):cover(i)}<span class="issuecount">${count} issue${count===1?'':'s'}</span></a><h3><a href="${dest}">${e(i.publication)}</a></h3><p>${root==='discover'?discoverMeta(category,items.filter(x=>x.downloaded).length):publicOverview?(items.some(x=>x.downloaded)?items.filter(x=>x.downloaded).length+' saved':''):items.filter(x=>x.downloaded).length+' downloaded · '+count+' available'}</p>${publicOverview?'':tags({rights:items.some(x=>x.rights),free:items.some(x=>x.free),catalog_only:items.every(x=>x.catalog_only)},root==='discover')}${root==='discover'||publicOverview?'<a class="discover-browse" href="'+dest+'">'+pubIcon('read')+'<span>Browse issues</span></a>':link(dest,'Browse issues →')}</article>`}
+const recentOnly = root==='discover' && !!id && new URLSearchParams(location.search).get('newer')==='1';
+let libraryUpdates=new Map(), autoTitleSettings=null, autoDownloadPending=false;
+const newerHref=pid=>'/discover/'+Number(pid)+'?newer=1';
+function newerLabel(n){return n+' newer '+(n===1?'issue':'issues')}
+function newerLink(pid){
+ const n=libraryUpdates.get(pid)?.length||0;
+ return n?'<a class="newer-link" href="'+newerHref(pid)+'">'+newerLabel(n)+' <span aria-hidden="true">›</span></a>':'';
+}
+function timestamp(value){
+ if(!value)return 0;
+ const v=String(value), n=Date.parse(v.includes('T')?v:v.replace(' ','T')+'Z');
+ return Number.isFinite(n)?n:0;
+}
+function whenLocal(value){
+ const time=timestamp(value);
+ return time?new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(time):'';
+}
+function whenMarkup(value){
+ const text=whenLocal(value);
+ return text?'<time datetime="'+e(value)+'">'+e(text)+'</time>':'';
+}
+function transferAttribution(job){
+ const via=job.origin==='automatic'?'Automatic':'Manual';
+ const time=whenMarkup(job.completed_at);
+ return '<span class="transfer-origin">'+via+'</span>'+(time?' <span class="transfer-when">· '+time+'</span>':'');
+}
+function whatsNew(c){
+ libraryUpdates=MdmUpdates.find(data.issues);
+ const byName=new Map(data.publications.map(p=>[p.id,p.name]));
+ const titles=Array.from(libraryUpdates,([pid,list])=>({pid,name:byName.get(pid)||list[0].publication,n:list.length})).sort((a,b)=>a.name.localeCompare(b.name));
+ const recent=data.jobs.filter(j=>j.status==='complete').slice().sort((a,b)=>timestamp(b.completed_at||b.created)-timestamp(a.completed_at||a.created)||b.id-a.id).slice(0,30);
+ const newRows=titles.map(({pid,name,n})=>'<li><a class="update-title" href="'+newerHref(pid)+'">'+e(name)+'</a><span>'+newerLabel(n)+'</span><a href="'+newerHref(pid)+'">Browse <span aria-hidden="true">›</span></a></li>').join('');
+ const downloadRows=recent.map(j=>'<li><a class="update-title" href="/downloads/'+Number(j.id)+'">'+e(j.publication+' · '+j.title)+'</a><span>'+transferAttribution(j)+'</span></li>').join('');
+ c.innerHTML='<div class="publication-page whats-new"><div class="pub-heading"><div><h1>What’s New</h1><p class="publication-description">Newer issues for titles in your library and recent PDF downloads.</p></div><a href="/admin/settings#auto-downloads">Download settings <span aria-hidden="true">›</span></a></div><section class="update-section"><h2>Newer issues <span>'+titles.reduce((n,t)=>n+t.n,0)+'</span></h2><p>Compared with the issues you’ve already saved.</p>'+(newRows?'<ul class="update-list">'+newRows+'</ul>':'<p>No newer issues found for your library titles.</p>')+'</section><section class="update-section"><h2>Recent downloads</h2>'+(downloadRows?'<ul class="update-list download-updates">'+downloadRows+'</ul>':'<p>No completed downloads to show.</p>')+'<p><a href="/downloads">View download history <span aria-hidden="true">›</span></a></p></section></div>';
+}
+function autoSettingsBlock(){
+ return '<section class="update-section auto-settings" id="auto-downloads"><h2>Automatic downloads</h2><p>One switch for My Library. When enabled, a scheduled scan downloads future issues of titles with at least one saved PDF, where a publisher offers a free direct download. It does not grab back issues.</p><p id="daily-catalog-status"></p><div class="auto-global-row"><label class="auto-title-switch"><input id="auto-global-switch" type="checkbox" aria-label="Enable automatic downloads" onchange="toggleAutoDownload(this)" disabled><span>Enable automatic downloads</span></label><span id="auto-global-summary" role="status">Loading settings…</span></div></section>';
+}
+function scanStatus(){
+ const el=$('#daily-catalog-status');if(!el)return;
+ const run=data.daily_scan||{};
+ const next=whenLocal(run.next_at), previous=whenLocal(run.completed_at||run.last_completed_at);
+ el.textContent=run.running?'Catalog scan is running.':(previous?'Last scan: '+previous+'. ':'')+(next?'Next scan: '+next+'.':'Scans every six hours.');
+}
+function showAutoDownload(){
+ const input=$('#auto-global-switch'), note=$('#auto-global-summary');if(!input||!note||!autoTitleSettings)return;
+ const n=(autoTitleSettings.eligible_ids||[]).length;
+ input.checked=!!autoTitleSettings.enabled;
+ input.disabled=autoDownloadPending;
+ note.textContent=(autoTitleSettings.enabled?'On':'Off')+' · '+n+' eligible library '+(n===1?'title':'titles');
+}
+async function loadAutoTitles(){
+ scanStatus();
+ try{autoTitleSettings=await api('/auto-downloads');showAutoDownload()}catch(err){const note=$('#auto-global-summary');if(note)note.textContent='Could not load automatic download settings.'}
+}
+async function toggleAutoDownload(input){
+ if(autoDownloadPending||!autoTitleSettings)return;
+ const enabled=input.checked;
+ if(enabled&&!window.confirm('Enable automatic downloads for eligible titles in My Library? Existing back issues will not be queued.')){input.checked=false;return;}
+ autoDownloadPending=true;input.disabled=true;
+ try{
+  autoTitleSettings=await api('/auto-downloads','PUT',{enabled});
+  toast(enabled?'Automatic downloads enabled for My Library.':'Automatic downloads are off. Existing downloads were not canceled.');
+ }catch(err){toast(err.message)}
+ finally{autoDownloadPending=false;showAutoDownload()}
+}
+function visibleIssues(){const recent=recentOnly?new Set((libraryUpdates.get(id)||[]).map(i=>i.id)):null;return data.issues.filter(i=>(root!=='library'||i.downloaded)&&(root!=='public-domain'||!!i.rights)&&(root!=='discover'||!i.rights)&&(!decade||(Number(i.date.slice(0,4))>=Number(decade)&&Number(i.date.slice(0,4))<Number(decade)+10))&&(!id||i.publication_id===id)&&(!recent||recent.has(i.id))&&(!query.trim()||(matches?matches.includes(i.id):[i.publication,i.title,i.date,i.description].join(' ').toLowerCase().includes(query.trim().toLowerCase())))).sort((a,b)=>sort==='az'?(a.publication+' '+a.title).localeCompare(b.publication+' '+b.title):sort==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date)||b.id-a.id)}
+function discoverTitleOrder(groups,mode){
+ const rows=[...groups.values()];
+ const byAdded=(a,b)=>Number(b[0].publication_id)-Number(a[0].publication_id);
+ const byTitle=(a,b)=>a[0].publication.localeCompare(b[0].publication)||byAdded(a,b);
+ if(mode==='issues')return rows.sort((a,b)=>b.length-a.length||byTitle(a,b));
+ if(mode==='az')return rows.sort(byTitle);
+ if(mode==='new'||mode==='old'){
+  const dates=new Map(rows.map(items=>[items,items.reduce((best,i)=>i.date&&(!best||(mode==='new'?i.date>best:i.date<best))?i.date:best,'')]));
+  return rows.sort((a,b)=>{
+   const x=dates.get(a),y=dates.get(b);
+   return x&&y?(mode==='new'?y.localeCompare(x):x.localeCompare(y))||byAdded(a,b):x?-1:y?1:byAdded(a,b);
+  });
+ }
+ return rows.sort(byAdded);
+}
+function renderCards(){if(!$('#cards'))return;if(root==='library'||recentOnly)libraryUpdates=MdmUpdates.find(data.issues);syncTitleBulk();const list=visibleIssues(),groups=new Map();for(const i of list){if(!groups.has(i.publication_id))groups.set(i.publication_id,[]);groups.get(i.publication_id).push(i)}if(root==='library'){
+ const n=id?list.length:groups.size;
+ const all=data.issues.filter(x=>x.downloaded&&(!id||x.publication_id===id));
+ $('#resultTitle').textContent=n+' '+(id?(n===1?'issue':'issues'):(n===1?'publication':'publications'));
+ $('#cards').innerHTML=(id?list.map(i=>libraryRow([i])):[...groups.values()].map(libraryRow)).join('')||'<li class="library-empty">'+(query?'No matches in your library.':'No downloaded issues yet.')+'</li>';
+ $('#library-title-updates')?.replaceChildren(document.createRange().createContextualFragment(newerLink(id)));
+ $('#stats').textContent=all.length+' saved '+(all.length===1?'issue':'issues')+' · '+fmt(all.reduce((sum,i)=>sum+(i.size||0),0));
+ return;
+ }if(id){renderPublicationIssues(list);return;}$('#resultTitle').textContent=id?`${list.length} issues`:`${groups.size} magazine titles`;const cards=$('#cards'), discoverList=(root==='discover'||publicOverview)&&discoverMode==='list';if(root==='discover'||publicOverview){cards.classList.toggle('grid',!discoverList);cards.classList.toggle('discover-title-list',discoverList);if(discoverList)cards.setAttribute('role','list');else cards.removeAttribute('role')}const categories=root==='discover'?discoverTitleCategories(data.issues,data.sources):new Map();cards.innerHTML=(id?list.map(issueCard):((root==='discover'||publicOverview)?discoverTitleOrder(groups,sort):[...groups.values()]).map(items=>(discoverList?discoverTitleRow:groupCard)(items,categories.get(items[0].publication_id)))).join('')||empty(query?'No matching magazines.':root==='library'?'No downloaded magazines yet.':'Scan a source to discover magazines.');const saved=list.filter(i=>i.downloaded);if(publicOverview){$('#resultTitle').textContent=groups.size+' '+(groups.size===1?'title':'titles');return}if($('#gaps'))$('#gaps').innerHTML=id&&root==='public-domain'?gapNotice(list):'';if(root==='discover'){$('#resultTitle').textContent=query.trim()?(groups.size+' matching '+(groups.size===1?'title':'titles')):'Magazines';$('#stats').innerHTML=discoverTotals();return}$('#stats').innerHTML=stat(id?'Issues':'Magazine titles',id?list.length:groups.size)+stat('Downloaded',saved.length)+stat('Library size',fmt(saved.reduce((n,i)=>n+i.size,0)))}
+const libraryViewKey='mdm-library-view';
+let libraryMode='list';
+try{if(localStorage.getItem(libraryViewKey)==='grid')libraryMode='grid'}catch{}
+function setLibraryMode(mode){
+ if(!['list','grid'].includes(mode))return;
+ libraryMode=mode;
+ try{localStorage.setItem(libraryViewKey,mode)}catch{}
+ document.querySelectorAll('[data-library-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.libraryMode===mode)));
+ $('#cards')?.classList.toggle('library-grid',mode==='grid');
+}
+function libraryModeButtons(){
+ return '<div class="library-modes" role="group" aria-label="Library layout">'+['list','grid'].map(mode=>'<button type="button" data-library-mode="'+mode+'" aria-pressed="'+(libraryMode===mode)+'" onclick="setLibraryMode(this.dataset.libraryMode)">'+(mode==='list'?'List':'Grid')+'</button>').join('')+'</div>';
+}
+function libraryCover(i,name){
+ const image=i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image);
+ const fallback='<span aria-hidden="true">'+e((name.match(/[A-Za-z0-9]/g)||['?']).slice(0,2).join('').toUpperCase())+'</span>';
+ return '<span class="library-thumb" aria-hidden="true">'+fallback+(image?'<img src="'+e(i.image)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>';
+}
+function libraryRow(items){
+ const first=items[0], i=items.find(x=>x.image)||first, grouped=!id;
+ const title=grouped?first.publication:first.title, page=grouped?'/library/'+first.publication_id:'/issues/'+first.id, read='/issues/'+first.id+'/read';
+ const summary=grouped?items.length+' saved '+(items.length===1?'issue':'issues')+' · '+fmt(items.reduce((total,x)=>total+(x.size||0),0)):[first.date,first.pages>0?first.pages+' pages':'',fmt(first.size)].filter(Boolean).join(' · ');
+ return '<li><a class="library-art" href="'+(grouped?page:read)+'" tabindex="-1" aria-hidden="true">'+libraryCover(i,title)+'</a><div class="library-row-text"><a class="library-title" href="'+page+'">'+e(title)+'</a><span>'+e(summary)+'</span>'+(grouped?newerLink(first.publication_id):'')+'</div><a class="library-open" href="'+(grouped?page:read)+'" aria-label="'+e((grouped?'Browse issues of ':'Read ')+title)+'">'+(grouped?'Browse issues':'Read PDF')+' <span aria-hidden="true">›</span></a></li>';
+}
+function publicationDescription(p){return p?.description?'<p class="publication-description">'+e(p.description)+'</p>':''}
+function libraryView(p){
+ return '<div class="library-page">'+(id?'<a class="library-back" href="/library">← My library</a>':'')+'<div class="library-head"><div><h1>' +e(id?p.name:'My library')+'</h1>'+publicationDescription(p)+'<div id="stats" class="library-stats"></div>'+(id?'<div id="library-title-updates"></div><a class="library-auto-link" href="/admin/settings#auto-downloads">Automatic download settings</a>':'')+'</div><div class="library-nav-links"><a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div><div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
+}
+function pubIcon(kind){
+ const paths={download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
+ return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[kind]+'"/></svg>';
+}
+function pubIssueAction(i){
+ const job=data.jobs.find(j=>j.issue_id===i.id&&active(j));
+ const action=(path,icon,text)=>'<a class="pub-text-action" href="'+path+'">'+pubIcon(icon)+'<span>'+e(text)+'</span></a>';
+ if(i.downloaded)return action('/issues/'+i.id+'/read','read','Read');
+ if(job)return action('/downloads/'+job.id,'queue',job.total?Math.min(100,Math.floor(job.received/job.total*100))+'%':job.status==='queued'?'Queued':'In progress');
+ if(i.catalog_only)return action('/issues/'+i.id+'/pdf','attach','Attach PDF');
+ return '<button type="button" class="pub-text-action" aria-label="'+e('Download '+i.title)+'" onclick="queue('+i.id+')">'+pubIcon('download')+'<span>Download</span></button>';
+}
+function publicationView(p){
+ const archived=root==='public-domain';
+ const years=archived?Array.from(new Set(data.issues.filter(i=>i.publication_id===id&&i.rights&&/^(?:18|19|20)\d{2}/.test(i.date)).map(i=>Math.floor(Number(i.date.slice(0,4))/10)*10))).sort((a,b)=>b-a):[];
+ const options=years.length?'<select id="decade" aria-label="Issue decade"><option value="">All decades</option>'+years.map(y=>'<option value="'+y+'">'+y+'s</option>').join('')+'</select>':'';
+ return '<div class="publication-page"><a class="pub-back" href="'+base+'">← '+(archived?'Public domain':'Discover magazines')+'</a><div class="pub-heading"><div><h1>' +e(p.name)+'</h1>'+publicationDescription(p)+'<p id="pubSummary"></p></div>'+(recentOnly?'<a href="/discover/'+id+'">Show all issues <span aria-hidden="true">›</span></a>':'<button type="button" class="pub-text-action pub-bulk" id="titleBulk" onclick="bulk(this)">'+pubIcon('download')+'<span>Download All</span></button>')+'</div>'+
+ '<div class="pub-toolbar"><input type="search" class="search" id="search" aria-label="Search this title" placeholder="Search issues or PDF text…" value="'+e(query)+'">'+options+
+ '<select id="sort" aria-label="Sort issues"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><h2 id="resultTitle" class="pub-result" hidden></h2><div id="gaps"></div><ul id="cards" class="pub-issues" aria-label="Issues"></ul></div>';
+}
+function publicationIssue(i,art){
+ const href='/issues/'+i.id, picture=i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image);
+ const icon='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4m-5 -5H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8zM9 13h6m-6 4h6"/></svg>';
+ return '<li><a class="pub-art" href="'+href+'" tabindex="-1" aria-hidden="true">'+(picture?libraryCover(i,i.title):art?'<span class="library-thumb">'+icon+'</span>':icon)+'</a><div class="pub-info"><a href="'+href+'" class="pub-issue-title">'+e(i.title)+'</a><div class="pub-info-line">'+(i.date&&!i.title.includes(i.date)?'<span>'+e(i.date)+'</span>':'')+tags(i)+'</div></div><div class="pub-action">'+pubIssueAction(i)+'</div></li>';
+}
+function renderPublicationIssues(list){
+ const items=data.issues.filter(i=>i.publication_id===id&&(root==='public-domain'?!!i.rights:!i.rights));
+ const saved=items.filter(i=>i.downloaded), art=items.length>0&&items.filter(i=>i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image)).length*2>=items.length;
+ $('#pubSummary').textContent=items.length+' '+(items.length===1?'issue':'issues')+' · '+saved.length+' saved'+(saved.length?' · '+fmt(saved.reduce((n,i)=>n+(i.size||0),0)):'')+(root==='public-domain'?' · Public domain':'');
+ const heading=$('#resultTitle'), filtered=query.trim()||decade;
+ heading.hidden=!filtered&&!recentOnly;
+ heading.textContent=recentOnly?newerLabel(list.length):list.length+' of '+items.length+' issues';
+ const c=$('#cards');c.classList.toggle('pub-art-grid',art);
+ c.innerHTML=list.map(i=>publicationIssue(i,art)).join('')||'<li class="pub-empty">'+(filtered?'No matching issues.':recentOnly?'No newer issues are available for this title.':'No issues available yet.')+'</li>';
+ if(root==='public-domain')$('#gaps').innerHTML=gapNotice(list);
+}
+const discoverModeKey=publicOverview?'rdm-public-domain-layout':'mdm-discover-layout';
+let discoverMode='grid';
+try{if(localStorage.getItem(discoverModeKey)==='list')discoverMode='list'}catch{}
+function discoverModeControls(){
+ return '<div class="discover-layout" role="group" aria-label="'+(publicOverview?'Public Domain':'Discover')+' layout">'+['grid','list'].map(mode=>'<button type="button" data-discover-mode="'+mode+'" aria-pressed="'+(discoverMode===mode)+'" onclick="setDiscoverMode(this.dataset.discoverMode)">'+(mode==='grid'?'Grid':'List')+'</button>').join('')+'</div>';
+}
+function setDiscoverMode(mode){
+ if(!['grid','list'].includes(mode))return;
+ discoverMode=mode;
+ try{localStorage.setItem(discoverModeKey,mode)}catch{}
+ document.querySelectorAll('[data-discover-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.discoverMode===mode)));
+ renderCards();
+}
+function discoverTitleRow(items,category){
+ const first=items[0];
+ const saved=items.filter(i=>i.downloaded).length, dest=base+'/'+Number(first.publication_id);
+ return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+discoverArt(items,true)+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(first.publication)+'</a><span>'+(publicOverview?'':'<span class="discover-category">'+e(category||'General Collections')+'</span> · ')+items.length+' '+(items.length===1?'issue':'issues')+(saved?' · '+saved+' saved':'')+'</span></div><a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+first.publication)+'">'+pubIcon('read')+'<span>Browse</span></a></article>';
+}
+function discoverOverview(){
+ return `<div class="discover-overview"><section class="discover-head"><div class="discover-kicker"><span class="eyebrow">The reading room</span><a class="discover-manage" href="/admin/sources">${sourceIcon('scan')}<span>Manage sources</span></a></div><h1>Discover magazines</h1><p>Pick a magazine to browse its issues.</p></section><dl class="discover-insights" id="stats" aria-label="Catalog and library totals"></dl><div class="toolbar discover-toolbar"><input type="search" class="search" id="search" aria-label="Search magazines and issues" placeholder="Search magazines or issues…" value="${e(query)}"><select id="sort" aria-label="Sort magazines"><option value="issues">Most issues</option><option value="added">Recently added</option><option value="new">Latest issue</option><option value="old">Earliest issue</option><option value="az">Title A–Z</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Magazines</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`
+}
+function discoverTotals(){
+ const titles=new Set(), saved=data.issues.filter(i=>i.downloaded);
+ for(const i of data.issues){if(!i.rights&&i.publication_id)titles.add(i.publication_id)}
+ const metrics=[['Titles',titles.size],['Downloaded',saved.length],['Library size',fmt(saved.reduce((n,i)=>n+(Number(i.size)||0),0))]];
+ return metrics.map(([label,value])=>'<div><dt>'+e(label)+'</dt><dd>'+e(typeof value==='number'?value.toLocaleString():value)+'</dd></div>').join('');
+}
+function publicDomainOverview(){
+ const years=[...new Set(data.issues.filter(i=>i.rights&&/^\d{4}/.test(i.date)).map(i=>Math.floor(Number(i.date.slice(0,4))/10)*10))].sort((a,b)=>a-b);
+ return `<div class="discover-overview public-domain-overview"><section class="discover-head pd-compact-head"><h1>Public Domain</h1><a class="btn pd-archive-link" href="/public-domain/search">Search archives</a></section><div class="toolbar discover-toolbar pd-toolbar"><input type="search" class="search" id="search" aria-label="Search public-domain titles" placeholder="Search titles or issues…" value="${e(query)}"><select id="decade" aria-label="Filter by decade"><option value="">All decades</option>${years.map(y=>`<option value="${y}">${y}s</option>`).join('')}</select><select id="sort" aria-label="Sort titles"><option value="issues">Most issues</option><option value="az">Title A–Z</option><option value="new">Latest issue</option><option value="old">Earliest issue</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Titles</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`;
+}
+function groupView(){if(publicOverview)return publicDomainOverview();if(root==='discover'&&!id)return discoverOverview();const p=data.publications.find(x=>x.id===id);if(id&&!p)return empty('Publication not found.');if(root==='library')return libraryView(p);if(id)return publicationView(p);return (id?`<p class="back"><a href="${base}">← All ${root==='library'?'library titles':'magazines'}</a></p>`:'')+heading(root==='library'?'YOUR COLLECTION':'THE READING ROOM',id?p.name:root==='library'?'My library':root==='public-domain'?'Public domain':'Discover magazines',id?'Browse individual issues of this publication.':'Browse by publication. Select a cover to see its issues.',id&&root!=='library'?'<button class="primary" id="titleBulk" onclick="bulk(this)">↓ Download All</button>':root==='public-domain'&&!id?link('/public-domain/search','Search archives','primary'):id?'':link('/admin/sources','Manage sources'))+`<div class="stats" id="stats"></div><div class="toolbar"><input class="search" id="search" placeholder="Search titles, issues or PDF contents…" value="${e(query)}">${root==='public-domain'?`<select id="decade"><option value="">All decades</option>${Array.from(new Set(data.issues.filter(i=>i.rights&&i.date).map(i=>Math.floor(Number(i.date.slice(0,4))/10)*10))).filter(Number.isFinite).sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}s</option>`).join('')}</select>`:''}<select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><h2 id="resultTitle"></h2><div id="gaps"></div><div id="cards" class="grid"></div>`}
+function downloadRow(j,detail=false){
+ const status={queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status;
+ const running=j.status==='downloading'||j.status==='processing', known=j.total>0, pct=known?Math.max(0,Math.min(100,Math.floor(j.received/j.total*100))):0;
+ const eta=j.speed>0&&known?Math.max(0,Math.ceil((j.total-j.received)/j.speed)):null;
+ const meter=running?'<progress aria-label="Transfer progress" '+(known?'max="100" value="'+pct+'"':'')+'></progress>':'';
+ const metrics=running?(fmt(j.received)+(known?' / '+fmt(j.total)+' · '+pct+'%':'')+(eta!==null?' · '+Math.floor(eta/60)+'m '+eta%60+'s left':'')):j.received>0&&j.status!=='queued'?fmt(j.received):'';
+ const action=active(j)?'<button data-transfer="cancel-'+j.id+'" onclick="act(()=>api(\'/jobs/'+j.id+'/cancel\',\'POST\'))">Cancel</button>':j.status==='complete'?'<a data-transfer="read-'+j.id+'" href="/issues/'+j.issue_id+'/read">Read</a>':'<button data-transfer="retry-'+j.id+'" onclick="queue('+j.issue_id+')">Retry</button>';
+ return '<li class="transfer-row'+(running?' transfer-running':'')+'"><div class="transfer-issue">'+(detail?'<strong>':'<a data-transfer="job-'+j.id+'" href="/downloads/'+j.id+'">')+e(j.publication)+' · '+e(j.title)+(detail?'</strong>':'</a>')+'<div class="transfer-meta"><a data-transfer="issue-'+j.id+'" href="/issues/'+j.issue_id+'">Issue details</a>'+(detail?' <span>· '+e(j.destination)+'</span>':'')+' <span class="transfer-attribution">· '+transferAttribution(j)+'</span></div></div><div class="transfer-state"><span class="transfer-status '+(running?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(status)+'</span>'+(metrics?'<span class="transfer-size">'+e(metrics)+'</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
+}
+const historyPending=new Set();
+const historyCopies={completed:'Completed',failed:'Failed'};
+function historyIcon(type){
+ const path=type==='completed'?'M5 12l4 4l10 -10M4 21h16':'M12 8v4m0 4h.01M10 4.5L3.5 16a2.7 2.7 0 0 0 2.3 4h12.4a2.7 2.7 0 0 0 2.3 -4L14 4.5a2.3 2.3 0 0 0 -4 0z';
+ return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+}
+function historyControls(history){
+ const actions=[['completed','complete'],['failed','failed']].filter(([,status])=>history.some(j=>j.status===status));
+ return actions.length?'<div class="transfer-history-actions">'+actions.map(([type])=>'<button type="button" class="transfer-clear" '+(historyPending.has(type)?'disabled ':'')+'data-transfer="clear-'+type+'" onclick="clearHistory(this.dataset.transfer.slice(6))">'+historyIcon(type)+'<span>Clear '+type+'</span></button>').join('')+'</div>':'';
+}
+async function clearHistory(type){
+ if(!Object.hasOwn(historyCopies,type)||historyPending.has(type))return;
+ historyPending.add(type);
+ const selector='[data-transfer="clear-'+type+'"]', button=document.querySelector(selector);
+ if(button)button.disabled=true;
+ try{
+  const result=await api('/jobs/clear-'+type,'POST');
+  await refresh();
+  toast(result.cleared ? historyCopies[type]+' entries cleared. PDFs kept.' : 'No '+type+' entries to clear.');
+ }catch(err){toast(err.message)}
+ finally{historyPending.delete(type);const button=document.querySelector(selector);if(button)button.disabled=false}
+}
+function queuePauseText(paused){
+ const path=paused?'M8 5v14l11-7z':'M9 5v14m6-14v14';
+ return '<button type="button" class="transfer-clear queue-pause" data-transfer="queue-pause" onclick="act(()=>api(\'/jobs/queue-pause\',\'POST\',{paused:'+!paused+'}))" title="'+(paused?'Resume processing queued downloads':'The current download finishes before the queue pauses')+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+(paused?'Resume queue':'Pause queue')+'</span></button>';
+}
+function downloadsView(c){
+ const a=data.jobs.filter(active).sort((x,y)=>Number(x.status==='queued')-Number(y.status==='queued')||x.id-y.id), h=data.jobs.filter(j=>!active(j));
+ const focus=c.contains(document.activeElement)?document.activeElement.dataset.transfer:null;
+ const block=(label,rows,emptyText,controls='')=>'<section class="transfer-section"><div class="transfer-section-head"><h2>'+label+' <span>'+rows.length+'</span></h2>'+controls+'</div>'+(rows.length?'<ul class="transfer-list">'+rows.map(j=>downloadRow(j)).join('')+'</ul>':'<p class="transfer-empty">'+emptyText+'</p>')+'</section>';
+ const insight=(label,value)=>'<div><dt>'+label+'</dt><dd>'+e(value)+'</dd></div>';
+ const item=id&&data.jobs.find(j=>j.id===id);
+ const stats=insight('Active',a.filter(j=>j.status!=='queued').length)+insight('Queued',a.filter(j=>j.status==='queued').length)+insight('Speed',fmt(a.reduce((s,j)=>s+(j.speed||0),0))+'/s');
+ c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',queuePauseText(!!data.download_paused))+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. An active issue can finish before the next one starts.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
+ if(focus)c.querySelector('[data-transfer="'+focus+'"]')?.focus({preventScroll:true});
+}
+
+function sourceIcon(kind){
+ const paths={add:'M12 5v14m-7 -7h14',scan:'M20 11a8 8 0 1 0 -2 6m2 -12v6h-6',link:'M13 5h6v6m0 -6l-9 9M10 5H5v14h14v-5',details:'M9 6l6 6l-6 6',disable:'M9 5v14m6-14v14',enable:'M8 5v14l11-7z'};
+ return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[kind]+'"/></svg>';
+}
+let sourceFilter='', sourceCategory='';
+function sourceCategoryOptions(){return (data.source_categories||[]).map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join('')}
+function applySourceFilter(){
+ const input=$('#source-filter');if(!input)return;
+ sourceFilter=input.value;
+ const tokens=sourceFilter.normalize('NFKD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim().split(/\s+/).filter(Boolean);
+ let n=0;
+ for(const row of document.querySelectorAll('.source-list [data-source-search]')){
+  const found=(!sourceCategory||sourceCategory===row.dataset.sourceCategory)&&tokens.every(t=>row.dataset.sourceSearch.includes(t));
+  row.hidden=!found;if(found)n++;
+ }
+ const status=$('#source-filter-count'), note=n+' of '+data.sources.length+' '+(data.sources.length===1?'source':'sources');
+ if(status.textContent!==note)status.textContent=note;
+ $('#source-filter-empty').hidden=n!==0||data.sources.length===0;
+}
+function renderSourceList(c){
+ const focused=['source-filter','source-category-filter'].includes(document.activeElement?.id)?document.activeElement.id:'';
+ c.innerHTML=sourcesList();
+ const input=$('#source-filter');
+ input.addEventListener('input',applySourceFilter);
+ const category=$('#source-category-filter');
+ category.value=sourceCategory;category.addEventListener('change',()=>{sourceCategory=category.value;applySourceFilter()});
+ if(focused)document.getElementById(focused)?.focus({preventScroll:true});
+ applySourceFilter();
+}
+function sourceEnabledAction(s){
+ const enabled=s.enabled!==0, label=enabled?'Disable':'Enable';
+ return '<button type="button" class="source-text source-toggle" aria-label="'+e(label+' '+s.name)+'" onclick="toggleSource('+s.id+','+!enabled+')">'+sourceIcon(enabled?'disable':'enable')+'<span>'+label+'</span></button>';
+}
+function toggleSource(id,enabled){act(async()=>{await api('/sources/'+id+'/enabled','PUT',{enabled});toast(enabled?'Source enabled.':'Source disabled. Existing issues and downloads are kept.');});}
+function sourcesList(){
+ const counts=new Map();
+ for(const i of data.issues)counts.set(i.source_id,(counts.get(i.source_id)||0)+1);
+ const enabled=data.sources.some(s=>s.enabled!==0&&!['direct','freemagazinespdf','pdfmagaz'].includes(s.kind)&&!['Queued','Scanning'].includes(s.status));
+ const rows=data.sources.map(s=>{
+  const busy=['Queued','Scanning'].includes(s.status), failed=/^(?:Error:|No matching|Scan interrupted)/i.test(s.status);
+  let host='';try{host=new URL(s.url).hostname}catch{}
+  const n=counts.get(s.id)||0;
+  const manual=s.kind==='direct'||s.enabled===0?'':'<button type="button" class="source-text" '+(busy?'disabled ':'')+'aria-label="'+e(busy?s.status+' '+s.name:'Scan '+s.name)+'" onclick="act(()=>api(\'/sources/'+s.id+'/scan\',\'POST\'))">'+sourceIcon('scan')+'<span>'+e(busy?s.status:'Scan')+'</span></button>';
+  const searchable=[s.name,s.url,s.category,kinds[s.kind]||s.kind].join(' ').normalize('NFKD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+  return '<li data-source-search="'+e(searchable)+'" data-source-category="'+e(s.category)+'"><div class="source-list-name"><a href="/admin/sources/'+s.id+'">'+e(s.name)+'</a><small>'+e(s.category||kinds[s.kind]||s.kind)+(host?' · '+e(host):'')+'</small></div><div class="source-list-count">'+n+' '+(n===1?'issue':'issues')+'</div><div class="source-list-status"><span class="'+(s.enabled===0?'source-disabled':failed?'source-failed':busy?'source-busy':'')+'">'+e(s.enabled===0?(busy?'Disabled · finishing scan':'Disabled'):s.status)+'</span>'+(s.last_scan?'<small>Last scan '+e(s.last_scan)+'</small>':'')+'</div><div class="source-list-actions">'+manual+sourceEnabledAction(s)+'<a class="source-text source-detail-link" aria-label="'+e('Details for '+s.name)+'" href="/admin/sources/'+s.id+'">'+sourceIcon('details')+'<span>Details</span></a></div></li>';
+ }).join('');
+ return '<div class="source-list-page"><div class="source-list-header"><div><h1>Sources</h1><p>'+data.sources.length+' configured '+(data.sources.length===1?'source':'sources')+'</p></div><div class="source-list-actions"><button type="button" class="source-text" '+(enabled?'':'disabled ')+' onclick="act(async()=>{const r=await api(\'/sources/scan-all\',\'POST\');toast(r.count+\' sources queued\')})">'+sourceIcon('scan')+'<span>Scan all</span></button><a class="source-text" href="/admin/sources/new">'+sourceIcon('add')+'<span>Add source</span></a></div></div><div class="source-filter-row"><input class="search" id="source-filter" type="search" aria-label="Search sources" placeholder="Search sources…" autocomplete="off" value="'+e(sourceFilter)+'"><select id="source-category-filter" aria-label="Filter by category"><option value="">All categories</option>'+sourceCategoryOptions()+'</select><span id="source-filter-count" role="status"></span></div><p class="source-list-note">Scans look for issues without downloading them. Scan all skips disabled and catalog-only sources.</p><ul class="source-list" aria-label="Configured sources">'+(rows||'<li>No sources configured.</li>')+'</ul><p id="source-filter-empty" class="source-list-note" hidden>No sources match this search or category.</p></div>';
+}
+function sourceRow(s){const busy=['Queued','Scanning'].includes(s.status);return `<div class="panel source"><div class="sourceIcon">◎</div><div><h3><a href="/admin/sources/${s.id}">${e(s.name)}</a> <span class="pill">${e(kinds[s.kind]||s.kind)}</span></h3><p>${e(s.url)}</p><p>${e(s.enabled===0?(busy?'Disabled · finishing scan':'Disabled'):s.status)} · ${data.issues.filter(i=>i.source_id===s.id).length} cataloged issues ${s.last_scan?' · Last scan '+e(s.last_scan):''}</p></div><div class="source-list-actions">${s.kind!=='direct'&&s.enabled!==0?`<button ${busy?'disabled':''} onclick="act(()=>api('/sources/${s.id}/scan','POST'))">${busy?e(s.status)+'…':'↻ Scan'}</button>`:''}${sourceEnabledAction(s)}</div></div>`}
+function sourceForm(){return heading('MANAGEMENT','Add source','Add an authorized magazine archive, feed or PDF.')+`<div class="panel settings"><form id="sourceForm"><label>Name</label><input name="name" required placeholder="Publication name"><label>Source URL</label><input name="url" type="url" required placeholder="https://publisher.example/issues"><label for="source-category">Category</label><select id="source-category" name="category" required><option value="">Choose a category</option>${sourceCategoryOptions()}</select><label>Source type</label><select name="kind">${Object.entries(kinds).map(([k,v])=>`<option value="${k}">${e(v)}</option>`).join('')}</select><p class="small">PDFMagaz and Free Magazines PDF are recognized as catalog-only. Attach an authorized PDF to download an issue.</p><div class="formactions">${link('/admin/sources','Cancel')}<button class="primary">Save source</button></div></form></div>`}
+function filesView(){
+  const folder=new URLSearchParams(location.search).get('folder')||'';
+  const prefix=folder?folder+'/':'';
+  const origin=data.root.replace(/\/$/,'')+'/';
+  const browse=path=>path?'/files?folder='+encodeURIComponent(path):'/files';
+  const pdfs=data.issues.filter(i=>i.downloaded&&i.local_path?.startsWith(origin)).map(i=>({...i,relative:i.local_path.slice(origin.length)}));
+  const folders=new Map(), files=[];
+  for(const i of pdfs){
+    if(!i.relative.startsWith(prefix))continue;
+    const name=i.relative.slice(prefix.length);
+    const slash=name.indexOf('/');
+    if(slash<0){if(name)files.push({name,issue:i});continue;}
+    const key=name.slice(0,slash);
+    folders.set(key,(folders.get(key)||0)+1);
+  }
+  const pieces=folder.split('/').filter(Boolean);
+  const pathLinks=['Files',...pieces].map((name,n,all)=>n===all.length-1?'<li><span aria-current="page">'+e(name)+'</span></li>':'<li><a href="'+e(browse(pieces.slice(0,n).join('/')))+'">'+e(name)+'</a></li>').join('');
+  const icon=(path)=>'<svg class="storage-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+  const folderIcon=icon('M5 4h4l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V6a2 2 0 0 1 2 -2z');
+  const pdfIcon=icon('M14 3v4a1 1 0 0 0 1 1h4m-5 -5H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8zM9 13h6m-6 4h6');
+  const dirs=[...folders].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([name,n])=>'<li><a class="storage-folder" href="'+e(browse(prefix+name))+'">'+folderIcon+'<span>'+e(name)+'</span></a><small>'+n+' '+(n===1?'PDF':'PDFs')+'</small></li>').join('');
+  const rows=files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(({name,issue:i})=>
+    '<li><div class="storage-name">'+pdfIcon+'<div><a href="/issues/'+i.id+'/read">'+e(name)+'</a><small>'+fmt(i.size)+'</small></div></div><a class="storage-open" href="/api/read/'+i.id+'" target="_blank" rel="noopener noreferrer">Open PDF ↗</a></li>').join('');
+  const count=pdfs.filter(x=>x.relative.startsWith(prefix)).length;
+  return '<div class="storage-page"><div class="storage-header"><div><h1>'+e(pieces.at(-1)||'Files')+'</h1><p>'+count+' saved '+(count===1?'PDF':'PDFs')+'</p></div><a href="/library">My library ↗</a></div>'+
+     '<nav class="storage-crumb" aria-label="File folders"><ol>'+pathLinks+'</ol></nav>'+
+     (dirs||rows?'<ul class="storage-list">'+dirs+rows+'</ul>':'<p class="storage-empty">'+(folder?'No downloaded PDFs in this folder.':'No PDFs downloaded yet.')+'</p>')+'</div>';
+}
+function render(){const c=$('#content');$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'Sources',settings:'Settings',issues:'Issue',about:'About'})[section]||'Workspace';document.querySelectorAll('nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===section));if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));$('nav [data-view=about]').setAttribute('aria-current','page');return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=async ev=>{query=ev.target.value;matches=null;const token=++searchToken;renderCards();if(query.trim())try{const r=await api('/search?q='+encodeURIComponent(query.trim()));if(token===searchToken){matches=r;renderCards()}}catch(err){toast(err.message)}};renderCards()}return}
+if(section==='downloads'){downloadsView(c);return}
+if(section==='sources'){if(parts[2]==='new'){c.innerHTML=sourceForm();submit('#sourceForm',async x=>{const r=await api('/sources','POST',x);location.href='/admin/sources/'+r.id});return}if(id){const s=data.sources.find(x=>x.id===id);c.innerHTML=`<p><a href="/admin/sources">← All sources</a></p>`+(s?heading('SOURCE',s.name,'Archive configuration and discovered magazines.')+sourceRow(s)+`<div class="panel"><a href="${e(s.url)}" target="_blank" rel="noopener noreferrer">Open source website ↗</a> <button class="danger" onclick="removeSource(${id})">Remove source</button></div><div class="grid">${[...new Set(data.issues.filter(i=>i.source_id===id).map(i=>i.publication_id))].map(pid=>{let p=data.publications.find(x=>x.id===pid);return link((data.issues.some(i=>i.publication_id===pid&&i.rights)?'/public-domain/':'/discover/')+pid,e(p.name))}).join('')}</div>`:empty('Source not found.'));return}renderSourceList(c);return}
+if(section==='settings'){c.innerHTML=heading('PREFERENCES','Settings','Choose where your PDFs are stored.')+`<div class="panel settings"><form id="settingsForm"><label>Download directory</label><input name="folder" value="${e(data.folder)}" required><p>Storage root: ${e(data.root)}</p><div class="formactions"><button class="primary">Save settings</button></div></form><h2>Folder structure</h2><p>New issues are saved by publication and year. Printed season labels stay in the filenames.</p><pre>${e(data.folder)}/
+├── The MagPi/
+│   └── 2023/
+│       └── The MagPi - 2023-06 - Issue 130.pdf
+└── Example Magazine/
+    └── 2026/
+        └── Example Magazine - Spring–Summer 2026.pdf</pre><p><a href="/files">Browse downloaded files →</a></p><p>Changes apply to future downloads only.</p></div>`+autoSettingsBlock();loadAutoTitles();submit('#settingsForm',async x=>{await api('/settings','POST',x);toast('Settings saved')});return}
+if(root==='issues'){if(parts[1]==='new'){c.innerHTML=heading('CATALOG','Add PDF','Enter the details of a publisher-authorized PDF.')+`<div class="panel settings"><form id="issueForm"><label>Publication</label><input name="publication" required><label>Issue title</label><input name="title" required><label>Date (optional)</label><input name="date" placeholder="YYYY-MM"><label>PDF URL</label><input name="url" type="url" required><div class="formactions">${link('/discover','Cancel')}<button class="primary">Add PDF</button></div></form></div>`;submit('#issueForm',async x=>{const r=await api('/issues','POST',x);location.href='/issues/'+r.id});return}let i=data.issues.find(x=>x.id===id);if(!i){c.innerHTML=empty('Issue not found.');return}let back=`<p><a href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">← ${e(i.publication)}</a></p>`;if(mode==='read'){c.innerHTML=back+heading('READER',i.publication+' · '+i.title,'Read the downloaded PDF.',i.downloaded?link('/api/read/'+id,'Open PDF'):'')+(i.downloaded?`<iframe class="pdfreader" title="PDF reader" src="/api/read/${id}"></iframe>`:empty('Download this issue first.'));return}if(mode==='pdf'){c.innerHTML=back+heading('PDF SOURCE','Attach PDF',i.publication+' · '+i.title)+`<div class="panel settings"><form id="pdfForm"><label>Authorized direct PDF URL</label><input name="url" type="url" required><div class="formactions">${link('/issues/'+id,'Cancel')}<button class="primary">Attach PDF</button></div></form></div>`;submit('#pdfForm',async x=>{await api('/issues/'+id+'/pdf','POST',x);location.href='/issues/'+id});return}c.innerHTML=back+heading('ISSUE',i.title,i.publication+' · '+(i.date||'Date unavailable'))+`<div class="issueDetail"><div>${cover(i)}</div><div class="panel"><p>${e(i.description||'Magazine issue')}</p>${tags(i)}${i.rights?`<p><strong>Public-domain metadata</strong><br>${e(i.rights)}</p>`:''}<p>${i.downloaded?i.pages+' pages · '+fmt(i.size):i.catalog_only?'Catalog only; attach a publisher-authorized PDF.':'Available for download.'}</p>${i.page&&!i.catalog_only&&/^https?:\/\//.test(i.page)?`<p><a href="${e(i.page)}" target="_blank" rel="noopener noreferrer">Original archive / publisher ↗</a></p>`:''}<div class="actions">${issueAction(i)}</div><p class="small">${e(i.local_path||'')}</p></div></div>`;return}c.innerHTML=empty('Page not found.')}
+function gapNotice(list){
+ const nums=[...new Set(list.map(i=>i.title.match(/\bissue\s+#?(\d+)\b/i)?.[1]).filter(Boolean).map(Number))].sort((a,b)=>a-b);
+ if(nums.length<2)return '';
+ const gaps=[];for(let n=nums[0];n<nums.at(-1)&&gaps.length<20;n++){if(n-nums[0]>10000)break;if(!nums.includes(n))gaps.push(n)}
+ return gaps.length?`<p class="small">Possible issue-number gaps in this view: ${gaps.join(', ')}${gaps.length===20?' …':''}. Numbering may restart by volume; archive completeness is not guaranteed.</p>`:'';
+}
+let bulkPending=false;
+function titleDownloadable(){
+  if(!id || !['discover','public-domain'].includes(root)) return [];
+  const queued=new Set(data.jobs.filter(active).map(j=>j.issue_id));
+  return data.issues.filter(i=>i.publication_id===id && !!i.rights===(root==='public-domain') &&
+    !i.catalog_only && !i.downloaded && !queued.has(i.id));
+}
+function syncTitleBulk(){
+  const button=$('#titleBulk'); if(!button)return;
+  const n=titleDownloadable().length;
+  button.disabled=bulkPending||!n;
+  (button.querySelector('span')||button).textContent=bulkPending?'Queuing…':'Download All'+(n?' ('+n+')':'');
+  button.title=n?'Queues newest first, one download at a time':'No more downloadable issues for this title';
+}
+async function bulk(button){
+  const n=titleDownloadable().length;
+  if(bulkPending||!n||!confirm('Queue all '+n+' available issues for this title, including those outside your current filters? Downloads run one at a time, newest first.'))return;
+  bulkPending=true; button.disabled=true;syncTitleBulk();
+  try {
+    const r=await api('/'+root+'/'+id+'/download-all','POST');
+    await refresh();
+    toast(r.queued+' queued'+(r.unavailable?' · '+r.unavailable+' need a PDF link':'')+(r.skipped?' · '+r.skipped+' already saved or queued':''));
+  } catch(e) { toast(e.message); }
+  finally {bulkPending=false;syncTitleBulk();}
+}
+function remoteView(){return `<p><a href="/public-domain">← Public domain</a></p>`+heading('PUBLIC ARCHIVES','Search archives','Find historical PDFs without importing the entire archive. Each selection is checked against the original item metadata.')+`<div class="panel settings"><form id="archiveForm" onsubmit="event.preventDefault();remotePage=1;runRemote()"><label>Archive</label><select name="source">${data.sources.filter(s=>s.enabled!==0&&s.kind==='public_archive').map(s=>`<option value="${s.id}">${e(s.name)}</option>`).join('')}</select><label>Magazine or journal title</label><input name="q" placeholder="Popular Mechanics"><div class="toolbar"><div><label>From year</label><input name="lo" type="number" min="1700" max="${data.public_domain_cutoff}" value="1800"></div><div><label>Through year</label><input name="hi" type="number" min="1700" max="${data.public_domain_cutoff}" value="${data.public_domain_cutoff}"></div></div><button class="primary" type="submit">Search archive</button></form><p class="small">Results are candidates, not confirmed downloads. Items with missing rights or restricted files will be refused when added. Modernist Journals issues are found by scanning its source.</p></div><div class="toolbar" id="remoteNav"></div><div class="grid" id="remoteCards"></div>`}
+async function runRemote(){if(remoteBusy)return;const f=$('#archiveForm');if(!f)return;const x=Object.fromEntries(new FormData(f));remoteBusy=true;$('#remoteCards').innerHTML=empty('Searching archive…');$('#remoteNav').innerHTML='';try{remoteResults=await api('/archives/'+Number(x.source)+'/search?'+new URLSearchParams({q:x.q,page:remotePage,lo:x.lo,hi:x.hi}));let r=remoteResults;$('#remoteNav').innerHTML=`<span>${r.total} candidate records · page ${r.page}</span><button ${r.page<=1?'disabled':''} onclick="remotePage--;runRemote()">Previous</button><button ${r.page*20>=r.total||r.page>=1000?'disabled':''} onclick="remotePage++;runRemote()">Next</button>`;$('#remoteCards').innerHTML=r.items.map((i,n)=>`<article class="mag">${cover({image:i.cover,publication:i.title,title:i.date})}<h3>${e(i.title)}</h3><p>${e(i.date)}</p><div class="actions"><button onclick="addRemote(${Number(x.source)},${n},this)">Add to catalog</button><a class="btn" href="${e(i.page)}" target="_blank" rel="noopener noreferrer">Archive ↗</a></div></article>`).join('')||empty('No matching candidates. Try another title or archive.')}catch(err){$('#remoteCards').innerHTML=empty(err.message)}finally{remoteBusy=false}}
+async function addRemote(sid,n,button){const item=remoteResults?.items[n];if(!item)return;button.disabled=true;try{const r=await api('/archives/'+sid+'/import','POST',{key:item.key});button.outerHTML=link('/issues/'+r.id,'View issue','primary');toast('Verified issue added to catalog')}catch(err){button.disabled=false;toast(err.message)}}
+function submit(sel,fn){$(sel).onsubmit=ev=>{ev.preventDefault();const x=Object.fromEntries(new FormData(ev.target));act(()=>fn(x))}}
+function queue(id){act(async()=>{const j=await api('/download/'+id,'POST');toast('Download queued');location.href='/downloads/'+j.id})}
+function removeSource(id){if(confirm('Remove this source? Existing issues and files are kept.'))act(async()=>{await api('/sources/'+id,'DELETE');location.href='/admin/sources'})}
+let refreshing=false;async function refresh(){if(refreshing)return;refreshing=true;try{const old=JSON.stringify(data);data=await api('/state'+(root==='indexer'?'?compact=true':isGroup&&id?'?about='+id:''));$('#libCount').textContent=root==='indexer'?data.library_count:data.issues.filter(x=>x.downloaded).length;$('#jobCount').textContent=data.jobs.filter(active).length;$('#sideFolder').textContent=data.folder;if(!ready){ready=true;render()}else if(old!==JSON.stringify(data)){if(root==='indexer'){if(parts[1]!=='remote')loadIndex();}else if(isGroup){renderCards()}else if(section==='settings'){scanStatus()}else if(section==='whats-new'||section==='files'||section==='downloads'||(section==='sources'&&parts[2]!=='new')||(root==='issues'&&id&&!mode)){render()}}}catch(err){if(!ready)$('#content').textContent='Could not load RDM: '+err.message}finally{refreshing=false}}
+if(root==='about'){document.title='About RDM · Reading Discovery Manager';render();api('/state?compact=true').then(s=>{$('#libCount').textContent=s.library_count;$('#jobCount').textContent=s.jobs.filter(active).length;$('#sideFolder').textContent=s.folder}).catch(()=>{});}else{refresh();setInterval(refresh,1500);}
+
+const indexParams=new URLSearchParams(location.search);
+const ix=(k,d='')=>indexParams.get(k)??d;
+function opt(value,label,selected){return `<option value="${e(value)}" ${String(value)===String(selected)?'selected':''}>${e(label)}</option>`}
+function indexView(){
+ const remote=parts[1]==='remote', selected=ix('source_id','0'), q=ix('q'),lo=ix('lo',remote?'1700':'0'),hi=ix('hi',remote?String(data.public_domain_cutoff):'9999');
+ const sourceOptions=data.sources.filter(s=>!remote||(s.enabled!==0&&s.kind==='public_archive')).map(s=>opt(s.id,s.name,selected)).join('');
+ $('#content').innerHTML=heading('CATALOG',remote?'Remote archive index':'Indexer',remote?'Search configured public archive catalogs without importing every issue.':'Search and browse every cataloged issue across all sources, including extracted PDF text.')+`<div class="indexTabs"><a class="${!remote?'current':''}" href="/indexer">Local catalog</a><a class="${remote?'current':''}" href="/indexer/remote">Remote archives</a></div><form class="indexFilters" action="${remote?'/indexer/remote':'/indexer'}" method="get"><input class="search" name="q" placeholder="Magazine title, issue or keyword…" value="${e(q)}" maxlength="300"><select name="source_id">${opt('0','All sources',selected)}${sourceOptions}</select>${remote?'':`<select name="tag">${[['all','All rights'],['free','Free'],['public-domain','Public Domain'],['unknown','Unverified']].map(([v,l])=>opt(v,l,ix('tag','all'))).join('')}</select><select name="sort">${[['new','Newest first'],['old','Oldest first'],['az','Title A–Z']].map(([v,l])=>opt(v,l,ix('sort','new'))).join('')}</select>`}<label>From <input name="lo" type="number" min="0" max="9999" value="${e(lo)}"></label><label>To <input name="hi" type="number" min="0" max="9999" value="${e(hi)}"></label><button class="primary">Search</button>${link(remote?'/indexer/remote':'/indexer','Clear')}</form><p class="small">${remote?'Remote search is available for Internet Archive-backed sources. Results are candidates until rights and file access are checked; other sources are searchable after scanning.':'Free means a PDF is offered by a configured free publisher or a public-domain archive. Public Domain identifies archive rights metadata. Unverified items have no established free status.'}</p><div id="indexResults" aria-live="polite">${empty('Loading results…')}</div>`;
+ if(remote)loadRemoteIndex();else loadIndex();
+}
+function indexPage(page){const p=new URLSearchParams(location.search);p.set('page',page);return location.pathname+'?'+p.toString()}
+function pager(page,more,label){return `<div class="indexPager"><span>${e(label)}</span><div class="actions">${page>1?link(indexPage(page-1),'← Previous'):''}${more?link(indexPage(page+1),'Next →'):''}</div></div>`}
+let indexLoading=false;
+async function loadIndex(){if(indexLoading||!$('#indexResults'))return;indexLoading=true;try{const r=await api('/indexer?'+indexParams.toString());const rows=r.items.map(i=>`<tr><td><a class="indexTitle" href="/issues/${i.id}">${e(i.title)}</a><a class="indexSub" href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">${e(i.publication)}</a></td><td>${e(i.date||'—')}</td><td>${i.source_id?`<a href="/admin/sources/${i.source_id}">${e(i.source_name)}</a>`:e(i.source_name)}</td><td>${tags(i)}</td><td>${i.downloaded?fmt(i.size):'—'}</td><td>${issueAction(i)}</td></tr>`).join('');$('#indexResults').innerHTML=pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues · Page ${r.page}`)+(rows?`<div class="indexTable"><table><thead><tr><th>Title / issue</th><th>Date</th><th>Source</th><th>Rights / access</th><th>Size</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`:empty('No matching issues. Scan more sources or change the filters.'))+pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues`)}catch(err){$('#indexResults').innerHTML=empty(err.message)}finally{indexLoading=false}}
+async function loadRemoteIndex(){const page=Number(ix('page','1')),sid=Number(ix('source_id','0'));const sources=data.sources.filter(s=>s.enabled!==0&&s.kind==='public_archive'&&(!sid||s.id===sid));let more=false;const results=await Promise.all(sources.map(async s=>{try{return {s,r:await api('/archives/'+s.id+'/search?'+new URLSearchParams({q:ix('q'),page,lo:ix('lo','1700'),hi:ix('hi',String(data.public_domain_cutoff))}))}}catch(err){return {s,error:err.message}}}));let count=0;const groups=results.map(({s,r,error})=>{if(error)return `<h2>${e(s.name)}</h2>${empty(error)}`;more=more||page*20<r.total;count+=r.items.length;return `<h2>${e(s.name)} <span class="small">· ${r.total.toLocaleString()} candidates</span></h2>`+(r.items.length?`<div class="indexTable"><table><thead><tr><th>Title</th><th>Date</th><th>Rights / access</th><th>Action</th></tr></thead><tbody>${r.items.map(i=>`<tr><td><a href="${e(i.page)}" target="_blank" rel="noopener noreferrer">${e(i.title)}</a></td><td>${e(i.date||'—')}</td><td><span class="tag unknown">Pending verification</span></td><td><button data-source="${s.id}" data-key="${e(i.key)}" onclick="importIndex(this)">Verify &amp; add</button></td></tr>`).join('')}</tbody></table></div>`:empty('No candidates on this page.'))}).join('');$('#indexResults').innerHTML=pager(page,more&&page<1000,`${count} candidates on page ${page} · results may overlap`)+(groups||empty('No remote archives configured.'))+pager(page,more&&page<1000,`Page ${page}`)}
+async function importIndex(button){button.disabled=true;try{const r=await api('/archives/'+Number(button.dataset.source)+'/import','POST',{key:button.dataset.key});button.outerHTML=link('/issues/'+r.id,'View issue','primary');toast('Verified public-domain PDF added')}catch(err){button.disabled=false;toast(err.message)}}
