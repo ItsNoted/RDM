@@ -25,12 +25,34 @@ Open [http://localhost:8080](http://localhost:8080), then go to **Admin → Sour
 
 **Keep RDM private.** The bundled app does not authenticate users. Compose listens on localhost by default. Use an authenticated reverse proxy or a private tunnel if you need remote access. Add only sources you trust.
 
+## Sources
+
+**133 enabled sources** were configured on the test bench as of December 13, 2026. A fresh install starts with **24 bundled presets**. The other test-bench sources are configured locally and are not included in the repository.
+
 ## Storage and upgrades
 
 | Volume | Contents |
 | --- | --- |
 | `data` → `/data` | SQLite catalog, settings, download history, search index, and generated covers |
 | `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
+
+### How downloads are saved
+
+The `/magazines` volume groups PDFs by publication and year. Here is an example:
+
+```text
+/magazines/
+└── Example Magazine/
+    ├── 2025/
+    │   └── Example Magazine - 2025-12 - Issue 042.pdf
+    ├── 2026/
+    │   ├── Example Magazine - 2026-01 - Issue 043.pdf
+    │   └── Example Magazine - Spring 2026.pdf
+    └── Unknown year/
+        └── Example Magazine - Issue 001.pdf
+```
+
+Seasonal and combined issue labels are kept when available. If RDM cannot determine a year, it uses `Unknown year` rather than guessing. The catalog and cover cache stay in the separate `/data` volume.
 
 Back up both volumes. When upgrading an existing install, retain its actual volumes and local Compose overrides. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
 
