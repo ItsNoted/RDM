@@ -9,4 +9,4 @@ Pull requests for new magazine sources are welcome. Start with the publisher’s
 
 Use an official publisher download or another authorized direct link. Samples, article-only PDFs, duplicates, file lockers, and links requiring access workarounds do not qualify. Free to read does not mean public domain. Do not submit adult content, uploaded PDFs, access tokens, or private instance data.
 
-See [app/sources.py](app/sources.py) for the source registry and [app/publisher_profiles.json](app/publisher_profiles.json) for data-driven publisher profiles. Only add parsing code if a current adapter cannot handle the archive. Run the [offline tests](docs/configuration.md#run-the-tests) before opening the pull request.
+See [app/source_catalog.json](app/source_catalog.json) for the bundled source pack; use `starter: false` for new optional sources and [app/publisher_profiles.json](app/publisher_profiles.json) for data-driven publisher profiles. Only add parsing code if a current adapter cannot handle the archive. Run the [offline tests](docs/configuration.md#run-the-tests) before opening the pull request.

@@ -30,6 +30,8 @@ def connect(path, timeout=30):
     finally: c.close()
 
 BASE=Path(__file__).resolve().parent
+SOURCE_PACK = tuple(json.loads((BASE / 'source_catalog.json').read_text(encoding='utf-8')))
+SOURCE_PACK_URLS = frozenset(source['url'] for source in SOURCE_PACK)
 PUBLICATION_DESCRIPTIONS={unicodedata.normalize('NFKC', ' '.join(name.split())).casefold(): desc for name, desc in json.loads((BASE/'publication_descriptions.json').read_text(encoding='utf-8')).items()}
 DATA=Path(os.environ.get('MDM_DATA', BASE/'data')).resolve(); DATA.mkdir(parents=True,exist_ok=True)
 COVERS=DATA/'covers'; COVERS.mkdir(exist_ok=True)
@@ -74,6 +76,16 @@ def issue(sid,publication,title,date,url,cover='',page='',description='',catalog
         if rights: c.execute('UPDATE issues SET rights=?,free=1 WHERE url=?',(rights,url))
         return c.execute('SELECT id FROM issues WHERE url=?',(url,)).fetchone()[0]
 
+def add_pack_entries(c, starter_only=False):
+    before = c.total_changes
+    c.executemany(
+        '''INSERT INTO sources(name,url,kind,category,enabled) VALUES (?,?,?,?,?)
+           ON CONFLICT(url) DO NOTHING''',
+        [(x['name'], x['url'], x['kind'], x['category'], int(x['enabled']))
+         for x in SOURCE_PACK if x['starter'] or not starter_only],
+    )
+    return c.total_changes - before
+
 def init():
     with connect(DB) as c:
         c.executescript('''CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE IF NOT EXISTS sources(id INTEGER PRIMARY KEY,name TEXT,url TEXT UNIQUE,kind TEXT,last_scan TEXT DEFAULT '',status TEXT DEFAULT 'Ready'); CREATE TABLE IF NOT EXISTS issues(id INTEGER PRIMARY KEY,source_id INTEGER,publication TEXT,title TEXT,date TEXT,url TEXT UNIQUE,cover TEXT,page TEXT,description TEXT,local_path TEXT DEFAULT '',size INTEGER DEFAULT 0,pages INTEGER DEFAULT 0,body TEXT DEFAULT ''); CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,issue_id INTEGER,status TEXT,received INTEGER DEFAULT 0,total INTEGER DEFAULT 0,speed REAL DEFAULT 0,error TEXT DEFAULT '',destination TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);''')
@@ -101,16 +113,23 @@ def init():
         c.execute('UPDATE jobs SET status="interrupted",speed=0 WHERE status IN ("queued","downloading","processing")')
         c.execute('UPDATE sources SET status="Scan interrupted; scan again" WHERE status IN ("Scanning","Queued")')
         c.execute('INSERT OR IGNORE INTO settings VALUES("folder",?)',(str(ROOT),))
-    if not sql('SELECT * FROM settings WHERE key="seeded"',one=True):
-        pi=source('The MagPi','https://magazine.raspberrypi.com/issues','raspberrypi')
+    seeded = False
+    with connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        if not c.execute("SELECT 1 FROM settings WHERE key='seeded'").fetchone():
+            seeded = True
+            add_pack_entries(c, starter_only=True)
+            c.executemany('INSERT OR IGNORE INTO settings VALUES (?,?)',
+                          [(key, 'yes') for key in ('seeded', 'presets_v2', 'presets_v3', 'presets_v3_catalog')])
+    if seeded:
+        pi=sql("SELECT id FROM sources WHERE url=?",('https://magazine.raspberrypi.com/issues',),True)['id']
         prefix='https://magazines-assets.raspberrypi.com/storage/representations/proxy/'
         covers={1:'eyJfcmFpbHMiOnsiZGF0YSI6MTMwOCwicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--6242f0a347b63ffbd7a408928e1ce74853d686a4/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--ade0e924a0004d8a145a0fe65dec0b22b38e168e/MagPi-01-Cover1.png',60:'eyJfcmFpbHMiOnsiZGF0YSI6MTAwNSwicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--37d3295243cab905d5e6dc070221d552ee389fb1/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--ade0e924a0004d8a145a0fe65dec0b22b38e168e/MagPi60-Cover.png',130:'eyJfcmFpbHMiOnsiZGF0YSI6ODM4NywicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--33f9436b64f30dfb78900d234e13cc818905ba4d/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJqcGciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--0746f39dc02728e06a69580ce8b044931fd99fad/001_MagPi130_Cover_JW_v2.jpg'}
         for n,date,desc in [(1,'2012-05','Introducing Raspberry Pi'),(60,'2017-08','Raspberry Pi troubleshooting'),(130,'2023-06','Raspberry Pi micro brewery')]:
             page=f'https://magazine.raspberrypi.com/issues/{n}'
             issue(pi,'The MagPi',f'Issue {n:03}',date,page+'/pdf/download',prefix+covers[n],page,desc)
-        nasa=source('NASA Spinoff','https://spinoff.nasa.gov/spinoff/archives','web')
+        nasa=sql('SELECT id FROM sources WHERE url=?',('https://spinoff.nasa.gov/spinoff/archives',),True)['id']
         issue(nasa,'NASA Spinoff','2025 Edition','2025','https://ntts-prod.s3.amazonaws.com/t2p/prod/spinoff/NASA.Spinoff_2025_508.pdf',page='https://spinoff.nasa.gov/Spinoff_2025_Release',description='Technology transfer and innovation')
-        sql('INSERT INTO settings VALUES("seeded","yes")')
     with connect(DB) as c:
         if not c.execute('SELECT 1 FROM settings WHERE key="presets_v2"').fetchone():
             c.executemany('INSERT OR IGNORE INTO sources(name,url,kind,category) VALUES(?,?,?,?)',source_categories.with_categories(PRESETS))
@@ -588,7 +607,9 @@ def state(compact:bool=False, about:int=0):
         key=publication.pop('name_key')
         if publication['id']==about and key in PUBLICATION_DESCRIPTIONS:
             publication['description']=PUBLICATION_DESCRIPTIONS[key]
-    return dict(daily_scan=daily_scanner.status(),download_paused=queue_paused,library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sql('SELECT * FROM sources ORDER BY id'),source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
+    sources=sql('SELECT * FROM sources ORDER BY id')
+    missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources})
+    return dict(source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),daily_scan=daily_scanner.status(),download_paused=queue_paused,library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sources,source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
 @app.get('/api/indexer')
 def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999):
     if tag not in ('all','free','public-domain','unknown') or sort not in ('new','old','az') or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
@@ -634,6 +655,13 @@ def add_source(x:SourceIn):
     except Exception as e: raise HTTPException(400,str(e))
     if kind=='direct': issue(sid,x.name,x.name,'',x.url)
     return {'id':sid}
+@app.post('/api/sources/pack')
+def add_source_pack():
+    with connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        added = add_pack_entries(c)
+    return {'added': added, 'total': len(SOURCE_PACK)}
+
 @app.post('/api/sources/scan-all')
 def scan_all():
     with lock:

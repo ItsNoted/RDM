@@ -21,6 +21,20 @@ def signed_in():
 class TestMDM(unittest.TestCase):
     def test_sources_seed_once(self):
         before=m.sql('SELECT id,url FROM sources'); m.init(); self.assertEqual(before,m.sql('SELECT id,url FROM sources')); self.assertGreaterEqual(len(before),19)
+    def test_fresh_install_and_opt_in_source_pack(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m, 'DB', Path(tmp)/'fresh.sqlite3'):
+            m.init()
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],24)
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
+            original=m.sql('SELECT id,url FROM sources ORDER BY id LIMIT 1',one=True)
+            m.sql('UPDATE sources SET enabled=0 WHERE id=?',(original['id'],))
+            self.assertEqual(m.add_source_pack(),dict(added=109,total=133))
+            self.assertEqual(m.add_source_pack(),dict(added=0,total=133))
+            self.assertEqual(m.sql('SELECT enabled FROM sources WHERE id=?',(original['id'],),True)['enabled'],0)
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM issues',one=True)['n'],4)
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
+            m.init()
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],133)
     def test_grouping(self):
         a=m.issue(None,'Test Magazine','Issue 1','2024-01','https://example.com/one.pdf'); b=m.issue(None,'test magazine','Issue 2','2024-02','https://example.com/two.pdf'); self.assertEqual(m.sql('SELECT publication_id FROM issues WHERE id=?',(a,),True),m.sql('SELECT publication_id FROM issues WHERE id=?',(b,),True))
     def test_routes(self):
@@ -43,8 +57,8 @@ class TestMDM(unittest.TestCase):
             m.DB=path; m.init(); row=m.sql('SELECT * FROM issues WHERE id=42',one=True); self.assertTrue(row['publication_id']); self.assertEqual(row['local_path'],'/keep/old.pdf'); self.assertEqual(row['catalog_only'],0)
         finally: m.DB=old
     def test_freemagazines_catalog_only(self):
-        src=m.sql("SELECT * FROM sources WHERE kind='freemagazinespdf'",one=True)
-        self.assertIsNotNone(src)
+        sid=m.source('Free Magazines PDF','https://freemagazinespdf.com/','freemagazinespdf')
+        src=m.sql('SELECT * FROM sources WHERE id=?',(sid,),True)
         doc=BeautifulSoup('<article><h2><a href="/fixture-magazine-july-2026/">Fixture Magazine – July 2026</a></h2><img src="/cover.jpg"><a href="https://example.com/file.pdf">Download PDF</a></article><h2><a href="/about-us/">About us</a></h2>','html.parser')
         self.assertEqual(m.discover_freemagazinespdf(src,doc,src['url']),1)
         self.assertEqual(m.discover_freemagazinespdf(src,doc,src['url']),0)

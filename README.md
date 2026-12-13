@@ -27,7 +27,16 @@ Open [http://localhost:8080](http://localhost:8080) and sign in with username `a
 
 ## Sources
 
-**133 enabled sources** were configured on the test bench as of December 13, 2026. A fresh install starts with **24 bundled presets**. The other test-bench sources are configured locally and are not included in the repository.
+RDM starts with **24 sources**. The repo includes a **133-source pack**. On **Admin → Sources**, choose **Add full source pack** to add the remaining sources. This does not start scans or downloads and does not overwrite a source you already configured.
+
+### Add a source by URL
+
+1. Go to **Admin → Sources → Add source**.
+2. Enter the publication name, select its category, and paste the URL of the page that lists issues. For example, the publisher’s magazine archive is the source URL, not its home page.
+3. Pick the source type: **Publisher archive** for a page with issue PDF links, **Publisher issue pages** if the archive links to separate issue pages, or **RSS** for a feed. For a single, authorized PDF, use **Direct PDF** and paste the direct file URL.
+4. Save, then select **Scan** next to the new source. Check the result on the Sources page. Scanning adds issue listings, not files; choose an issue in Discover to download it if an authorized PDF is available.
+
+Use an official or authorized archive. A URL can open in a browser without offering a downloadable issue; RDM does not bypass sign-ins or paywalls. See [Contributing](CONTRIBUTING.md) if you want to share a source with other installs.
 
 ## Storage and upgrades
 

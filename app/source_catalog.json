@@ -1,0 +1,1066 @@
+[
+  {
+    "name": "The MagPi",
+    "url": "https://magazine.raspberrypi.com/issues",
+    "kind": "raspberrypi",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "NASA Spinoff",
+    "url": "https://spinoff.nasa.gov/spinoff/archives",
+    "kind": "web",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "HackSpace",
+    "url": "https://magazine.raspberrypi.com/hackspace/issues",
+    "kind": "raspberrypi",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Hello World",
+    "url": "https://www.raspberrypi.org/hello-world/issues",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Full Circle Magazine",
+    "url": "https://fullcirclemagazine.org/magazines/",
+    "kind": "publisher_nested",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "PCLinuxOS Magazine",
+    "url": "https://www.pclosmag.com/pdf.html",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "FreeBSD Journal",
+    "url": "https://freebsdfoundation.org/our-work/journal/browser-based-edition/",
+    "kind": "publisher_nested",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Wireframe",
+    "url": "https://magazine.raspberrypi.com/collections/wireframe",
+    "kind": "raspberrypi",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "CERN Courier",
+    "url": "https://cerncourier.com/p/magazine/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Earth Is Blue",
+    "url": "https://sanctuaries.noaa.gov/magazine/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "EO Kids",
+    "url": "https://science.nasa.gov/kids/earth/eo-kids/",
+    "kind": "publisher_nested",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Resolve",
+    "url": "https://engineering.lehigh.edu/research/resolve",
+    "kind": "publisher_nested",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Texas Architect",
+    "url": "https://magazine.texasarchitects.org/issue/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Southwest Utah Health Magazine",
+    "url": "https://swuhealth.gov/magazine/",
+    "kind": "publisher",
+    "category": "Health",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Nebraska Workforce Trends",
+    "url": "https://dol.nebraska.gov/trends",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Internet Archive Magazine Rack",
+    "url": "https://archive.org/details/magazine_rack",
+    "kind": "public_archive",
+    "category": "General Collections",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Biodiversity Heritage Library",
+    "url": "https://archive.org/details/biodiversity",
+    "kind": "public_archive",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Media History Digital Library",
+    "url": "https://archive.org/details/mediahistory",
+    "kind": "public_archive",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Modernist Journals Project",
+    "url": "https://modjourn.org/journal/",
+    "kind": "modernist",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Kentucky Woodlands Magazine",
+    "url": "https://kywoodlandsmagazine.mgcafe.uky.edu/past-issues",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Fish & Wildlife News",
+    "url": "https://www.fws.gov/library/collections/fish-wildlife-news",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "NASA Spaceport Magazine",
+    "url": "https://www.nasa.gov/centers-and-facilities/kennedy/spaceport-magazine/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Wild Flower Society Magazine",
+    "url": "https://thewildflowersociety.org.uk/wfs-magazines-past-issues/",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "WIPO Magazine",
+    "url": "https://www.wipo.int/en/web/wipo-magazine/archive",
+    "kind": "publisher",
+    "category": "Government & Policy",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Wildlife Express",
+    "url": "https://idfg.idaho.gov/media/wildlife-express/archive",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "FAA Safety Briefing",
+    "url": "https://www.faa.gov/newsroom/safety-briefing/archived-faa-safety-briefing-magazine-issues",
+    "kind": "publisher",
+    "category": "Government & Policy",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "The Messenger",
+    "url": "https://messenger.eso.org/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Econ Focus",
+    "url": "https://www.richmondfed.org/publications/research/econ_focus/archive",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Landscape Management",
+    "url": "https://archive.lib.msu.edu/tic/wetrt/browse.html",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Fire Management Today",
+    "url": "https://www.fs.usda.gov/managing-land/fire/fire-management-today",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Cornell CALS Magazine",
+    "url": "https://cals.cornell.edu/about/newsroom/cals-magazine",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Library of Congress Magazine",
+    "url": "https://www.loc.gov/lcm/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "UNCG Magazine",
+    "url": "https://magazine.uncg.edu/past-issues/",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Universitas",
+    "url": "https://www.slu.edu/universitas/archive/index.php",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "UCSF Magazine",
+    "url": "https://magazine.ucsf.edu/archive",
+    "kind": "publisher",
+    "category": "Health",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Caltech Techer",
+    "url": "https://www.alumni.caltech.edu/techer/explore/archives/",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Washington State Magazine",
+    "url": "https://magazine.wsu.edu/past-issues/",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "NIH MedlinePlus Magazine",
+    "url": "https://magazine.medlineplus.gov/issues/past-issues",
+    "kind": "publisher",
+    "category": "Health",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Virginia Wildlife",
+    "url": "https://dwr.virginia.gov/virginia-wildlife/issues/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Morris Arboretum Seasons",
+    "url": "https://www.morrisarboretum.org/learn-discover/seasons-magazine",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Concordia University Magazine",
+    "url": "https://www.concordia.ca/alumni-friends/magazine/previous-issues.html",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "WashU Engineering Momentum",
+    "url": "https://wuit-shared-apa.wustl.edu/news/magazine/archive.html",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Australian Wildlife Matters",
+    "url": "https://www.australianwildlife.org/news-and-resources/wildlife-matters/publications",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "CHM Core",
+    "url": "https://computerhistory.org/past-core-issues/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Commodore Free",
+    "url": "https://commodorefree.com/rss/pdf-feed.xml",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "California Geology",
+    "url": "https://conservation.ca.gov/cgs/publications/cg-magazine",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Total Amiga",
+    "url": "https://www.totalamiga.org/backissues1.html",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Beam Line",
+    "url": "https://www.slac.stanford.edu/pubs/beamline/pastissues.html",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "The Earth Observer",
+    "url": "https://science.nasa.gov/earth-science/the-earth-observer/archives/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Penn College Magazine",
+    "url": "https://www.pct.edu/magazine/past-issues",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "USC Health",
+    "url": "https://www.keckmedicine.org/magazine/usc-health-past-issues/",
+    "kind": "publisher",
+    "category": "Health",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "The Black Range Naturalist",
+    "url": "https://blackrange.org/black-range-naturalist/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Notes on Virginia",
+    "url": "https://www.dhr.virginia.gov/notes-on-virginia/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Yale Canopy",
+    "url": "https://environment.yale.edu/canopy/issues",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Lewis Ginter Botanical Garden Magazine",
+    "url": "https://www.lewisginter.org/visit/about/news/garden-times/",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Missouri S&T Magazine",
+    "url": "https://magazine.mst.edu/archives/",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Missouri Conservationist",
+    "url": "https://mdc.mo.gov/magazines/missouri-conservationist",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "The Cactus and Succulent Review",
+    "url": "https://www.cactusandsucculentreview.org.uk/low-res-downloads.html",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Subtropicals",
+    "url": "https://www.rnzih.org.nz/pages/Subtropicals_Magazine.htm",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Epiflora",
+    "url": "https://www.rnzih.org.nz/pages/Epiflora_Magazine.htm",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Sandia Research Magazine",
+    "url": "https://www.sandia.gov/news/publications/research-magazine/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Wittenberg Magazine",
+    "url": "https://www.wittenberg.edu/administration/universitycommunications/wittenberg-magazine-2003-present",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "All Hands Magazine: Fleet Edition",
+    "url": "https://www.dvidshub.net/publication/1097/all-hands-magazine-fleet-edition",
+    "kind": "publisher",
+    "category": "Government & Policy",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "RetroMagazine World",
+    "url": "https://www.retromagazine.net/category/retromagazine-world/numeri-in-inglese/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Gleanings",
+    "url": "https://gesneriadsociety.org/current-gleanings/",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Gardenwise",
+    "url": "https://www.nparks.gov.sg/sbg/research/publications/gardenwise",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "NC State Engineering",
+    "url": "https://engr.ncsu.edu/communications/archives/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Dartmouth Engineer",
+    "url": "https://engineering.dartmouth.edu/magazine/archives",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Purdue Alumnus",
+    "url": "https://purduealumnus.org/past-issues/",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Texas Engineer",
+    "url": "https://magazine.engr.utexas.edu/past-issues",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Paged Out!",
+    "url": "https://pagedout.institute/?page=issues.php",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Outdoor America",
+    "url": "https://iwla.org/outdoor-america-archives/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Connecticut Wildlife",
+    "url": "https://portal.ct.gov/deep/wildlife/ct-wildlife-magazine-archive?archived=true",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Andrews FOCUS",
+    "url": "https://www.andrews.edu/focus/index.html",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "On Wisconsin Outdoors",
+    "url": "https://onwisconsinoutdoors.com/back-issues/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "UVic Torch",
+    "url": "https://www.uvic.ca/alumni/read-and-explore/explore-the-archive/index.php",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "WC&P",
+    "url": "https://wcponline.com/digital-archive/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "American Culinary Federation National Culinary Review",
+    "url": "https://acfchefs.org/ACF/Media2/Publications2/NCR2/NCRArchives2/ACF/About/Media/Publications/NCR/Archives/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "This Is UNBC",
+    "url": "https://www.unbc.ca/about-unbc/unbc-magazine-archive",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Entrepreneur India",
+    "url": "https://www.niir.org/entrepreneur-india-magazine",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Aviation Safety Callback",
+    "url": "https://asrs.arc.nasa.gov/publications/callback.html",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "CCCU Advance",
+    "url": "https://www.cccu.org/archived-issues/",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Wings",
+    "url": "https://xerces.org/wings",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Elements of Science",
+    "url": "https://www.uml.edu/Sciences/Publications/default.aspx",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "X-Ray Mag",
+    "url": "https://codelift-managed.xray-mag.com/Magazines",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Irregular Magazine",
+    "url": "https://www.irregular-magazine.com/back-issues/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Living Woods",
+    "url": "https://woodlands.co.uk/living-woods-magazine/",
+    "kind": "publisher",
+    "category": "Off-grid & Preparedness",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "UD Magazine",
+    "url": "https://www.udel.edu/home/magazine/archive/",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Backdirt",
+    "url": "https://www.ioa.ucla.edu/content/backdirt",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Nature Alberta",
+    "url": "https://naturealberta.ca/magazine/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Vanderbilt Magazine",
+    "url": "https://news.vanderbilt.edu/vanderbilt-magazine/issues/",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Kaleidoscope",
+    "url": "https://kdl.org/kaleidoscope/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "MMR Magazine",
+    "url": "https://mmrmag.com/magazine.php",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Together Magazine",
+    "url": "https://www.gowpf.org/together",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Aperio",
+    "url": "https://azrielifoundation.org/aperio-magazine/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Seton Magazine",
+    "url": "https://www.setonmagazine.com/download-pdf-issues",
+    "kind": "publisher",
+    "category": "Education & Alumni",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Principium",
+    "url": "https://i4is.org/publications/principium/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "The Observatory",
+    "url": "https://www.obsmag.org/issues/published/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "LA Emergency Management Newsletter",
+    "url": "https://emergency.lacity.gov/newsletters",
+    "kind": "publisher",
+    "category": "Off-grid & Preparedness",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "EU Civil Protection Knowledge Network Newsletter",
+    "url": "https://civil-protection-knowledge-network.europa.eu/ucpkn-newsletter/archive-ucpkn-newsletters",
+    "kind": "publisher",
+    "category": "Off-grid & Preparedness",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Wilderness Medicine Magazine",
+    "url": "https://wms.org/magazine/magazine/Issues/Wilderness-Medicine-Print.aspx",
+    "kind": "publisher",
+    "category": "Off-grid & Preparedness",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Wilderness Medicine Letter",
+    "url": "https://wms.org/magazine/magazine/Issues/Wilderness-Medicine-Letter.aspx",
+    "kind": "publisher",
+    "category": "Off-grid & Preparedness",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "BuildingEnergy Magazine",
+    "url": "https://nesea.org/buildingenergy-magazine",
+    "kind": "publisher",
+    "category": "Off-grid & Preparedness",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Sprig’s Food Garden",
+    "url": "https://topsoilpet.com/magazine/",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Western Pennsylvania Mushroom Club Newsletter",
+    "url": "https://newsletters.wpamushroomclub.org/newsletters",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Spore Print",
+    "url": "https://www.albertamushrooms.ca/spore-print/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "North Dakota Outdoors",
+    "url": "https://gf.nd.gov/magazine/archive",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Outdoor Oklahoma",
+    "url": "https://www.wildlifedepartment.com/outdoorok/magazine/outdoor-oklahoma-magazine-archive",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Wetherby Classic Car Club Magazine",
+    "url": "https://www.wetherbyclassiccarclub.org.uk/club.magazines.html",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Mid-Continent Railway Gazette",
+    "url": "https://museum.midcontinent.org/gazette-archive-home/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "AeroSafety World",
+    "url": "https://flightsafety.org/aerosafety-world/past-issues/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "DENA",
+    "url": "https://www.designing-electronics.com/latest-issues/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Fraunhofer Microelectronics News",
+    "url": "https://www.mikroelektronik.fraunhofer.de/en/Presse/NachrichtenUebersicht/nachrichten-download.html",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Eureka",
+    "url": "https://armclub.org.uk/eureka/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Wakefield RISC OS Computer Club Newsletter",
+    "url": "https://www.wrocc.org.uk/newsletter",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "HUB-4",
+    "url": "https://hub-4.com/magazines",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Engineering Subcontractor",
+    "url": "https://engineeringsubcontractor.com/magazine/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "NWS Aware",
+    "url": "https://www.weather.gov/publications/aware",
+    "kind": "publisher",
+    "category": "Off-grid & Preparedness",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Mountain Rescue Magazine",
+    "url": "https://www.mountain.rescue.org.uk/back_issues/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "SUN Powered",
+    "url": "https://www.solarcookers.org/newsletters/",
+    "kind": "publisher",
+    "category": "Off-grid & Preparedness",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "NEBLINE",
+    "url": "https://lancaster.unl.edu/nebline/archive/",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Cornell Small Farms Quarterly",
+    "url": "https://smallfarms.cornell.edu/resources/archive/",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "Organic Broadcaster",
+    "url": "https://marbleseed.org/news/organic-broadcaster",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "The Turning Journal",
+    "url": "https://montgomerycountywoodturners.org/newsletters/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Radio Controlled Soaring Digest",
+    "url": "https://www.rcsoaring.com/rcsd/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "3D ADEPT MAG",
+    "url": "https://3dadept.com/en/magazine/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "MIRA Newsletter",
+    "url": "https://www.mira.org/newsletr/archive.htm",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "CLADmag",
+    "url": "https://www.cladglobal.com/CLADmag-architecture-design-magazine",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "SkyNews (RASC Victoria)",
+    "url": "https://victoria.rasc.ca/skynews/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Alderney Wildlife",
+    "url": "https://www.alderneywildlife.org/what-we-do/news-and-updates/magazines",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false
+  },
+  {
+    "name": "Front Range Woodturners Newsletter",
+    "url": "https://www.frontrangewoodturners.org/?page_id=702",
+    "kind": "publisher",
+    "category": "General Collections",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "PAStimes",
+    "url": "https://pasaz.org/newsletters",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": true
+  },
+  {
+    "name": "AstroNotes (RASC Ottawa)",
+    "url": "https://www.ottawa.rasc.ca/astronotes/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false
+  }
+]
