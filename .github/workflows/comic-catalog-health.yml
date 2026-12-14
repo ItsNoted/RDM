@@ -1,0 +1,90 @@
+name: Comic catalog health
+
+on:
+  schedule:
+    - cron: '17 14 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/comic-catalog-health.yml
+      - scripts/check_comic_catalog.py
+      - tests/test_comic_catalog_health.py
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: comic-catalog-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'ItsNoted/RDM' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Test link status rules
+        run: python3 -m unittest discover -s tests -p test_comic_catalog_health.py
+      - name: Restore previous completed report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/rdm-health"
+          ids=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow comic-catalog-health.yml \
+            --branch main --status completed --limit 10 --json databaseId --jq '.[].databaseId')
+          for id in $ids; do
+            [[ "$id" =~ ^[0-9]+$ ]] || exit 1
+            if gh run download "$id" --repo "$GITHUB_REPOSITORY" \
+                --name comic-catalog-health --dir "${RUNNER_TEMP}/rdm-health"; then
+              test -s "${RUNNER_TEMP}/rdm-health/history.json"
+              echo "Continuing results from run $id"
+              break
+            fi
+          done
+      - name: Check small ranges of catalog downloads
+        run: |
+          python3 scripts/check_comic_catalog.py --state "${RUNNER_TEMP}/rdm-health/history.json" \
+            > "${RUNNER_TEMP}/rdm-health/report.json"
+          cat "${RUNNER_TEMP}/rdm-health/report.json"
+          python3 - <<'PY'
+          from collections import Counter
+          import json, os, pathlib
+          d = json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'rdm-health'/'report.json').read_text())
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print('## Comic catalog health', file=out)
+              print(f"{d['probed']} links checked across a catalog of {d['catalog_sources']} sources.", file=out)
+              print('### Sources', file=out)
+              for status, n in sorted(Counter(x['status'] for x in d['sources']).items()):
+                  print(f"- {status.replace('_', ' ')}: {n}", file=out)
+              print('### Sampled links', file=out)
+              for status, n in d['stats'].items():
+                  print(f"- {status.replace('_', ' ')}: {n}", file=out)
+              for change in d['changes']:
+                  title = str(change['issues'][0]['title']).replace('\n',' ')[:100]
+                  print(f"- **{change['change'].replace('_',' ')}**: {title} ({change['host']})", file=out)
+              if d['needs_manual']:
+                  print('Manual verification: ' + ', '.join(d['needs_manual']), file=out)
+              print('The job did not modify the catalog or download any complete issues.', file=out)
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: comic-catalog-health
+          path: |
+            ${{ runner.temp }}/rdm-health/history.json
+            ${{ runner.temp }}/rdm-health/report.json
+          retention-days: 14
+          if-no-files-found: error
+      - name: Flag links for manual review
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          d = json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'rdm-health'/'report.json').read_text())
+          missing = sum(c['change'] == 'ready_for_manual_review' for c in d['changes'])
+          if missing:
+              print(f'::warning::{missing} links returned 404 on six separate consecutive checks. Review the publisher and RDM before any catalog change.')
+          PY
