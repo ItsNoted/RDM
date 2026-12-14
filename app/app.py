@@ -785,6 +785,26 @@ def source_catalog():
                           preview_url=f'/api/sources/catalog/{key}/cover' if catalog_preview_urls(x) else ''))
     return {'items':items}
 
+class CatalogBatchIn(BaseModel):
+    batch:str=Field(min_length=1,max_length=80)
+
+def catalog_recency(entry):
+    return entry.get('catalog_batch') or entry.get('added_on') or ''
+
+@app.post('/api/sources/catalog/add-all-new')
+def add_all_new_catalog_sources(x:CatalogBatchIn):
+    latest = max((catalog_recency(entry) for entry in SOURCE_PACK_BY_KEY.values()),default='')
+    if not latest or x.batch != latest:
+        raise HTTPException(409,'The latest catalog batch changed. Refresh the Source Catalog and try again.')
+    batch = {key:entry for key,entry in SOURCE_PACK_BY_KEY.items() if catalog_recency(entry)==latest}
+    with connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        added,queued = add_pack_entries(c,queue_initial=True,entries=batch.values())
+        configured = {row[0]:row[1] for row in c.execute('SELECT url,id FROM sources')}
+        source_ids = {key:configured[entry['url']] for key,entry in batch.items()}
+    if queued: initial_scanner.notify()
+    return {'added':added,'queued':queued,'source_ids':source_ids}
+
 @app.post('/api/sources/catalog/{key}')
 def add_catalog_source(key:str):
     entry = SOURCE_PACK_BY_KEY.get(key)
@@ -809,6 +829,8 @@ def add_source_pack():
 def scan_all():
     with lock:
         if daily_scanner.running: raise HTTPException(409,'The daily source scan is running. Try again when it finishes.')
+        if sql("SELECT 1 FROM sources WHERE initial_scan_pending=1 AND status='Scanning' LIMIT 1",one=True):
+            raise HTTPException(409,'An initial source scan is running. Try again after it finishes.')
         rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf") AND status NOT IN ("Scanning","Queued")')
         for row in rows: sql('UPDATE sources SET status="Queued" WHERE id=?',(row['id'],))
         def run():
@@ -829,6 +851,8 @@ def scan_source(sid:int):
         if not s['enabled']: raise HTTPException(409,'This source is disabled')
         if s['kind']=='direct': raise HTTPException(400,'Direct PDF sources need no scan')
         if s['status'] in ('Scanning','Queued'): raise HTTPException(409,'Already scanning')
+        if sql("SELECT 1 FROM sources WHERE initial_scan_pending=1 AND status='Scanning' LIMIT 1",one=True):
+            raise HTTPException(409,'An initial source scan is running. Try again after it finishes.')
         sql('UPDATE sources SET status="Scanning" WHERE id=?',(sid,)); threading.Thread(target=scan,args=(sid,),daemon=True).start()
     return {'ok':True}
 class SourceEnabled(BaseModel):

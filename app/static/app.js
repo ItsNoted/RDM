@@ -388,12 +388,15 @@ async function renderSourceCatalog(c){
    <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="new">New</option></select>
   </div>
   <div class="source-catalog-sortbar"><p class="source-list-note" role="status" aria-live="polite">Loading source catalog…</p>
-   <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select></div>
+   <div class="source-catalog-tools"><button type="button" class="source-catalog-add-new" hidden disabled>Add all new</button>
+   <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select></div></div>
   <ul class="source-pack-results"></ul>
  </section>`;
  const page=c.querySelector('.source-pack-page'), list=page.querySelector('ul'), status=page.querySelector('[role=status]');
  const filters=page.querySelector('.source-filter-row'), search=filters.querySelector('input'), [category,mode]=filters.querySelectorAll('select');
  const toggles=page.querySelectorAll('[data-catalog-layout]'), order=page.querySelector('.source-catalog-sortbar select');
+ const addNew=page.querySelector('.source-catalog-add-new');
+ let addingNew=false;
  const setLayout=next=>{
   layout=next;list.dataset.layout=layout;
   for(const toggle of toggles)toggle.setAttribute('aria-pressed',String(toggle.dataset.catalogLayout===layout));
@@ -451,6 +454,13 @@ async function renderSourceCatalog(c){
     (mode==='added'?0:compareYears(Number(a.dataset.year),Number(b.dataset.year),mode))||Number(a.dataset.index)-Number(b.dataset.index));
    for(const row of rows)list.append(row);
   });
+  const newAvailable=()=>[...list.children].filter(row=>row.dataset.new==='yes'&&row.dataset.added!=='yes').length;
+  const updateAddNew=()=>{
+   const count=newAvailable();
+   addNew.hidden=!latest;
+   addNew.disabled=addingNew||!count;
+   addNew.textContent=addingNew?'Adding…':count?'Add all new ('+count+')':'All new sources added';
+  };
   const filter=()=>{
    const query=search.value.toLowerCase().trim();let found=0, available=0;
    for(const row of list.children){
@@ -460,16 +470,35 @@ async function renderSourceCatalog(c){
    }
    status.textContent=found?found+' shown · '+available+' available':mode.value==='new'&&!latest?'No new batch has been published yet.':'No sources match these filters.';
   };
-  search.addEventListener('input',filter);category.addEventListener('change',filter);mode.addEventListener('change',filter);filter();
+  const markAdded=(row,id)=>{
+   const button=row.querySelector('button[data-source-pack-key]');
+   if(button)button.outerHTML=addedLink(id,row.querySelector('strong').textContent);
+   row.dataset.added='yes';
+  };
+  addNew.addEventListener('click',async ()=>{
+   const count=newAvailable();
+   if(addingNew||!count||!confirm('Add '+count+' source'+(count===1?'':'s')+' from the latest batch? Eligible sources will scan without downloading PDFs.'))return;
+   addingNew=true;updateAddNew();
+   try{
+    const r=await api('/sources/catalog/add-all-new','POST',{batch:latest});
+    for(const row of list.children){
+     const key=row.querySelector('button[data-source-pack-key]')?.dataset.sourcePackKey;
+     if(key&&Object.hasOwn(r.source_ids,key))markAdded(row,r.source_ids[key]);
+    }
+    filter();
+    toast(r.added+' added · '+r.queued+' queued for scan');
+   }catch(err){status.textContent=err.message;}
+   finally{addingNew=false;updateAddNew();}
+  });
+  search.addEventListener('input',filter);category.addEventListener('change',filter);mode.addEventListener('change',filter);filter();updateAddNew();
   list.addEventListener('click',async event=>{
    const button=event.target.closest('button[data-source-pack-key]');
-   if(!button||button.disabled)return;
+   if(!button||button.disabled||addingNew)return;
    const row=button.closest('li'), span=button.querySelector('span'), name=row.querySelector('strong').textContent;
    button.disabled=true;span.textContent='Adding…';
    try{
     const r=await api('/sources/catalog/'+encodeURIComponent(button.dataset.sourcePackKey),'POST');
-    button.outerHTML=addedLink(r.id,name);
-    row.dataset.added='yes';
+    markAdded(row,r.id);updateAddNew();
     if(mode.value==='available')mode.value='';
     filter();row.querySelector('a.source-catalog-action')?.focus();
     toast(r.queued?name+' added and queued for scanning.':name+' is configured.');

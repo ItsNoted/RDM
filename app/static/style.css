@@ -438,5 +438,9 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 
 .source-catalog-sortbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .source-catalog-sortbar select{max-width:100%;padding:.38rem .55rem;font-size:.8rem}
+.source-catalog-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+.source-catalog-add-new{color:var(--accent);font-size:.8rem;padding:.38rem .55rem;min-height:44px}
+.source-catalog-add-new[hidden]{display:none}
+.source-catalog-add-new:disabled{color:var(--muted);cursor:default}
 
 .source-catalog-issue-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .32rem}.source-catalog-year{color:var(--muted);font-size:.75rem;white-space:nowrap}
