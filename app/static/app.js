@@ -548,7 +548,7 @@ async function renderSourceCatalog(c,restore={}){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
   const art=x=>{
-   const urls=[...(x.issue_covers||[])];
+   const urls=[...new Set([x.curated_cover,...(x.issue_covers||[])].filter(Boolean))];
    if(x.cover_url&&!urls.includes(x.cover_url))urls.push(x.cover_url);
    if(x.preview_url&&!urls.includes(x.preview_url))urls.push(x.preview_url);
    if(!urls.length)return '';
