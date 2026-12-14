@@ -1576,6 +1576,48 @@
       "hosts": [
         "sciencecomics.uni.lu"
       ]
+    },
+    {
+      "slug": "comixplain",
+      "title": "Comixplain",
+      "run_year": 2023,
+      "source": "https://www.comixplain.cc/",
+      "description": "All four original English comic editions from St. Pölten University of Applied Sciences, about data, statistics, mathematical thinking and programming types. Cover art by Magdalena Boucher; individual story and artist credits are on the publisher’s site.",
+      "license": "CC BY-SA 4.0; Comixplain team",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/comixplain.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Attribute Types",
+          "pages": 7,
+          "url": "https://raw.githubusercontent.com/fhstp/comixplain/main/Comixplain_Editions/Attribute%20Types/Comixplain%20-%20Attribute%20Types%20EN.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Central Tendency",
+          "pages": 9,
+          "url": "https://raw.githubusercontent.com/fhstp/comixplain/main/Comixplain_Editions/Central%20Tendency/Comixplain%20-%20Central%20Tendency%20EN.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Mathematical Thinking",
+          "pages": 7,
+          "url": "https://raw.githubusercontent.com/fhstp/comixplain/main/Comixplain_Editions/Mathematical%20Thinking/Comixplain%20-%20Mathematical%20Thinking%20EN.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Primitive Types",
+          "pages": 7,
+          "url": "https://raw.githubusercontent.com/fhstp/comixplain/main/Comixplain_Editions/Primitive%20Types/Comixplain%20-%20Primitive%20Datatypes%20EN.pdf"
+        }
+      ],
+      "catalog_id": 57,
+      "hosts": [
+        "raw.githubusercontent.com"
+      ]
     }
   ]
 }
