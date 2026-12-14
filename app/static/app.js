@@ -344,7 +344,38 @@ function sourcesList(){
  }).join('');
  return '<div class="source-list-page"><div class="source-list-header"><div><h1>Sources</h1><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><button type="button" class="source-text" '+(enabled?'':'disabled ')+' onclick="act(async()=>{const r=await api(\'/sources/scan-all\',\'POST\');toast(r.count+\' sources queued\')})">'+sourceIcon('scan')+'<span>Scan all</span></button><a class="source-text" href="/admin/sources/new">'+sourceIcon('add')+'<span>Add source</span></a>'+pack+'</div></div><div class="source-filter-row"><input class="search" id="source-filter" type="search" aria-label="Search sources" placeholder="Search sources…" autocomplete="off" value="'+e(sourceFilter)+'"><select id="source-category-filter" aria-label="Filter by category"><option value="">All categories</option>'+sourceCategoryOptions()+'</select><span id="source-filter-count" role="status"></span></div><p class="source-list-note">Scans look for issues without downloading them. Scan all skips disabled and catalog-only sources.</p><ul class="source-list" aria-label="Configured sources">'+(rows||'<li>No sources configured.</li>')+'</ul><p id="source-filter-empty" class="source-list-note" hidden>No sources match this search or category.</p></div>';
 }
-function sourceRow(s){const busy=['Queued','Scanning'].includes(s.status);return `<div class="panel source"><div class="sourceIcon">◎</div><div><h3><a href="/admin/sources/${s.id}">${e(s.name)}</a> <span class="pill">${e(kinds[s.kind]||s.kind)}</span></h3><p>${e(s.url)}</p><p>${e(s.enabled===0?(busy?'Disabled · finishing scan':'Disabled'):s.status)} · ${data.issues.filter(i=>i.source_id===s.id).length} cataloged issues ${s.last_scan?' · Last scan '+e(s.last_scan):''}</p></div><div class="source-list-actions">${s.kind!=='direct'&&s.enabled!==0?`<button ${busy?'disabled':''} onclick="act(()=>api('/sources/${s.id}/scan','POST'))">${busy?e(s.status)+'…':'↻ Scan'}</button>`:''}${sourceEnabledAction(s)}</div></div>`}
+function sourceDetail(s){
+ const issues=data.issues.filter(i=>i.source_id===s.id);
+ const counts=new Map(), publicIds=new Set();
+ for(const i of issues)counts.set(i.publication_id,(counts.get(i.publication_id)||0)+1);
+ for(const i of data.issues)if(i.rights&&counts.has(i.publication_id))publicIds.add(i.publication_id);
+ const publications=data.publications.filter(p=>counts.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name));
+ const busy=['Queued','Scanning'].includes(s.status), disabled=s.enabled===0;
+ const status=disabled?(busy?'Disabled · finishing scan':'Disabled'):s.status||'Not scanned';
+ const failed=/^(?:Error:|No matching|Scan interrupted)/i.test(status);
+ let website='';
+ try{
+  const url=new URL(s.url);
+  if(['http:','https:'].includes(url.protocol))website='<a class="source-detail-website" href="'+e(url.href)+'" target="_blank" rel="noopener noreferrer">'+sourceIcon('link')+'<span>'+e(url.hostname)+'</span></a>';
+ }catch{}
+ const scan=s.kind==='direct'||disabled?'':'<button type="button" class="source-text source-detail-scan" '+(busy?'disabled ':'')+'onclick="act(()=>api(\'/sources/'+s.id+'/scan\',\'POST\'))">'+sourceIcon('scan')+'<span>'+e(busy?s.status+'…':'Scan source')+'</span></button>';
+ const rows=publications.map(p=>{
+  const n=counts.get(p.id);
+  return '<li><a href="'+(publicIds.has(p.id)?'/public-domain/':'/discover/')+p.id+'"><span>'+e(p.name)+'</span><small>'+n.toLocaleString()+' '+(n===1?'issue':'issues')+'</small>'+sourceIcon('details')+'</a></li>';
+ }).join('');
+ return `<article class="source-detail" aria-labelledby="source-detail-title">
+  <a class="source-detail-back" href="/admin/sources">← All sources</a>
+  <div class="source-detail-heading"><h1 id="source-detail-title">${e(s.name)}</h1>
+  <div class="source-detail-meta"><span class="pill">${e(kinds[s.kind]||s.kind)}</span>${s.category?'<span>'+e(s.category)+'</span>':''}${website}</div></div>
+  <dl class="source-detail-summary">
+   <div><dt>Cataloged issues</dt><dd><strong>${issues.length.toLocaleString()}</strong></dd></div>
+   <div><dt>Last scan</dt><dd>${e(s.last_scan||'Not yet scanned')}</dd></div>
+   <div class="source-detail-status"><dt>Status</dt><dd class="${failed?'source-detail-error':busy?'source-detail-active':''}">${e(status)}</dd></div>
+  </dl>
+  <div class="source-detail-actions" role="group" aria-label="Source actions"><div>${scan}${sourceEnabledAction(s)}</div><button type="button" class="source-text source-detail-remove" onclick="removeSource(${s.id})">Remove source</button></div>
+  <section class="source-detail-titles" aria-labelledby="source-detail-titles"><h2 id="source-detail-titles">Publications</h2>${rows?'<ul>'+rows+'</ul>':'<p>No publications cataloged from this source yet.</p>'}</section>
+ </article>`;
+}
 function sourceForm(){return heading('MANAGEMENT','Add source','Add an authorized magazine archive, feed or PDF.')+`<div class="panel settings"><form id="sourceForm"><label>Name</label><input name="name" required placeholder="Publication name"><label>Source URL</label><input name="url" type="url" required placeholder="https://publisher.example/issues"><label for="source-category">Category</label><select id="source-category" name="category" required><option value="">Choose a category</option>${sourceCategoryOptions()}</select><label>Source type</label><select name="kind">${Object.entries(kinds).map(([k,v])=>`<option value="${k}">${e(v)}</option>`).join('')}</select><p class="small">PDFMagaz and Free Magazines PDF are recognized as catalog-only. Attach an authorized PDF to download an issue.</p><div class="formactions">${link('/admin/sources','Cancel')}<button class="primary">Save source</button></div></form></div>`}
 function filesView(){
   const folder=new URLSearchParams(location.search).get('folder')||'';
@@ -389,7 +420,7 @@ function accountSettings(){
 }
 function render(){const c=$('#content');$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'Sources',settings:'Settings',issues:'Issue',about:'About'})[section]||'Workspace';document.querySelectorAll('nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===section));if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));$('nav [data-view=about]').setAttribute('aria-current','page');return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=async ev=>{query=ev.target.value;matches=null;const token=++searchToken;renderCards();if(query.trim())try{const r=await api('/search?q='+encodeURIComponent(query.trim()));if(token===searchToken){matches=r;renderCards()}}catch(err){toast(err.message)}};renderCards()}return}
 if(section==='downloads'){downloadsView(c);return}
-if(section==='sources'){if(parts[2]==='new'){c.innerHTML=sourceForm();submit('#sourceForm',async x=>{const r=await api('/sources','POST',x);location.href='/admin/sources/'+r.id});return}if(id){const s=data.sources.find(x=>x.id===id);c.innerHTML=`<p><a href="/admin/sources">← All sources</a></p>`+(s?heading('SOURCE',s.name,'Archive configuration and discovered magazines.')+sourceRow(s)+`<div class="panel"><a href="${e(s.url)}" target="_blank" rel="noopener noreferrer">Open source website ↗</a> <button class="danger" onclick="removeSource(${id})">Remove source</button></div><div class="grid">${[...new Set(data.issues.filter(i=>i.source_id===id).map(i=>i.publication_id))].map(pid=>{let p=data.publications.find(x=>x.id===pid);return link((data.issues.some(i=>i.publication_id===pid&&i.rights)?'/public-domain/':'/discover/')+pid,e(p.name))}).join('')}</div>`:empty('Source not found.'));return}renderSourceList(c);return}
+if(section==='sources'){if(parts[2]==='new'){c.innerHTML=sourceForm();submit('#sourceForm',async x=>{const r=await api('/sources','POST',x);location.href='/admin/sources/'+r.id});return}if(id){const s=data.sources.find(x=>x.id===id);c.innerHTML=s?sourceDetail(s):'<p><a href="/admin/sources">← All sources</a></p>'+empty('Source not found.');return}renderSourceList(c);return}
 if(section==='settings'){c.innerHTML=heading('PREFERENCES','Settings','Manage your account and PDF storage.')+accountSettings()+`<div class="panel settings"><form id="settingsForm"><label>Download directory</label><input name="folder" value="${e(data.folder)}" required><p>Storage root: ${e(data.root)}</p><div class="formactions"><button class="primary">Save settings</button></div></form><h2>Folder structure</h2><p>New issues are saved by publication and year. Printed season labels stay in the filenames.</p><pre>${e(data.folder)}/
 ├── The MagPi/
 │   └── 2023/
