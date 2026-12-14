@@ -19,7 +19,7 @@ Publisher cover URLs are preferred. A saved PDF can supply its first page as a c
 
 - Default username and password: `admin` / `admin`, available through the localhost address only. The first successful login requires a replacement password of at least 12 characters. No API token is needed.
 - For a new LAN or proxy install, put a strong `RDM_INITIAL_PASSWORD` in the untracked local `.env` before first launch. It is used once. Changing or removing the variable after account creation does not reset the account. Keep the file private and remove the variable from your runtime configuration after initialization.
-- The password is stored as a salted hash in `auth.sqlite3` in the persistent `/data` volume. Back up that volume. Password changes sign out all other sessions. Use **Password** in the header to change it, or **Sign out** to end your current session.
+- The password is stored as a salted hash in `auth.sqlite3` in the persistent `/data` volume. Back up that volume. Password changes sign out all other sessions. Go to **Settings → Account** to change your password or sign out.
 - Use HTTPS for remote access, preserve the original Host header at the proxy, and enable `RDM_SECURE_COOKIE=on` if the proxy terminates HTTPS. Plain HTTP on untrusted networks does not protect your password in transit.
 
 ## Bind a host folder for PDFs
