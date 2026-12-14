@@ -442,6 +442,28 @@ function sourcesList(){
  }).join('');
  return '<div class="source-list-page">'+RdmLibraryShell.header('magazines','sources')+'<div class="source-list-header sources-shared-tools"><div><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><button type="button" class="source-text" '+(enabled?'':'disabled ')+' onclick="act(async()=>{const r=await api(\'/sources/scan-all\',\'POST\');toast(r.count+\' sources queued\')})">'+sourceIcon('scan')+'<span>Scan all</span></button><a class="source-text" href="/admin/sources/new">'+sourceIcon('add')+'<span>Add source</span></a><a class="source-text" href="/admin/sources/catalog">Browse source catalog</a></div></div><div class="source-filter-row"><input class="search" id="source-filter" type="search" aria-label="Search sources" placeholder="Search sources…" autocomplete="off" value="'+e(sourceFilter)+'"><select id="source-category-filter" aria-label="Filter by category"><option value="">All categories</option>'+sourceCategoryOptions()+'</select><span id="source-filter-count" role="status"></span></div><p class="source-list-note">Scans look for issues without downloading them. Scan all skips disabled and catalog-only sources. Use Scan on an Archive metadata source to refresh it individually.</p><ul class="source-list" aria-label="Configured magazine sources">'+(rows||'<li>No sources configured.</li>')+'</ul><p id="source-filter-empty" class="source-list-note" hidden>No sources match this search or category.</p></div>';
 }
+function catalogOverviewTotals(items){
+ const titleKeys=new Set();
+ let issues=0,unknown=false,partial=false;
+ const titleKey=name=>typeof name==='string'?name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase():'';
+ for(const item of items){
+  const count=Number.isSafeInteger(item.issue_count)&&item.issue_count>=0?item.issue_count:null;
+  if(count===null)unknown=true;
+  else issues+=count;
+  const names=Array.isArray(item.titles)?item.titles:[];
+  const archive=item.kind==='public_archive'||item.kind==='modernist';
+  const named=names.map(t=>titleKey(t?.name)).filter(Boolean);
+  if(archive){
+   const namedIssues=names.reduce((n,t)=>n+(Number.isSafeInteger(t?.issue_count)&&t.issue_count>=0?t.issue_count:0),0);
+   if(!named.length||count===null||namedIssues<count)partial=true;
+  }else if(!named.length){
+   const fallback=titleKey(item.name);
+   if(fallback)named.push(fallback);
+  }
+  for(const name of named)titleKeys.add(name);
+ }
+ return {issues,titles:titleKeys.size,unknown,partial};
+}
 async function renderSourceCatalog(c,restore={}){
  if(c.querySelector('.source-pack-page'))return;
  let layout='grid';
@@ -453,6 +475,7 @@ async function renderSourceCatalog(c,restore={}){
  c.innerHTML=`<section class="source-pack-page" aria-labelledby="source-pack-title">
   <a class="source-detail-back" href="/admin/sources">← All sources</a>
   <div class="source-list-header"><div><h1 id="source-pack-title">Source Catalog</h1>
+   <p id="source-catalog-insight" role="status" hidden></p>
   <p>Browse publisher archives and add just the ones you want.</p></div>
    <div class="source-catalog-layout" role="group" aria-label="Catalog layout">
     <button type="button" data-catalog-layout="grid">${icon('grid')}<span>Grid</span></button>
@@ -514,6 +537,10 @@ async function renderSourceCatalog(c,restore={}){
  try{
   const {items,feed,latest_batch}=await api('/sources/catalog');
   showUpdate(feed);
+  const {issues,titles,unknown,partial}=catalogOverviewTotals(items);
+  const summary=page.querySelector('#source-catalog-insight');
+  summary.innerHTML='<strong>'+issues.toLocaleString()+'</strong> '+(unknown?'known ':'')+(issues===1?'issue':'issues')+' across <strong>'+titles.toLocaleString()+'</strong> '+(partial?'listed ':'')+(titles===1?'title':'titles')+(partial?' · Includes issues from shared archives':'');
+  summary.hidden=false;
   const recency=x=>x?.catalog_batch||x?.added_on||'';
   const sorted=items.sort((a,b)=>recency(b).localeCompare(recency(a))||a.name.localeCompare(b.name));
   const latest=latest_batch||recency(sorted[0]);
