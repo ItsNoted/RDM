@@ -2193,7 +2193,10 @@
         "issue_count": 154
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://fca-sw.org/wp-content/uploads/2026/11/Sempre-Nov-Dec-2026.pdf"
+    ]
   },
   {
     "name": "NSSDC News",
@@ -2210,6 +2213,9 @@
         "name": "NSSDC News",
         "issue_count": 53
       }
+    ],
+    "preview_pdfs": [
+      "https://nssdc.gsfc.nasa.gov/nssdc_news/nssdc_news_01_01.pdf"
     ]
   },
   {
@@ -2227,6 +2233,9 @@
         "name": "Wind in the Wires",
         "issue_count": 59
       }
+    ],
+    "preview_pdfs": [
+      "https://greatwaraviation.org/wp-content/uploads/2026/11/WitW059.pdf"
     ]
   },
   {
@@ -2245,7 +2254,10 @@
         "issue_count": 275
       }
     ],
-    "latest_issue_year": 2022
+    "latest_issue_year": 2022,
+    "preview_pdfs": [
+      "https://tclzcloqixqgcismzugb.supabase.co/storage/v1/object/public/windsock/2022/windsock-november-2022.pdf"
+    ]
   },
   {
     "name": "Classic MG Club Newsletter",
@@ -2263,7 +2275,10 @@
         "issue_count": 103
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://www.classicmgclub.com/_files/ugd/7dc25b_883ea454bdbd4ae7bbed6e7d15085af1.pdf"
+    ]
   },
   {
     "name": "Post Oak Newsletter",
@@ -2281,7 +2296,10 @@
         "issue_count": 232
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://acctexas.org/wp-content/uploads/newsletters/ACC-2026-08.pdf"
+    ]
   },
   {
     "name": "San Francisco Nature Education Newsletter",
@@ -2299,7 +2317,10 @@
         "issue_count": 181
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://www.sfnature.org/uploads/1/3/4/9/134999761/november_2026_newsletter.pdf"
+    ]
   },
   {
     "name": "Libre Graphics Magazine",
@@ -2320,7 +2341,10 @@
     "cover_url": "https://libregraphicsmag.com/wp-content/uploads/2015/12/vol2issue4_cover.png",
     "cover_credit": "Manufactura Independente · CC BY-SA",
     "cover_link": "https://archive.libregraphicsmag.com/2.4/masthead-24/",
-    "latest_issue_year": 2015
+    "latest_issue_year": 2015,
+    "preview_pdfs": [
+      "https://libregraphicsmag.com/files/libregraphicsmag_2.4_lowquality.pdf"
+    ]
   },
   {
     "name": "ARRL Roanoke Division Newsletter",
@@ -2338,7 +2362,10 @@
         "issue_count": 22
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://www.arrl-roanoke.com/Newsletters/2026%20Summer%20Newsletter.pdf"
+    ]
   },
   {
     "name": "Model Railway Express eMagazine",
@@ -2355,6 +2382,9 @@
         "name": "Model Railway Express eMagazine",
         "issue_count": 20
       }
+    ],
+    "preview_pdfs": [
+      "https://www.pilentum.org/download/model-railway-express-magazine-01.pdf"
     ]
   },
   {
@@ -2374,7 +2404,11 @@
         "issue_count": 72
       }
     ],
-    "latest_issue_year": 2025
+    "latest_issue_year": 2025,
+    "preview_pdfs": [
+      "https://tr-register.co.uk/storage/Pages/trunnion-v3-feb-25.pdf?v20250217144732",
+      "https://www.tr-register.co.uk/storage/Uploads/2025/01/13/trunnion-jan-25.pdf?v20251202074910"
+    ]
   },
   {
     "name": "Canadian Aviation Historical Society e-Newsletter",
@@ -2393,7 +2427,11 @@
         "issue_count": 43
       }
     ],
-    "latest_issue_year": 2020
+    "latest_issue_year": 2020,
+    "preview_pdfs": [
+      "https://www.cahs.com/uploads/1/2/4/8/124898761/cahs_national_newsletter_november_2020.pdf",
+      "https://www.cahs.com/uploads/1/2/4/8/124898761/cahs_national_newsletter_october_2020.pdf"
+    ]
   },
   {
     "name": "The Alpiner",
@@ -2412,7 +2450,11 @@
         "issue_count": 233
       }
     ],
-    "latest_issue_year": 2025
+    "latest_issue_year": 2025,
+    "preview_pdfs": [
+      "https://www.issaquahalps.org/s/2025-01-Newsletter.pdf",
+      "https://www.issaquahalps.org/s/2025-02-Newsletter.pdf"
+    ]
   },
   {
     "name": "DropZone",
@@ -2430,6 +2472,10 @@
         "name": "DropZone",
         "issue_count": 33
       }
+    ],
+    "preview_pdfs": [
+      "https://harringtonmuseum.org.uk/wp-content/uploads/2016/09/DropZone-Volume-1-Issue-1-April-2003.pdf",
+      "https://harringtonmuseum.org.uk/wp-content/uploads/2016/09/DropZone-Volume-1-Issue-2-Sept-2003.pdf"
     ]
   },
   {
@@ -2449,7 +2495,11 @@
         "issue_count": 38
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://seeccc.co.uk/wp-content/uploads/sites/49/2026/09/SEECCC_-News_0926.pdf",
+      "https://seeccc.co.uk/wp-content/uploads/sites/49/2026/08/SEECCC_-News_0826.pdf"
+    ]
   },
   {
     "name": "Wakefield District Cycle Forum Newsletter",
@@ -2468,7 +2518,11 @@
         "issue_count": 46
       }
     ],
-    "latest_issue_year": 2020
+    "latest_issue_year": 2020,
+    "preview_pdfs": [
+      "https://cycling-wakefield.org.uk/wp-content/uploads/2020/10/WDCF_Newsletter_July_2020_.pdf",
+      "https://cycling-wakefield.org.uk/wp-content/uploads/2020/10/WDCF_Newsletter_May_2020.pdf"
+    ]
   },
   {
     "name": "Nova",
@@ -2487,7 +2541,11 @@
         "issue_count": 190
       }
     ],
-    "latest_issue_year": 2011
+    "latest_issue_year": 2011,
+    "preview_pdfs": [
+      "https://rasc-vancouver.com/wp-content/uploads/2026/11/Nov-Dec-26.pdf",
+      "https://rasc-vancouver.com/wp-content/uploads/2026/09/Sep-Oct-26.pdf"
+    ]
   },
   {
     "name": "Revolutions",
@@ -2505,6 +2563,10 @@
         "name": "Revolutions",
         "issue_count": 149
       }
+    ],
+    "preview_pdfs": [
+      "https://awgb.co.uk/wp-content/uploads/AWGB-Revs-152-compressed.pdf",
+      "https://awgb.co.uk/wp-content/uploads/AWGB-Revs-153_compressed.pdf"
     ]
   },
   {
@@ -2524,7 +2586,11 @@
         "issue_count": 88
       }
     ],
-    "latest_issue_year": 2014
+    "latest_issue_year": 2014,
+    "preview_pdfs": [
+      "https://mofts.org/wp-content/uploads/2026/10/Volume-14-Issue-4c.pdf",
+      "https://mofts.org/wp-content/uploads/2026/10/Volume-14-Issue-3.pdf"
+    ]
   },
   {
     "name": "Ottawa PC Users’ Group Newsletter",
@@ -2543,7 +2609,11 @@
         "issue_count": 84
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://opcug.ca/Articles/2612NEWS.pdf",
+      "https://opcug.ca/Articles/2611NEWS.pdf"
+    ]
   },
   {
     "name": "MUSE",
@@ -2562,7 +2632,11 @@
         "issue_count": 28
       }
     ],
-    "latest_issue_year": 2022
+    "latest_issue_year": 2022,
+    "preview_pdfs": [
+      "https://www.sydney.edu.au/content/dam/corporate/documents/chau-chak-wing/our-research/muse/muse-issue-28,-april-2022.pdf",
+      "https://www.sydney.edu.au/content/dam/corporate/documents/chau-chak-wing/our-research/muse/muse-issue27-sep-2021.pdf"
+    ]
   },
   {
     "name": "Friends of the Petrie Museum Magazine",
@@ -2580,6 +2654,10 @@
         "name": "Friends of the Petrie Museum Magazine",
         "issue_count": 12
       }
+    ],
+    "preview_pdfs": [
+      "https://www.friendsofpetrie.org.uk/wp/wp-content/uploads/2025/12/Petrie-Magazine-Issue-55-2023-v9-FINAL-2023-1.pdf",
+      "https://www.friendsofpetrie.org.uk/wp/wp-content/uploads/2025/02/Petrie-Magazine-Issue-54-FINAL-2022.pdf"
     ]
   },
   {
@@ -2599,7 +2677,11 @@
         "issue_count": 40
       }
     ],
-    "latest_issue_year": 2020
+    "latest_issue_year": 2020,
+    "preview_pdfs": [
+      "https://www.wealddown.co.uk/wp-content/uploads/2021/01/2020-WDLM-Magazine-–-SpringSummer.pdf",
+      "https://www.wealddown.co.uk/wp-content/uploads/2020/12/2019-WDLM-Magazine-–-AutumnWinter.pdf"
+    ]
   },
   {
     "name": "Licensed Architect",
@@ -2618,7 +2700,11 @@
         "issue_count": 18
       }
     ],
-    "latest_issue_year": 2024
+    "latest_issue_year": 2024,
+    "preview_pdfs": [
+      "https://licensedarchitect.org/magazine/issues/licensed-architect-2024-summer.pdf",
+      "https://licensedarchitect.org/magazine/issues/licensed-architect-2023-2024-winter.pdf"
+    ]
   },
   {
     "name": "Engineering Momentum",
@@ -2637,7 +2723,11 @@
         "issue_count": 25
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://engineering.washu.edu/news/magazine/documents/Momentum-SP26.pdf",
+      "https://engineering.washu.edu/news/magazine/documents/Momentum-2024-Fall.pdf"
+    ]
   },
   {
     "name": "Milwaukee Art Museum Member Magazine",
@@ -2656,7 +2746,11 @@
         "issue_count": 15
       }
     ],
-    "latest_issue_year": 2024
+    "latest_issue_year": 2024,
+    "preview_pdfs": [
+      "https://mam.org/pdfs/membership/magazines/member-mag_sep-dec_2026.pdf",
+      "https://mam.org/pdfs/membership/magazines/member-mag_mar-may_2024.pdf"
+    ]
   },
   {
     "name": "Carnegie Mellon College of Fine Arts Magazine",
@@ -2675,7 +2769,11 @@
         "issue_count": 11
       }
     ],
-    "latest_issue_year": 2024
+    "latest_issue_year": 2024,
+    "preview_pdfs": [
+      "https://cfa.cmu.edu/sites/default/files/cmu-cfa-files/documents/2025-fall-cfa-magazine.pdf",
+      "https://cfa.cmu.edu/sites/default/files/cmu-cfa-files/documents/2025-spring-cfa-magazine.pdf"
+    ]
   },
   {
     "name": "Free Car Mag",
@@ -2693,6 +2791,10 @@
         "name": "Free Car Mag",
         "issue_count": 158
       }
+    ],
+    "preview_pdfs": [
+      "https://cdn.lumara.digital/freecarmag/magazine/Free-Car-Mag-163.pdf",
+      "https://cdn.lumara.digital/freecarmag/magazine/Free-Car-Mag-162.pdf"
     ]
   },
   {
@@ -2712,7 +2814,11 @@
         "issue_count": 111
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://pcaclubracing.org/wp-content/uploads/crn/2026/CR-2026-3.pdf",
+      "https://pcaclubracing.org/wp-content/uploads/crn/2026/CR-2026-2.pdf"
+    ]
   },
   {
     "name": "First Coast Miata Club Newsletter",
@@ -2731,7 +2837,11 @@
         "issue_count": 90
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://firstcoastmiataclub.org/wp-content/uploads/2026/12/Vol-37-Issue-06-December-2026.pdf",
+      "https://firstcoastmiataclub.org/wp-content/uploads/2026/12/Vol-37-Issue-05-November-2026.pdf"
+    ]
   },
   {
     "name": "The Liggie",
@@ -2750,7 +2860,11 @@
         "issue_count": 56
       }
     ],
-    "latest_issue_year": 2021
+    "latest_issue_year": 2021,
+    "preview_pdfs": [
+      "https://lvrra.org/liggies/2021August.pdf",
+      "https://lvrra.org/liggies/2021May.pdf"
+    ]
   },
   {
     "name": "Narrow Gauge Journal / The Hotbox",
@@ -2769,7 +2883,11 @@
         "issue_count": 89
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://spcrr.org/museum_media/newsletters/newsletters/ngj-spring-2026.pdf",
+      "https://spcrr.org/museum_media/newsletters/narrow-gauge-journal/2024/NGJ-Winter%202024.pdf"
+    ]
   },
   {
     "name": "Aviation Safety Letter",
@@ -2788,7 +2906,11 @@
         "issue_count": 59
       }
     ],
-    "latest_issue_year": 2019
+    "latest_issue_year": 2019,
+    "preview_pdfs": [
+      "https://tc.canada.ca/sites/default/files/migrated/asl_2019_02.pdf",
+      "https://tc.canada.ca/sites/default/files/migrated/asl_01_2019_en_new.pdf"
+    ]
   },
   {
     "name": "The Turning Point",
@@ -2807,7 +2929,11 @@
         "issue_count": 205
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://www.novawoodturnersguild.com/newsletters/nwg_newsletter_2026_12.pdf",
+      "https://www.novawoodturnersguild.com/newsletters/nwg_newsletter_2026_11.pdf"
+    ]
   },
   {
     "name": "Current Conservation",
@@ -2825,6 +2951,10 @@
         "name": "Current Conservation",
         "issue_count": 45
       }
+    ],
+    "preview_pdfs": [
+      "https://www.currentconservation.org/wp-content/uploads/2026/11/CC-20.3.pdf",
+      "https://www.currentconservation.org/wp-content/uploads/2026/07/CC-20.2-compressed.pdf"
     ]
   },
   {
@@ -2843,6 +2973,10 @@
         "name": "Wheat Life",
         "issue_count": 86
       }
+    ],
+    "preview_pdfs": [
+      "https://wheatlife.org/wp-content/uploads/2026/01/01_WLJan26web.pdf",
+      "https://wheatlife.org/wp-content/uploads/2026/01/02_WLFeb26web.pdf"
     ]
   },
   {
@@ -2861,6 +2995,10 @@
         "name": "Visions",
         "issue_count": 23
       }
+    ],
+    "preview_pdfs": [
+      "https://extension.rutgers.edu/sites/default/files/2026-08/vis-38-3.pdf",
+      "https://extension.rutgers.edu/sites/default/files/2026-05/vis-38-2.pdf"
     ]
   },
   {
@@ -2880,7 +3018,11 @@
         "issue_count": 16
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://khsa.online/wp-content/uploads/2026/03/Mizizi-Magazine-Issue-16-1.pdf-FINAL-March-2026-1.pdf",
+      "https://khsa.online/wp-content/uploads/2025/12/ISAN-Magazine-Dec-25-Feb-26_Final.pdf"
+    ]
   },
   {
     "name": "Keene Amateur Astronomers Newsletter",
@@ -2899,7 +3041,11 @@
         "issue_count": 32
       }
     ],
-    "latest_issue_year": 2026
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://keeneastronomy.org/newsletter/December%202026%20KAA%20Newsletter.pdf",
+      "https://keeneastronomy.org/newsletter/November%202026%20KAA%20Newsletter.pdf"
+    ]
   },
   {
     "name": "ORNL Reporter",
@@ -2918,6 +3064,10 @@
         "issue_count": 33
       }
     ],
-    "latest_issue_year": 2016
+    "latest_issue_year": 2016,
+    "preview_pdfs": [
+      "https://web.ornl.gov/info/reporter/no160/fall_2016.pdf",
+      "https://web.ornl.gov/info/reporter/no159/summer_2016.pdf"
+    ]
   }
 ]

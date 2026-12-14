@@ -36,6 +36,7 @@ function recoverCover(img){
  }catch{}
  img.hidden=true;
  if(img.nextElementSibling)img.nextElementSibling.hidden=false;
+ else if(img.closest('.source-catalog-art'))img.closest('.source-catalog-art').hidden=true;
 }
 function tileImage(urls,alt=''){
  if(!urls.length)return '';
@@ -419,8 +420,10 @@ async function renderSourceCatalog(c){
   const art=x=>{
    const urls=issueCoverChoices(issuesBySource.get(x.configured_id)||[]);
    if(x.cover_url&&!urls.includes(x.cover_url))urls.push(x.cover_url);
+   if(x.preview_url&&!urls.includes(x.preview_url))urls.push(x.preview_url);
+   if(!urls.length)return '';
    const img=tileImage(urls,x.name+' issue cover');
-   return '<figure class="source-catalog-art"><div>'+img+'<span class="source-catalog-letter" aria-hidden="true"'+(img?' hidden':'')+'>'+e(coverInitials(x.name))+'</span></div>'+
+   return '<figure class="source-catalog-art"><div>'+img+'</div>'+
     (x.cover_credit&&x.cover_link?'<figcaption><a href="'+e(x.cover_link)+'" target="_blank" rel="noopener noreferrer">'+e(x.cover_credit)+'</a></figcaption>':'')+'</figure>';
   };
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
