@@ -1534,6 +1534,192 @@
       "hosts": [
         "web.archive.org"
       ]
+    },
+    {
+      "slug": "elfquest-two-spear",
+      "title": "ElfQuest: Two-Spear",
+      "run_year": 1995,
+      "source": "https://elfquest.com/eq-library/eq-ts/",
+      "description": "The complete five-issue WaRP Graphics miniseries about the Wolfriders’ earlier history. These are the creators’ Reading Room editions.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-two-spear.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 28,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts04.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts05.pdf"
+        }
+      ],
+      "catalog_id": 50,
+      "hosts": [
+        "elfquest.com"
+      ]
+    },
+    {
+      "slug": "elfquest-siege-at-blue-mountain",
+      "title": "ElfQuest: Siege at Blue Mountain",
+      "run_year": 1987,
+      "source": "https://elfquest.com/eq-library/eq-sabm/",
+      "description": "All eight issues of the first sequel to the original ElfQuest saga by Wendy and Richard Pini, from the creators’ Reading Room.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-siege-at-blue-mountain.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 32,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 32,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm04.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 32,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm05.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Issue 6",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm06.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "Issue 7",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm07.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Issue 8",
+          "pages": 33,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm08.pdf"
+        }
+      ],
+      "catalog_id": 51,
+      "hosts": [
+        "elfquest.com"
+      ]
+    },
+    {
+      "slug": "elfquest-kings-of-the-broken-wheel",
+      "title": "ElfQuest: Kings of the Broken Wheel",
+      "run_year": 1990,
+      "source": "https://elfquest.com/eq-library/eq-kobw/",
+      "description": "All nine issues of the second ElfQuest sequel, following Siege at Blue Mountain. Includes the creators’ revised Reading Room edition of issue 4.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-kings-of-the-broken-wheel.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 33,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 33,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 33,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 42,
+          "url": "https://elfquest.com/wp-content/uploads/2025/05/kobw04rev.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw05.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Issue 6",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw06.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "Issue 7",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw07.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Issue 8",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw08.pdf"
+        },
+        {
+          "issue_number": 9,
+          "title": "Issue 9",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw09.pdf"
+        }
+      ],
+      "catalog_id": 52,
+      "hosts": [
+        "elfquest.com"
+      ]
     }
   ]
 }
