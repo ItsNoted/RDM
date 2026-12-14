@@ -163,9 +163,13 @@ def register(app, data, fetch, *, paused, auto_clear):
     @app.get('/api/comics')
     def comics_catalog(catalog: bool=False):
         refreshing=catalog_updates.kick() if catalog else False
-        result=series(True)
+        notices=comic_catalog.download_notices(data)
+        result=comic_catalog.apply_download_notice(series(True),notices)
         result['catalog_refreshing']=refreshing
-        result['series_list']=[dict(s,issues=[public_pdf(i) for i in s['issues']]) for s in pdf_series()]
+        result['series_list']=[
+            comic_catalog.apply_download_notice(dict(s,issues=[public_pdf(i) for i in s['issues']]),notices)
+            for s in pdf_series()
+        ]
         return result
 
     @app.post('/api/comics/catalog/{slug}/add')

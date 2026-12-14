@@ -12,6 +12,9 @@ BUNDLE = Path(__file__).with_name('comic-catalog.json')
 CBR_BUNDLE = Path(__file__).with_name('comic-cbr-catalog.json')
 URL = 'https://raw.githubusercontent.com/ItsNoted/RDM/main/app/comic-catalog.json'
 ART = URL.rsplit('/', 1)[0]
+NOTICE_NAME = 'comic-download-notices.json'
+NOTICE_URL = ART + '/' + NOTICE_NAME
+NOTICE_LIMIT = 64 * 1024
 LIMIT = 1024 * 1024
 INTERVAL = 2 * 60 * 60
 RESERVED = {'pepper-and-carrot','amoeba-adventures','prometheus-the-protoplasm','nier',
@@ -133,6 +136,42 @@ def feed_rows(data):
     except (OSError,ValueError,TypeError,KeyError):
         return list(reversed(base))
 
+def parse_notices(raw):
+    obj=json.loads(raw)
+    if not isinstance(obj,dict) or set(obj)!={'version','sources'} or type(obj['version']) is not int or obj['version']!=1:
+        raise ValueError('Invalid comic download notices')
+    sources=obj['sources']
+    if not isinstance(sources,dict) or len(sources)>300:
+        raise ValueError('Invalid comic download notice sources')
+    for slug, notice in sources.items():
+        if len(slug)>80 or not SLUG.fullmatch(slug) or not isinstance(notice,dict) or not notice or not set(notice)<={'source','issues'}:
+            raise ValueError('Invalid comic download notice')
+        issues=notice.get('issues',[])
+        if ('source' in notice and notice['source'] is not True) or not isinstance(issues,list) or len(issues)>100 or any(type(n) is not int or not 1<=n<1000 for n in issues) or len(set(issues))!=len(issues) or not (notice.get('source') or issues):
+            raise ValueError('Invalid comic download notice scope')
+    return sources
+
+def download_notices(data):
+    for path in (data/NOTICE_NAME, BUNDLE.with_name(NOTICE_NAME)):
+        try:
+            with path.open('rb') as f:
+                raw=f.read(NOTICE_LIMIT+1)
+            if len(raw)<=NOTICE_LIMIT:
+                return parse_notices(raw)
+        except (OSError,ValueError,TypeError):
+            continue
+    return {}
+
+def apply_download_notice(series, notices):
+    notice=notices.get(series['slug'],{})
+    if notice.get('source'):
+        series['download_issue']=True
+    numbers=set(notice.get('issues',[]))
+    for issue in series.get('issues',[]):
+        if issue.get('issue_number',issue.get('number')) in numbers:
+            issue['download_issue']=True
+    return series
+
 def atomic(path,raw):
     fd,f=tempfile.mkstemp(dir=path.parent,prefix='.comic-catalog-')
     try:
@@ -182,21 +221,36 @@ class Updates:
         threading.Thread(target=self.refresh,daemon=True,name='comic-catalog-refresh').start()
         return True
 
+    def _download(self,url,limit):
+        out=bytearray()
+        with self.fetch(url,timeout=(4,5),no_redirects=True,same_origin=True) as resp:
+            if resp.url!=url or resp.status_code!=200:
+                raise ValueError('Unexpected comic catalog response')
+            for block in resp.iter_content(65536):
+                out.extend(block)
+                if len(out)>limit:
+                    raise ValueError('Comic catalog response exceeded size limit')
+        return out
+
     def refresh(self):
         try:
-            out=bytearray()
-            with self.fetch(URL,timeout=(4,5),no_redirects=True,same_origin=True) as resp:
-                if resp.url!=URL or resp.status_code!=200:return
-                for block in resp.iter_content(65536):
-                    out.extend(block)
-                    if len(out)>LIMIT:return
-            combined=merge(list(reversed(feed_rows(self.data))),parse(out))
-            encoded=json.dumps(dict(version=1,series=combined),ensure_ascii=False).encode()
-            if len(encoded)>LIMIT:return
-            parse(encoded)
-            atomic(self.data/'comic-catalog-cache.json',encoded)
-        except (OSError,ValueError,TypeError,KeyError):
-            # Leave the bundled and last good catalog available offline.
-            pass
+            try:
+                out=self._download(URL,LIMIT)
+                combined=merge(list(reversed(feed_rows(self.data))),parse(out))
+                encoded=json.dumps(dict(version=1,series=combined),ensure_ascii=False).encode()
+                if len(encoded)>LIMIT:
+                    raise ValueError('Comic catalog is too large')
+                parse(encoded)
+                atomic(self.data/'comic-catalog-cache.json',encoded)
+            except (OSError,ValueError,TypeError,KeyError):
+                # Leave the bundled and last good catalog available offline.
+                pass
+            try:
+                notices=self._download(NOTICE_URL,NOTICE_LIMIT)
+                parse_notices(notices)
+                # Replace, do not merge: a reviewed repair must clear its badge.
+                atomic(self.data/NOTICE_NAME,notices)
+            except (OSError,ValueError,TypeError,KeyError):
+                pass
         finally:
             self.lock.release()

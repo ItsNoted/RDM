@@ -178,8 +178,10 @@ class OptionalComicCatalogTests(TestCase):
                 def __exit__(self,*a):pass
                 def iter_content(self,_):yield data
             def fetch(url,**kwargs):
-                self.assertEqual(url,comic_catalog.URL)
                 self.assertEqual(kwargs['no_redirects'],True)
+                if url==comic_catalog.NOTICE_URL:
+                    raise OSError('Notice feed unavailable')
+                self.assertEqual(url,comic_catalog.URL)
                 return Response()
             updater=comic_catalog.Updates(tmp,fetch);updater.lock.acquire();updater.refresh()
             self.assertEqual(len(comic_catalog.feed_rows(tmp)),len(current)+1)
