@@ -197,7 +197,15 @@ def scan(source_url,doc,base,fetch,html,issue,date_fn,sid,title):
             if name:seen.setdefault(target,(name,date,endpoint))
         except OSError:continue
 
+    seen_titles=set()
+    count=0
     for route,(name,date,page) in seen.items():
+        if p.get('dedupe_titles'):
+            key=' '.join(name.casefold().split())
+            if key in seen_titles:
+                continue
+            seen_titles.add(key)
         issue(sid,title,name,date,route,'',page)
-    return len(seen)
+        count+=1
+    return count
 
