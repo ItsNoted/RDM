@@ -206,7 +206,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(c.post('/api/sources/catalog/check',headers=ORIGIN).status_code,401)
                 self.assertEqual(c.post('/login',headers=ORIGIN,data={'username':'admin','password':PASS}).status_code,303)
                 before=c.get('/api/sources/catalog').json()
-                self.assertEqual(len(before['items']),200)
+                self.assertEqual(len(before['items']),201)
                 self.assertFalse(before['feed']['available'])
                 self.assertEqual(self.calls,[])
                 self.assertEqual(c.post('/api/sources/catalog/check',headers={'Origin':'https://another.example.com'}).status_code,403)
@@ -218,7 +218,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(m.sql('SELECT id FROM sources WHERE initial_scan_pending=1'),[])
                 notify.assert_not_called()
                 result=c.get('/api/sources/catalog').json()
-                self.assertEqual(len(result['items']),203)
+                self.assertEqual(len(result['items']),204)
                 self.assertEqual(result['latest_batch'],BATCH2)
                 newest=[x for x in result['items'] if x['catalog_batch']==BATCH2]
                 self.assertEqual({x['name'] for x in newest},{'Fixture Gazette','Existing title'})
