@@ -36,7 +36,15 @@ PUBLICATION_DESCRIPTIONS={unicodedata.normalize('NFKC', ' '.join(name.split())).
 DATA=Path(os.environ.get('MDM_DATA', BASE/'data')).resolve(); DATA.mkdir(parents=True,exist_ok=True)
 COVERS=DATA/'covers'; COVERS.mkdir(exist_ok=True)
 ROOT=Path(os.environ.get('MDM_STORAGE_ROOT', BASE/'magazines')).resolve(); ROOT.mkdir(parents=True,exist_ok=True)
-DB=DATA/'mdm.sqlite3'; pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix="mdm-download"); lock=threading.RLock(); cancels={}
+DB = DATA / 'mdm.sqlite3'
+MAX_PARALLEL_DOWNLOADS = 3
+pool = ThreadPoolExecutor(max_workers=MAX_PARALLEL_DOWNLOADS, thread_name_prefix="rdm-download")
+pdf_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rdm-pdf")
+lock = threading.RLock()
+cancels = {}
+pending_downloads = {}
+running_downloads = set()
+
 MAX=500*1024*1024
 
 def sql(q,p=(),one=False):
@@ -146,6 +154,32 @@ init()
 
 queue_gate=threading.Condition(lock)
 queue_paused=bool(sql("SELECT value FROM settings WHERE key='download_paused' AND value='1'",one=True))
+stored_limit = sql("SELECT value FROM settings WHERE key='download_parallelism'", one=True)
+download_parallelism = int(stored_limit['value']) if stored_limit and stored_limit['value'] in {'1','2','3'} else 1
+
+def dispatch_downloads():
+    """Admit the oldest jobs while holding queue_gate's shared lock."""
+    while not queue_paused and pending_downloads and len(running_downloads) < download_parallelism:
+        jid = next(iter(pending_downloads))
+        iid, dest = pending_downloads.pop(jid)
+        running_downloads.add(jid)
+        pool.submit(run_download, jid, iid, dest, cancels[jid])
+
+def run_download(jid, iid, dest, event):
+    try:
+        download(jid, iid, dest, event)
+    finally:
+        with queue_gate:
+            running_downloads.discard(jid)
+            cancels.pop(jid, None)
+            dispatch_downloads()
+
+def schedule_download(jid, iid, dest):
+    with queue_gate:
+        cancels[jid] = threading.Event()
+        pending_downloads[jid] = (iid, dest)
+        dispatch_downloads()
+
 
 def wait_for_queue(event):
     with queue_gate:
@@ -206,11 +240,31 @@ def swu_public_download(soup,preview_url,file_id):
             return raw
     raise ValueError('Google Drive did not advertise an unrestricted public download')
 
+def process_pdf(tmp, iid, rights, event):
+    """Run all PyMuPDF work on the same dedicated worker thread."""
+    if event.is_set():
+        raise InterruptedError()
+    with fitz.open(tmp) as doc:
+        if not doc.is_pdf or doc.needs_pass or not len(doc): raise ValueError('File is not a readable PDF')
+        page=doc[0]; pix=page.get_pixmap(matrix=fitz.Matrix(420/page.rect.width,420/page.rect.width),alpha=False); pix.save(COVERS/f'{iid}.png')
+        pages=len(doc); chunks=[]
+        ocr_limit=max(0,min(100,int(os.environ.get('MDM_OCR_PAGES','20')))) if rights else 0
+        for n,p in enumerate(doc):
+            if event.is_set(): raise InterruptedError()
+            txt=p.get_text()
+            if n<ocr_limit and len(txt.strip())<30:
+                try: txt=p.get_text(textpage=p.get_textpage_ocr(language='eng',dpi=150,full=True))
+                except Exception: pass # Missing language data must not prevent saving the PDF.
+            chunks.append(txt)
+        text='\n'.join(chunks)[:2_000_000]
+    return pages, text
+
 def download(jid, iid, dest, event):
-    item=sql('SELECT * FROM issues WHERE id=?',(iid,),True); tmp=None
-    automatic=sql('SELECT origin FROM jobs WHERE id=?',(jid,),True)['origin']=='automatic'
+    tmp=None
     try:
         wait_for_queue(event)
+        item=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
+        automatic=sql('SELECT origin FROM jobs WHERE id=?',(jid,),True)['origin']=='automatic'
         update_job(jid,status='downloading')
         r=fetch(item['url'])
         if 'html' in r.headers.get('Content-Type','').lower():
@@ -235,10 +289,10 @@ def download(jid, iid, dest, event):
             total=int(r.headers.get('Content-Length','0') or 0)
             if total>MAX: raise ValueError('PDF exceeds 500 MB limit')
             update_job(jid,total=total)
-            path=storage_layout.allocate_path(storage_layout.desired_path(ROOT,dest,item),iid)
-            folder=path.parent
+            desired=storage_layout.desired_path(ROOT,dest,item)
+            folder=desired.parent
             folder.mkdir(parents=True,exist_ok=True)
-            storage_layout.ensure_within(path,ROOT)
+            storage_layout.ensure_within(desired,ROOT)
             tmp=folder/f'.mdm-{jid}.part'; received=0; start=time.monotonic(); last=start
             with tmp.open('wb') as f:
                 for chunk in r.iter_content(128*1024):
@@ -252,28 +306,27 @@ def download(jid, iid, dest, event):
             if total and received!=total: raise ValueError('Incomplete transfer')
         if event.is_set(): raise InterruptedError()
         update_job(jid,status='processing',received=received,total=total or received,speed=0)
-        with fitz.open(tmp) as doc:
-            if not doc.is_pdf or doc.needs_pass or not len(doc): raise ValueError('File is not a readable PDF')
-            page=doc[0]; pix=page.get_pixmap(matrix=fitz.Matrix(420/page.rect.width,420/page.rect.width),alpha=False); pix.save(COVERS/f'{iid}.png')
-            pages=len(doc); chunks=[]
-            ocr_limit=max(0,min(100,int(os.environ.get('MDM_OCR_PAGES','20')))) if item['rights'] else 0
-            for n,p in enumerate(doc):
-                if event.is_set(): raise InterruptedError()
-                txt=p.get_text()
-                if n<ocr_limit and len(txt.strip())<30:
-                    try: txt=p.get_text(textpage=p.get_textpage_ocr(language='eng',dpi=150,full=True))
-                    except Exception: pass # Missing language data must not prevent saving the PDF.
-                chunks.append(txt)
-            text='\n'.join(chunks)[:2_000_000]
-        if event.is_set(): raise InterruptedError()
-        os.link(tmp,path,follow_symlinks=False)  # Never overwrite a PDF already on disk.
-        sql('UPDATE issues SET local_path=?,size=?,pages=?,body=? WHERE id=?',(str(path),received,pages,text,iid))
-        update_job(jid,status='complete',received=received,total=received,speed=0)
+        pages,text=pdf_pool.submit(process_pdf,tmp,iid,item['rights'],event).result()
+        # Different issues can resolve to the same display filename.
+        # Allocate the final path at publication time, not before transferring.
+        with lock:
+            if event.is_set(): raise InterruptedError()
+            path=storage_layout.allocate_path(desired,iid)
+            storage_layout.ensure_within(path,ROOT)
+            os.link(tmp,path,follow_symlinks=False)  # Never overwrite an existing PDF.
+            try:
+                with connect(DB) as c:
+                    c.execute('UPDATE issues SET local_path=?,size=?,pages=?,body=? WHERE id=?',
+                              (str(path),received,pages,text,iid))
+                    c.execute("UPDATE jobs SET status='complete',received=?,total=?,speed=0,completed_at=? WHERE id=?",
+                              (received,received,datetime.now(timezone.utc).isoformat(timespec='seconds'),jid))
+            except Exception:
+                path.unlink(missing_ok=True)
+                raise
     except InterruptedError: update_job(jid,status='cancelled',speed=0)
     except Exception as e: update_job(jid,status='failed',error=str(e)[:400],speed=0)
     finally:
         if tmp: tmp.unlink(missing_ok=True)
-        with lock: cancels.pop(jid,None)
 
 def split_title(label):
     parts=re.split(r'\s+[–—-]\s+',label,maxsplit=1)
@@ -609,7 +662,7 @@ def state(compact:bool=False, about:int=0):
             publication['description']=PUBLICATION_DESCRIPTIONS[key]
     sources=sql('SELECT * FROM sources ORDER BY id')
     missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources})
-    return dict(source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),daily_scan=daily_scanner.status(),download_paused=queue_paused,library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sources,source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
+    return dict(source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),daily_scan=daily_scanner.status(),download_paused=queue_paused,download_parallelism=download_parallelism,library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sources,source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
 @app.get('/api/indexer')
 def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999):
     if tag not in ('all','free','public-domain','unknown') or sort not in ('new','old','az') or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
@@ -783,11 +836,9 @@ def queue_publication(pid, public_domain):
                     continue
                 jid=db.execute('INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)',(iid,'queued',dest)).lastrowid
                 queued.append((jid,iid))
-        # Publish the whole batch before submitting it to the single FIFO worker.
+        # Commit the batch first, then preserve newest-first admission to the queue.
         for jid,iid in queued:
-            event=threading.Event()
-            cancels[jid]=event
-            pool.submit(download,jid,iid,dest,event)
+            schedule_download(jid,iid,dest)
     return {'queued':len(queued),'skipped':skipped,'unavailable':unavailable}
 
 @app.post('/api/public-domain/{pid}/download-all')
@@ -806,7 +857,7 @@ def enqueue(iid:int):
         if i['catalog_only']: raise HTTPException(400,'Attach an authorized direct PDF URL first')
         if i['local_path'] and Path(i['local_path']).exists(): raise HTTPException(409,'Already downloaded')
         if sql('SELECT id FROM jobs WHERE issue_id=? AND status IN ("queued","downloading","processing")',(iid,),True): raise HTTPException(409,'Already queued')
-        dest=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value']; jid=sql('INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)',(iid,'queued',dest)); ev=threading.Event(); cancels[jid]=ev; pool.submit(download,jid,iid,dest,ev)
+        dest=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value']; jid=sql('INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)',(iid,'queued',dest)); schedule_download(jid,iid,dest)
     return {'id':jid}
 def _auto_source_ids():
     scanner=globals().get('daily_scanner')
@@ -823,9 +874,7 @@ def _reserve_auto_job(conn,row):
     return (jid,iid,dest)
 
 def _launch_auto_job(jid,iid,dest):
-    ev=threading.Event()
-    cancels[jid]=ev
-    pool.submit(download,jid,iid,dest,ev)
+    schedule_download(jid,iid,dest)
 
 auto_download_service=auto_downloads.AutoDownloads(connect,DB,lock,_auto_source_ids,
                         _reserve_auto_job,_launch_auto_job,
@@ -872,15 +921,35 @@ def set_queue_paused(x:QueuePauseIn):
         sql("INSERT INTO settings(key,value) VALUES('download_paused',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",('1' if x.paused else '0',))
         queue_paused=x.paused
         queue_gate.notify_all()
+        dispatch_downloads()
     return {'paused':queue_paused}
 
 @app.post('/api/jobs/{jid}/cancel')
 def cancel(jid:int):
     with lock:
         if jid not in cancels: raise HTTPException(409,'Not active')
-        cancels[jid].set()
+        if jid in pending_downloads:
+            update_job(jid,status='cancelled',speed=0)
+            pending_downloads.pop(jid)
+            cancels.pop(jid)
+        else:
+            cancels[jid].set()
         queue_gate.notify_all()
     return {'ok':True}
+
+class DownloadParallelismIn(BaseModel):
+    limit: int = Field(ge=1,le=MAX_PARALLEL_DOWNLOADS,strict=True)
+
+@app.put('/api/jobs/parallelism')
+def set_download_parallelism(x:DownloadParallelismIn):
+    global download_parallelism
+    with queue_gate:
+        sql("INSERT INTO settings(key,value) VALUES('download_parallelism',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (str(x.limit),))
+        download_parallelism=x.limit
+        dispatch_downloads()
+    return {'limit':download_parallelism}
+
 class FolderIn(BaseModel): folder:str
 @app.post('/api/settings')
 def settings(x:FolderIn):

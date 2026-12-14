@@ -50,10 +50,9 @@ class BulkQueue(TestCase):
         for i in range(103):
             iid=m.issue(None,'Complete queue fixture','Issue '+str(i),'1920','https://example.com/all-'+str(i)+'.pdf',rights='Fixture rights')
         pid=m.sql('SELECT publication_id FROM issues WHERE id=?',(iid,),True)['publication_id']
-        with patch.object(m.pool,'submit') as worker,signed_in() as c:
+        with patch.object(m,'schedule_download') as worker,signed_in() as c:
             result=c.post(f'/api/public-domain/{pid}/download-all')
             self.assertEqual(result.status_code,200);self.assertEqual(result.json()['queued'],103)
             self.assertEqual(worker.call_count,103)
             self.assertEqual(c.post(f'/api/public-domain/{pid}/download-all').json()['queued'],0)
             self.assertEqual(c.post('/api/discover/99999999/download-all').status_code,404)
-        for a in worker.call_args_list:m.cancels.pop(a.args[1],None)
