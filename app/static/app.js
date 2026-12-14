@@ -204,7 +204,7 @@ function libraryView(p){
  return '<div class="library-page">'+(id?'<a class="library-back" href="/library">← My library</a>':'')+'<div class="library-head"><div><h1>' +e(id?p.name:'My library')+'</h1>'+publicationDescription(p)+'<div id="stats" class="library-stats"></div>'+(id?'<div id="library-title-updates"></div><a class="library-auto-link" href="/admin/settings#auto-downloads">Automatic download settings</a>':'')+'</div><div class="library-nav-links">'+(id?'':'<a class="btn primary library-add-pdf" href="/issues/new">Add PDF</a>')+'<a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div><div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
 }
 function pubIcon(kind){
- const paths={check:'M5 12l4 4l10 -10',storage:'M4 6h16v12H4zM7 14h.01M10 14h7',download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
+ const paths={info:'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0m9 -4h.01M11 12h1v4m-1 0h2',check:'M5 12l4 4l10 -10',storage:'M4 6h16v12H4zM7 14h.01M10 14h7',download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[kind]+'"/></svg>';
 }
 function pubIssueAction(i){
@@ -833,8 +833,26 @@ function findMagazineView(){
  host.innerHTML=heading('CATALOG','Find magazines','Search Internet Archive for magazine titles, even if you haven’t added a source for them.')+
   indexTabs('find')+
   '<form class="indexFilters" action="/indexer/find"><input class="search" type="search" name="q" aria-label="Magazine title" placeholder="Magazine title, e.g. Edge" maxlength="120" required value="'+e(q)+'"><button class="primary">Search</button></form>'+
-  '<p class="small">Listings are unverified. Access, downloads, and public-domain status haven’t been checked.</p><div id="archiveMagazineResults" aria-live="polite"></div>';
+  '<div class="archive-access-note"><span>Listings are unverified.</span><span class="archive-access-help"><button id="archiveAccessHelp" type="button" aria-expanded="false" aria-describedby="archiveAccessTip">'+pubIcon('info')+'<span>About access</span></button><span id="archiveAccessTip" class="archive-access-tip" role="tooltip" hidden>RDM found the listing but hasn’t checked whether you can read, borrow, or download it, or whether it’s public domain. Select Open to see what’s available on Internet Archive.</span></span></div><div id="archiveMagazineResults" aria-live="polite"></div>';
+ bindArchiveAccessHelp();
  if(q.trim())loadMagazineSearch();
+}
+let archiveAccessEvents;
+function bindArchiveAccessHelp(){
+ archiveAccessEvents?.abort();
+ archiveAccessEvents=new AbortController();
+ const trigger=$('#archiveAccessHelp'),tip=$('#archiveAccessTip'),help=trigger.parentElement;
+ const on=(target,event,fn)=>target.addEventListener(event,fn,{signal:archiveAccessEvents.signal});
+ let pinned=false;
+ const show=open=>{tip.hidden=!open;trigger.setAttribute('aria-expanded',String(open))};
+ const close=()=>{pinned=false;show(false)};
+ on(trigger,'pointerenter',ev=>{if(ev.pointerType!=='touch')show(true)});
+ on(help,'pointerleave',ev=>{if(ev.pointerType!=='touch'&&!pinned&&document.activeElement!==trigger)show(false)});
+ on(trigger,'focus',()=>show(true));
+ on(trigger,'blur',()=>{if(!pinned)show(false)});
+ on(trigger,'click',()=>{pinned=!pinned;show(pinned)});
+ on(document,'pointerdown',ev=>{if(!help.contains(ev.target))close()});
+ on(document,'keydown',ev=>{if(ev.key==='Escape'&&!tip.hidden)close()});
 }
 async function loadMagazineSearch(){
  const host=$('#archiveMagazineResults'),q=ix('q').trim();
@@ -849,9 +867,11 @@ async function loadMagazineSearch(){
    return '<li><div><a class="indexTitle" href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer">'+e(item.title)+'</a>'+
     '<small class="archive-result-meta">'+labels.map(label=>'<span>'+e(label)+'</span>').join('')+configured+'</small></div><a href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+e('Open '+item.title+' on Internet Archive')+'">Open ↗</a></li>';
   }).join('');
-  host.innerHTML=(rows?'<ul class="archive-magazines">'+rows+'</ul>':empty('No magazine matches were returned. Try a different title.'))+
+  const shown=result.items.length, total=result.total;
+  const summary='<div class="archive-result-summary"><h2>Results</h2><p><strong>'+e(total.toLocaleString())+'</strong> '+(total===1?'match':'matches')+' · '+e(shown.toLocaleString())+' shown · Page '+e(result.page)+'</p></div>';
+  host.innerHTML=summary+(rows?'<ul class="archive-magazines">'+rows+'</ul>':empty('No magazine matches were returned for this page.'))+
     (page>1||result.more?pager(page,result.more,'Page '+page):'')+fallback;
- }catch(err){host.innerHTML=empty(err.message)+'<div class="actions"><button type="button" id="archiveMagazineRetry">Retry</button>'+fallback+'</div>';
+ }catch(err){host.innerHTML='<h2>Results</h2>'+empty(err.message)+'<div class="actions"><button type="button" id="archiveMagazineRetry">Retry</button>'+fallback+'</div>';
   $('#archiveMagazineRetry').onclick=loadMagazineSearch;
  }
 }
