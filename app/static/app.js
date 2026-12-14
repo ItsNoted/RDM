@@ -1,6 +1,8 @@
 const $=s=>document.querySelector(s), e=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const active=j=>['queued','downloading','processing'].includes(j.status), fmt=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?(n/1024).toFixed(0)+' KB':Math.round(n||0)+' B';
 const parts=location.pathname.split('/').filter(Boolean), root=parts[0]||'discover', section=root==='admin'?(parts[1]||'sources'):root, id=Number(root==='admin'?parts[2]:parts[1])||null, mode=parts[2]||'', isGroup=['discover','library','public-domain'].includes(root)&&parts[1]!=='search', base='/'+root;
+const zipImportPage=root==='library'&&parts[1]==='import';
+const organizePage=root==='library'&&id&&parts[2]==='organize';
 const publicOverview=root==='public-domain'&&!id;
 const discoveryOverview=!id&&root==='discover';
 const requestedTitleSort=new URLSearchParams(location.search).get('sort');
@@ -201,7 +203,7 @@ function libraryRow(items){
 }
 function publicationDescription(p){return p?.description?'<p class="publication-description">'+e(p.description)+'</p>':''}
 function libraryView(p){
- return '<div class="library-page">'+(id?'<a class="library-back" href="/library">← My library</a>':'')+'<div class="library-head"><div><h1>' +e(id?p.name:'My library')+'</h1>'+publicationDescription(p)+'<div id="stats" class="library-stats"></div>'+(id?'<div id="library-title-updates"></div><a class="library-auto-link" href="/admin/settings#auto-downloads">Automatic download settings</a>':'')+'</div><div class="library-nav-links">'+(id?'':'<a class="btn primary library-add-pdf" href="/issues/new">Add PDF</a>')+'<a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div><div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
+ return '<div class="library-page">'+(id?'<a class="library-back" href="/library">← My library</a>':'')+'<div class="library-head"><div><h1>' +e(id?p.name:'My library')+'</h1>'+(p?.import_category?'<p class="small">'+e(p.import_category)+'</p>':'')+publicationDescription(p)+'<div id="stats" class="library-stats"></div>'+(id?'<div id="library-title-updates"></div><a class="library-auto-link" href="/admin/settings#auto-downloads">Automatic download settings</a>':'')+'</div><div class="library-nav-links">'+(id?'<a class="library-file-link" href="/issues/new?publication='+Number(id)+'">Add missing issue <span aria-hidden="true">›</span></a><a class="library-file-link" href="/library/'+Number(id)+'/organize">Organize Files <span aria-hidden="true">›</span></a>':'<a class="library-file-link" href="/library/import">Import ZIP <span aria-hidden="true">›</span></a>')+'<a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div><div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
 }
 function pubIcon(kind){
  const paths={info:'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0m9 -4h.01M11 12h1v4m-1 0h2',check:'M5 12l4 4l10 -10',storage:'M4 6h16v12H4zM7 14h.01M10 14h7',download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
@@ -624,7 +626,7 @@ function filesView(){
   const pdfIcon=icon('M14 3v4a1 1 0 0 0 1 1h4m-5 -5H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8zM9 13h6m-6 4h6');
   const dirs=[...folders].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([name,n])=>'<li><a class="storage-folder" href="'+e(browse(prefix+name))+'">'+folderIcon+'<span>'+e(name)+'</span></a><small>'+n+' '+(n===1?'PDF':'PDFs')+'</small></li>').join('');
   const rows=files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(({name,issue:i})=>
-    '<li><div class="storage-name">'+pdfIcon+'<div><a href="/issues/'+i.id+'/read">'+e(name)+'</a><small>'+fmt(i.size)+'</small></div></div><a class="storage-open" href="/api/read/'+i.id+'" target="_blank" rel="noopener noreferrer">Open PDF ↗</a></li>').join('');
+    '<li><div class="storage-name">'+pdfIcon+'<div><a href="/issues/'+i.id+'/read">'+e(name)+'</a><small>'+fmt(i.size)+'</small></div></div><div class="storage-actions"><a class="storage-open" href="/api/read/'+i.id+'" target="_blank" rel="noopener noreferrer">Open PDF ↗</a><button class="storage-delete" type="button" onclick="confirmDeletePDF('+Number(i.id)+')">Delete PDF</button></div></li>').join('');
   const count=pdfs.filter(x=>x.relative.startsWith(prefix)).length;
   return '<div class="storage-page"><div class="storage-header"><div><h1>'+e(pieces.at(-1)||'Files')+'</h1><p>'+count+' saved '+(count===1?'PDF':'PDFs')+'</p></div><a href="/library">My library ↗</a></div>'+
      '<nav class="storage-crumb" aria-label="File folders"><ol>'+pathLinks+'</ol></nav>'+
@@ -643,7 +645,7 @@ function accountSettings(){
  <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
  </div></section>`;
 }
-function render(){const c=$('#content');$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'Sources',settings:'Settings',issues:'Issue',about:'About'})[section]||'Workspace';document.querySelectorAll('nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===section));if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));$('nav [data-view=about]').setAttribute('aria-current','page');return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=ev=>{
+function render(){const c=$('#content');if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'Sources',settings:'Settings',issues:'Issue',about:'About'})[section]||'Workspace';document.querySelectorAll('nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===section));if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));$('nav [data-view=about]').setAttribute('aria-current','page');return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=ev=>{
  query=ev.target.value;matches=null;
  const token=++searchToken;
  clearTimeout(searchDelay);searchRequest?.abort();
@@ -659,7 +661,7 @@ if(section==='settings'){c.innerHTML=`<div class="settings-page">`+heading('PREF
 └── Example Magazine/
     └── 2026/
         └── Example Magazine - Spring–Summer 2026.pdf</pre><p><a href="/files">Browse downloaded files →</a></p><p>Changes apply to future downloads only.</p></section></div>`;loadAutoTitles();submit('#downloadSettingsForm',async x=>{await api('/jobs/parallelism','PUT',{limit:Number(x.limit)});toast('Download limit saved')});submit('#downloadHistoryForm',async x=>{const result=await api('/jobs/auto-clear-completed','PUT',{enabled:x.enabled==='on'});data.auto_clear_completed_downloads=result.enabled;toast('Download history setting saved')});submit('#settingsForm',async x=>{await api('/settings','POST',x);toast('Settings saved')});return}
-if(root==='issues'){if(parts[1]==='new'){c.innerHTML=heading('CATALOG','Add PDF','Enter the details of a publisher-authorized PDF.')+`<div class="panel settings"><form id="issueForm"><label>Publication</label><input name="publication" required><label>Issue title</label><input name="title" required><label>Date (optional)</label><input name="date" placeholder="YYYY-MM"><label>PDF URL</label><input name="url" type="url" required><div class="formactions">${link('/library','Cancel')}<button class="primary">Add PDF</button></div></form></div>`;submit('#issueForm',async x=>{const r=await api('/issues','POST',x);location.href='/issues/'+r.id});return}let i=data.issues.find(x=>x.id===id);if(!i){c.innerHTML=empty('Issue not found.');return}let back=`<p><a href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">← ${e(i.publication)}</a></p>`;if(mode==='read'){c.innerHTML=back+heading('READER',i.publication+' · '+i.title,'Read the downloaded PDF.',i.downloaded?link('/api/read/'+id,'Open PDF'):'')+(i.downloaded?`<iframe class="pdfreader" title="PDF reader" src="/api/read/${id}"></iframe>`:empty('Download this issue first.'));return}if(mode==='pdf'){c.innerHTML=back+heading('PDF SOURCE','Attach PDF',i.publication+' · '+i.title)+`<div class="panel settings"><form id="pdfForm"><label>Authorized direct PDF URL</label><input name="url" type="url" required><div class="formactions">${link('/issues/'+id,'Cancel')}<button class="primary">Attach PDF</button></div></form></div>`;submit('#pdfForm',async x=>{await api('/issues/'+id+'/pdf','POST',x);location.href='/issues/'+id});return}c.innerHTML=back+heading('ISSUE',i.title,i.publication+' · '+(i.date||'Date unavailable'))+`<div class="issueDetail"><div>${cover(i)}</div><div class="panel"><p>${e(i.description||'Magazine issue')}</p>${tags(i)}${i.rights?`<p><strong>Public-domain metadata</strong><br>${e(i.rights)}</p>`:''}<p>${i.downloaded?i.pages+' pages · '+fmt(i.size):i.catalog_only?'Catalog only; attach a publisher-authorized PDF.':'Available for download.'}</p>${i.page&&!i.catalog_only&&/^https?:\/\//.test(i.page)?`<p><a href="${e(i.page)}" target="_blank" rel="noopener noreferrer">Original archive / publisher ↗</a></p>`:''}<div class="actions">${issueAction(i)}</div><p class="small">${e(i.local_path||'')}</p></div></div>`;return}c.innerHTML=empty('Page not found.')}
+if(root==='issues'){if(parts[1]==='new'){if(!$('#issueForm'))manualPdfView(c);return}let i=data.issues.find(x=>x.id===id);if(!i){c.innerHTML=empty('Issue not found.');return}let back=`<p><a href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">← ${e(i.publication)}</a></p>`;if(mode==='read'){c.innerHTML=back+heading('READER',i.publication+' · '+i.title,'Read the downloaded PDF.',i.downloaded?link('/api/read/'+id,'Open PDF'):'')+(i.downloaded?`<iframe class="pdfreader" title="PDF reader" src="/api/read/${id}"></iframe>`:empty('Download this issue first.'));return}if(mode==='pdf'){c.innerHTML=back+heading('PDF SOURCE','Attach PDF',i.publication+' · '+i.title)+`<div class="panel settings"><form id="pdfForm"><label>Authorized direct PDF URL</label><input name="url" type="url" required><div class="formactions">${link('/issues/'+id,'Cancel')}<button class="primary">Attach PDF</button></div></form></div>`;submit('#pdfForm',async x=>{await api('/issues/'+id+'/pdf','POST',x);location.href='/issues/'+id});return}c.innerHTML=back+heading('ISSUE',i.title,i.publication+' · '+(i.date||'Date unavailable'))+`<div class="issueDetail"><div>${cover(i)}</div><div class="panel"><p>${e(i.description||'Magazine issue')}</p>${tags(i)}${i.rights?`<p><strong>Public-domain metadata</strong><br>${e(i.rights)}</p>`:''}<p>${i.downloaded?i.pages+' pages · '+fmt(i.size):i.catalog_only?'Catalog only; attach a publisher-authorized PDF.':'Available for download.'}</p>${i.page&&!i.catalog_only&&/^https?:\/\//.test(i.page)?`<p><a href="${e(i.page)}" target="_blank" rel="noopener noreferrer">Original archive / publisher ↗</a></p>`:''}<div class="actions">${issueAction(i)}</div><p class="small">${e(i.local_path||'')}</p></div></div>`;return}c.innerHTML=empty('Page not found.')}
 function gapNotice(list){
  const nums=[...new Set(list.map(i=>i.title.match(/\bissue\s+#?(\d+)\b/i)?.[1]).filter(Boolean).map(Number))].sort((a,b)=>a-b);
  if(nums.length<2)return '';
@@ -697,7 +699,7 @@ async function addRemote(sid,n,button){const item=remoteResults?.items[n];if(!it
 function submit(sel,fn){$(sel).onsubmit=ev=>{ev.preventDefault();const x=Object.fromEntries(new FormData(ev.target));act(()=>fn(x))}}
 function queue(id){act(async()=>{const j=await api('/download/'+id,'POST');toast('Download queued');location.href='/downloads/'+j.id})}
 function removeSource(id){if(confirm('Remove this source? Existing issues and files are kept.'))act(async()=>{await api('/sources/'+id,'DELETE');location.href='/admin/sources'})}
-const scope=section==='sources'?(id?'source':parts[2]?'meta':'sources'):
+const scope=(zipImportPage||organizePage)?'meta':section==='sources'?(id?'source':parts[2]?'meta':'sources'):
  root==='indexer'&&parts[1]==='find'?'meta':root==='indexer'||(root==='public-domain'&&!isGroup)?'index':
  root==='downloads'?'downloads':root==='whats-new'?'updates':
  root==='files'?'files':root==='issues'&&id?'issue':
@@ -997,3 +999,312 @@ async function loadRemoteIndex(){
  }
 }
 async function importIndex(button){button.disabled=true;try{const r=await api('/archives/'+Number(button.dataset.source)+'/import','POST',{key:button.dataset.key});button.outerHTML=link('/issues/'+r.id,'View issue','primary');toast('Verified public-domain PDF added')}catch(err){button.disabled=false;toast(err.message)}}
+
+async function importZipView(c){
+ c.innerHTML='<div class="zip-import"><a class="library-back" href="/library">← My library</a>'+
+   heading('MY LIBRARY','Import a magazine ZIP','Review the files before saving them to your library folder.')+
+   '<form id="zipForm" class="zip-fields"><label>ZIP file<input name="zip" type="file" accept=".zip,application/zip" required><small id="zipLimit">Checking upload limit…</small></label>'+
+   '<label>Add to<select name="publication"><option value="">Enter a magazine title</option></select></label>'+
+   '<div class="zip-fields-pair" id="zipNew"><label>Magazine title<input name="title" maxlength="100" required></label>'+
+   '<label>Edition (optional)<input name="edition" maxlength="24" placeholder="e.g. UK"></label></div>'+
+   '<label>Category (optional)<select name="category"><option value="">No category</option></select></label>'+
+   '<div><button class="primary" type="submit" disabled>Review ZIP</button></div></form>'+
+   '<p class="small">Storage: '+e(data.folder)+' → magazine title → issue year (or Unknown year).</p><div id="zipWork" class="zip-work" hidden><progress id="zipBar" aria-label="ZIP import progress"></progress><div id="zipCurrent"></div></div><p id="zipStatus" role="status" aria-live="polite"></p><section id="zipReview"></section></div>';
+ const form=$('#zipForm'), status=$('#zipStatus'), review=$('#zipReview');
+ const submitButton=form.querySelector('button'),titleInput=form.elements.title;
+ let maxBytes=0;
+ try{
+  let opts=await api('/library/import/titles');
+  maxBytes=Number(opts.max_bytes);
+  $('#zipLimit').textContent='Up to '+(maxBytes/1e9).toLocaleString(undefined,{maximumFractionDigits:2})+' GB per ZIP. RDM also checks free disk space.';
+  form.elements.publication.append(...opts.titles.map(x=>new Option(x.name,x.id)));
+  form.elements.category.append(...opts.categories.map(x=>new Option(x,x)));
+  submitButton.disabled=false;
+ }catch(err){status.textContent=err.message;return;}
+ form.elements.publication.onchange=()=>{
+  const existing=Boolean(form.elements.publication.value);
+  $('#zipNew').hidden=existing;
+  titleInput.required=!existing;
+ };
+ form.onsubmit=async ev=>{
+  ev.preventDefault();
+  const zip=form.elements.zip.files[0];if(!zip)return;
+  if(zip.size>maxBytes){status.textContent='This ZIP exceeds the server’s upload limit.';return;}
+  const data=new FormData(form);const headers={'Content-Type':'application/zip'};
+  for(const key of ['title','publication','category','edition']) headers['X-Import-'+key]=encodeURIComponent(data.get(key)||'');
+  submitButton.disabled=true;review.replaceChildren();status.textContent='Checking ZIP and reading the PDFs…';
+  try{
+   const result=await reviewZipWithProgress(zip,headers,status);
+   if(!result)return;
+   status.textContent='';
+   const selectable=result.rows.filter(x=>!x.duplicate).length;
+   const rows=result.rows.map(row=>'<div class="zip-review-row'+(row.duplicate?' is-skipped':'')+'" data-key="'+Number(row.key)+'">'+
+     '<div class="zip-file-name" title="'+e(row.name)+'"><span>'+e(row.name)+'</span><small class="'+(row.duplicate?'zip-skip':'zip-ready')+'">'+e(row.duplicate||'Ready to import')+'</small></div>'+
+     '<label class="zip-selection"><input type="checkbox" class="zip-include" '+(row.duplicate?'disabled':'checked')+'> <span>'+ (row.duplicate?'Skip':'Include')+'</span></label>'+
+     '<label>Issue title<input class="zip-row-title" maxlength="150" value="'+e(row.title)+'" '+(row.duplicate?'disabled':'required')+'></label>'+
+     '<label>Date <span class="zip-optional">(optional)</span><input class="zip-row-date" maxlength="10" value="'+e(row.date)+'" placeholder="YYYY or YYYY-MM" '+(row.duplicate?'disabled':'')+'></label></div>').join('');
+   review.innerHTML='<h2>Review '+e(result.publication)+'</h2><p class="zip-review-summary"><strong id="zipSelected">'+e(selectable)+' selected</strong> <span>'+e(result.rows.length)+' readable PDFs'+
+    (result.ignored?' · '+e(result.ignored)+' other files skipped':'')+(result.invalid?' · '+e(result.invalid)+' unreadable PDFs skipped':'')+'</span></p>'+
+    '<form id="zipSave"><label class="zip-description">Magazine description <span class="zip-optional">(optional)</span>'+
+    '<textarea name="description" maxlength="1200" rows="3" placeholder="What is this magazine about?">'+e(result.description||'')+'</textarea>'+
+    '<small>Shown on this magazine’s My Library page.</small></label><div class="zip-results">'+rows+'</div>'+
+    '<div class="formactions"><button type="submit" class="primary" '+(selectable?'':'disabled')+'>Import selected PDFs</button></div></form>';
+   review.querySelector('h2').setAttribute('tabindex','-1');review.querySelector('h2').focus();
+   const commit=$('#zipSave');
+   for(const check of commit.querySelectorAll('.zip-include:not(:disabled)'))check.onchange=()=>{
+    check.closest('.zip-review-row').querySelector('.zip-row-title').required=check.checked;
+    const count=commit.querySelectorAll('.zip-include:checked').length;
+    $('#zipSelected').textContent=count+' selected';
+    commit.querySelector('button[type=submit]').disabled=!count;
+   };
+   commit.onsubmit=async event=>{
+    event.preventDefault();
+    const issues=Array.from(commit.querySelectorAll('.zip-review-row')).filter(row=>row.querySelector('.zip-include').checked)
+     .map(row=>({key:Number(row.dataset.key),title:row.querySelector('.zip-row-title').value.trim(),date:row.querySelector('.zip-row-date').value.trim()}));
+    if(!issues.length){status.textContent='Select at least one PDF.';return;}
+    const button=commit.querySelector('button');button.disabled=true;submitButton.disabled=true;
+    const start=performance.now(), run=saveZipWithProgress(status,issues.length,start);
+    for(const input of commit.querySelectorAll('input,textarea'))input.readOnly=true;
+    try{
+     const response=await api('/library/import/save','POST',{token:result.token,issues,description:commit.elements.description.value,progress_key:run.key});
+     review.replaceChildren();
+     status.innerHTML=e(response.imported)+' imported · '+e(response.skipped)+' skipped · '+e(zipElapsed(start))+'. '+link('/library/'+Number(response.publication_id),'Open magazine');
+     status.scrollIntoView({block:'center'});
+    }catch(err){status.textContent=err.message;button.disabled=false;}
+    finally{run.finish();submitButton.disabled=false;for(const input of commit.querySelectorAll('input,textarea'))input.readOnly=false}
+   };
+  }catch(err){status.textContent=err.message;}
+  finally{submitButton.disabled=false;}
+ };
+}
+
+
+
+async function manualPdfView(c){
+ const pid=new URLSearchParams(location.search).get('publication')||'';
+ const existing=/^[1-9][0-9]{0,8}$/.test(pid);
+ c.innerHTML=heading('MY LIBRARY',existing?'Add missing issue':'Add PDF',
+   existing?'Upload a PDF you already have, or add a direct PDF URL.':'Add a direct PDF URL.')+
+  '<form id="issueForm" class="zip-fields"><label>Magazine title<input name="publication" required '+(existing?'readonly':'')+'></label>'+
+  '<label>Add from<select name="method">'+(existing?'<option value="upload">Upload PDF</option>':'')+'<option value="url">Use a URL</option></select></label>'+
+  '<label>Issue title<input name="title" maxlength="150" required></label>'+
+  '<label>Date (optional)<input name="date" maxlength="10" placeholder="YYYY or YYYY-MM"></label>'+
+  '<label id="pdfUploadField">PDF file<input name="pdf" type="file" accept=".pdf,application/pdf"><small>Up to 256 MiB in this preview.</small></label>'+
+  '<label id="pdfUrlField">Direct PDF URL<input name="url" type="url" maxlength="2048"></label>'+
+  '<p id="pdfFolder" class="small"></p><p id="pdfEntryStatus" role="status"></p><div class="formactions">'+
+  link(existing?'/library/'+Number(pid):'/library','Cancel')+'<button type="submit" class="primary" disabled>Add issue</button></div></form>';
+ const form=$('#issueForm'), button=form.querySelector('button.primary'), status=$('#pdfEntryStatus');
+ function toggle(){
+  const upload=form.elements.method.value==='upload';
+  for(const [label,field,show] of [['#pdfUploadField','pdf',upload],['#pdfUrlField','url',!upload]]){
+   $(label).hidden=!show; form.elements[field].disabled=!show; form.elements[field].required=show;
+  }
+  button.textContent=upload?'Upload PDF':'Add PDF link';
+  $('#pdfFolder').textContent=(upload?'Saved to: ':'Saved after download: ')+(data.folder||'your library folder')+' → magazine title → issue year (or Unknown year).';
+ }
+ toggle();
+ form.elements.method.onchange=toggle;
+ if(existing)try{
+   const state=await api('/state?scope=meta&about='+Number(pid));
+   const magazine=state.publications.find(x=>x.id===Number(pid));
+   if(!magazine)throw Error('Magazine title not found.');
+   form.elements.publication.value=magazine.name;
+ }catch(err){status.textContent=err.message;return}
+ button.disabled=false;
+ form.onsubmit=async ev=>{
+  ev.preventDefault();button.disabled=true;
+  const upload=form.elements.method.value==='upload';
+  status.textContent=upload?'Uploading PDF…':'Saving PDF link…';
+  const title=form.elements.title.value.trim(),date=form.elements.date.value.trim();
+  try{
+   let item;
+   if(upload){
+    const file=form.elements.pdf.files[0];if(!file)throw Error('Choose a PDF file.');
+    const r=await fetch('/api/library/issues/upload',{method:'POST',body:file,headers:{
+     'Content-Type':'application/pdf','X-Import-Title':encodeURIComponent(title),
+     'X-Import-Date':date,'X-Import-Publication':pid}});
+    if(r.status===401){location.assign('/login');return}
+    const result=await r.json().catch(()=>({}));
+    if(!r.ok)throw Error(typeof result.detail==='string'?result.detail:'Could not upload this PDF.');
+    item=result;
+   }else{
+    item=await api('/issues','POST',{publication:form.elements.publication.value,title,date,url:form.elements.url.value.trim()});
+   }
+   location.href='/issues/'+Number(item.id);
+  }catch(err){status.textContent=err.message;button.disabled=false}
+ };
+}
+
+function reviewZipWithProgress(file,headers,status){
+ const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ const work=$('#zipWork'), bar=$('#zipBar'), current=$('#zipCurrent');
+ const controller=new AbortController();
+ work.hidden=false;
+ current.textContent=file.name;
+ status.textContent='Uploading ZIP…';
+ bar.max=Math.max(1,file.size);
+ bar.value=0;
+ let interval=null,polling=false;
+ async function poll(){
+  if(polling||controller.signal.aborted)return;
+  polling=true;
+  try{
+   const step=await api('/library/import/progress/'+key,'GET',undefined,controller.signal);
+   if(controller.signal.aborted)return;
+   if(step.stage==='checking'){
+    bar.max=Math.max(1,Number(step.total));
+    const ratio=step.bytes_total?Math.min(.99,Number(step.bytes_done)/Number(step.bytes_total)):0;
+    bar.value=Number(step.completed)+ratio;
+    status.textContent='Checking PDF '+(Number(step.completed)+1)+' of '+Number(step.total)+' · '+Number(step.completed)+' checked';
+    current.textContent=step.current||'';
+   }else if(['reviewing','ready'].includes(step.stage)){
+    if(step.total){bar.max=Number(step.total);bar.value=Number(step.total);}
+    status.textContent='Preparing your review…';current.textContent='';
+   }
+  }catch(err){}
+  finally{polling=false}
+ }
+ return new Promise((resolve,reject)=>{
+  const request=new XMLHttpRequest();
+  function finish(){
+   controller.abort();if(interval)clearInterval(interval);
+   work.hidden=true;
+  }
+  request.open('POST','/api/library/import/preview');
+  request.responseType='json';
+  headers['X-Import-Progress']=key;
+  for(const [name,value] of Object.entries(headers))request.setRequestHeader(name,value);
+  request.upload.onprogress=ev=>{
+   bar.max=Math.max(1,ev.lengthComputable?ev.total:file.size);
+   bar.value=ev.loaded;
+   status.textContent='Uploading '+fmt(ev.loaded)+' of '+fmt(bar.max)+'…';
+  };
+  request.upload.onload=()=>{
+   bar.removeAttribute('value');
+   status.textContent='Opening ZIP…';
+   poll();
+   interval=setInterval(poll,450);
+  };
+  request.onload=()=>{
+   finish();
+   if(request.status===401){location.assign('/login');resolve(null);return}
+   if(request.status<200||request.status>=300){
+    reject(Error(typeof request.response?.detail==='string'?request.response.detail:'The ZIP could not be reviewed.'));
+   }else if(request.response){resolve(request.response)}
+   else{reject(Error('The server returned no review.'))}
+  };
+  request.onerror=request.onabort=()=>{finish();reject(Error('ZIP upload was interrupted.'))};
+  request.send(file);
+ });
+}
+
+function zipElapsed(start){
+ const t=Math.max(0,Math.floor((performance.now()-start)/1000));
+ return t<60?t+'s':Math.floor(t/60)+'m '+(t%60)+'s';
+}
+function saveZipWithProgress(status,total,start){
+ const space=$('#zipWork'),bar=$('#zipBar'),current=$('#zipCurrent');
+ const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ const controller=new AbortController();
+ space.hidden=false;bar.value=0;bar.max=total;current.textContent='';
+ let latest={},busy=false;
+ function paint(){
+  const done=Number(latest.completed)||0;
+  const ratio=latest.bytes_total?Math.min(.99,Number(latest.bytes_done)/Number(latest.bytes_total)):0;
+  bar.value=latest.stage==='saved'?total:done+ratio;
+  if(latest.stage==='saving'){
+   current.textContent=[latest.current,latest.filename].filter(Boolean).join(' · ');
+   status.textContent='Importing issue '+Math.min(done+1,total)+' of '+total+' · '+done+' processed · '+zipElapsed(start)+' elapsed';
+  }else{
+   current.textContent='';
+   status.textContent=(latest.stage==='saved'?'Finalizing import':'Preparing '+total+' issues')+' · '+zipElapsed(start)+' elapsed';
+  }
+ }
+ async function poll(){
+  paint();
+  if(busy||controller.signal.aborted)return;
+  busy=true;
+  try{
+   const next=await api('/library/import/progress/'+key,'GET',undefined,controller.signal);
+   if(controller.signal.aborted)return;
+   latest=next;paint();
+  }catch(err){}
+  finally{busy=false}
+ }
+ paint();
+ space.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ const timer=setInterval(poll,350);
+ return {key,finish(){clearInterval(timer);controller.abort();space.hidden=true;}};
+}
+
+async function organizeFilesView(c){
+ const base='/library/'+Number(id);
+ c.innerHTML='<section class="zip-import" id="organizeFilesPage"><a class="library-back" href="'+base+'">← Back to magazine</a>'+
+  heading('MY LIBRARY','Organize Files','Preview cleaner issue names and year folders. No files change until you confirm.')+
+  '<p id="organizeStatus" role="status" class="archive-waiting">Checking filenames and reading first pages where needed…</p><div id="organizeList"></div></section>';
+ const status=$('#organizeStatus'), list=$('#organizeList');
+ try{
+  const plan=await api(base+'/organize');
+  status.classList.remove('archive-waiting');
+  status.textContent=plan.publication+' · '+plan.files.length+' files checked';
+  if(!plan.files.length){list.innerHTML=empty('No saved files to organize.');return}
+  list.innerHTML='<form id="organizeForm"><p><strong id="organizeCount"></strong> <small class="muted">Possible duplicates are not selected by default.</small></p>'+
+   '<ul class="organize-list">'+plan.files.map(row=>'<li class="organize-row">'+
+    '<label class="organize-check"><input type="checkbox" value="'+Number(row.id)+'" '+(!row.selectable?'disabled':row.checked?'checked':'')+
+    ' aria-label="'+e('Organize '+row.old)+'"></label>'+
+    '<div><span class="organize-before">'+e(row.old)+'</span>'+
+    (row.new?'<span class="organize-after">'+e(row.new)+'</span>':'')+'</div><small class="'+(row.status==='Possible duplicate issue'?'zip-skip':'muted')+'">'+e(row.status)+'</small></li>').join('')+
+   '</ul><div class="formactions">'+link(base,'Back')+'<button class="primary" type="submit">Rename selected files</button></div></form>';
+  const form=$('#organizeForm'),button=form.querySelector('button[type="submit"]');
+  const selected=()=>Array.from(form.querySelectorAll('input:checked')).map(x=>Number(x.value));
+  function update(){const n=selected().length;$('#organizeCount').textContent=n+' selected';button.disabled=!n||!plan.token;}
+  form.onchange=update;
+  update();
+  form.onsubmit=async ev=>{
+   ev.preventDefault();const issues=selected();
+   if(!issues.length||!confirm('Organize '+issues.length+' selected files? Existing files will not be overwritten.'))return;
+   button.disabled=true;
+   status.textContent='Organizing selected files…';
+   status.scrollIntoView({block:'center'});
+   try{
+    const r=await api(base+'/organize','POST',{token:plan.token,issues});
+    list.replaceChildren();
+    status.innerHTML=e(r.renamed)+' renamed · '+e(r.updated)+' issue records updated'+(r.kept?' · '+e(r.kept)+' original links retained':'')+'. '+link(base,'Open magazine');
+   }catch(err){status.textContent=err.message+' Reload this page for a fresh preview.';}
+  };
+ }catch(err){status.classList.remove('archive-waiting');status.textContent=err.message}
+}
+
+function confirmDeletePDF(issueId){
+ const issue=data.issues.find(i=>i.id===issueId&&i.downloaded&&i.local_path);
+ if(!issue)return;
+ const dialog=$('#modal'),body=$('#modalBody'),trigger=document.activeElement;
+ const filename=issue.local_path.split('/').at(-1);
+ body.innerHTML='<div class="dialoghead"><h2 id="deletePdfHeading">Delete saved PDF?</h2>'+
+  '<button type="button" id="deletePdfClose">Cancel</button></div>'+
+  '<p class="storage-delete-file">'+e(filename)+'</p><p>This permanently removes the local PDF. The issue listing stays in RDM.</p>'+
+  '<form id="deletePdfForm"><label class="storage-delete-ack"><input type="checkbox" required name="ack"> I understand this deletes the saved PDF.</label>'+
+  '<p id="deletePdfStatus" role="status"></p><div class="formactions"><button type="submit" class="storage-delete" disabled>Delete PDF</button></div></form>';
+ dialog.setAttribute('aria-labelledby','deletePdfHeading');
+ const form=$('#deletePdfForm'),button=form.querySelector('button[type="submit"]'),cancel=$('#deletePdfClose');
+ let busy=false;
+ const protection=ev=>{if(busy)ev.preventDefault()};
+ dialog.addEventListener('cancel',protection);
+ dialog.addEventListener('close',()=>{dialog.removeEventListener('cancel',protection);dialog.removeAttribute('aria-labelledby');trigger?.focus()},{once:true});
+ cancel.onclick=()=>dialog.close();
+ form.elements.ack.onchange=()=>{button.disabled=!form.elements.ack.checked};
+ form.onsubmit=async ev=>{
+  ev.preventDefault();if(busy||!form.elements.ack.checked)return;
+  busy=true;button.disabled=true;cancel.disabled=true;
+  $('#deletePdfStatus').textContent='Deleting the saved PDF…';
+  try{
+   const result=await api('/files/'+issueId+'/delete','POST',{acknowledged:true,expected_path:issue.local_path});
+   dialog.close();
+   toast(result.deleted?'PDF deleted. Issue kept.':'Removed from Files, but the server retained a recovery copy.');
+   await refresh();
+  }catch(err){if(dialog.open)$('#deletePdfStatus').textContent=err.message;}
+  finally{busy=false;button.disabled=!form.elements.ack.checked;cancel.disabled=false;}
+ };
+ dialog.showModal();
+ cancel.focus();
+}
