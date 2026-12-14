@@ -264,7 +264,7 @@ def register(app, data, fetch, *, paused, auto_clear):
         if number>=10000:
             issue=pdf_issue(number,require_saved=True)
             try: return dict(comic_pdf.reader(issue),slug=issue['slug'])
-            except (ValueError,RuntimeError,OSError) as err: raise HTTPException(422,'This comic PDF could not be opened') from err
+            except (ValueError,RuntimeError,OSError,zipfile.BadZipFile) as err: raise HTTPException(422,'This saved comic could not be opened') from err
         row,path=open_saved(number)
         try:
             with zipfile.ZipFile(path) as archive:
@@ -278,7 +278,7 @@ def register(app, data, fetch, *, paused, auto_clear):
         if number>=10000:
             issue=pdf_issue(number,require_saved=True)
             try: return comic_pdf.page(issue,page)
-            except (ValueError,RuntimeError,OSError) as err: raise HTTPException(422,'This comic page could not be opened') from err
+            except (ValueError,RuntimeError,OSError,zipfile.BadZipFile) as err: raise HTTPException(422,'This comic page could not be opened') from err
         _,path=open_saved(number)
         try:
             with zipfile.ZipFile(path) as archive:
@@ -308,7 +308,7 @@ def register(app, data, fetch, *, paused, auto_clear):
         return FileResponse(path, filename=path.name, media_type='application/vnd.comicbook+zip')
 
     def transfer_labels():
-        return {i['number']:dict(series=s['title'],slug=s['slug'],issue_number=i['issue_number'],format='PDF')
+        return {i['number']:dict(series=s['title'],slug=s['slug'],issue_number=i['issue_number'],format=i['format'])
                 for s in pdf_series() if s['added'] for i in s['issues']}
 
     tracker.labels=transfer_labels

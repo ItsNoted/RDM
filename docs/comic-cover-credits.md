@@ -24,3 +24,5 @@ The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning)
 - **Left 4 Dead: The Sacrifice:** Valve’s [Bill artwork and comic logo](https://www.l4d.com/comic/downloads.html), composed for a portrait thumbnail.
 - **World of Warcraft: Recent Digital Comics:** the English *Singularity* cover from [Blizzard’s media library](https://worldofwarcraft.blizzard.com/en-us/media).
 - **Overwatch: Recent Digital Comics:** the English *Vengeance Comes* cover from [Blizzard’s media library](https://overwatch.blizzard.com/en-us/media/).
+- **Team Fortress 2: Main Comics:** Valve’s cover for *The Days Have Worn Away*, issue 7.
+- **Team Fortress 2: Update Comics:** Valve’s cover for *The Showdown*.

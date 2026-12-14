@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 BUNDLE = Path(__file__).with_name('comic-catalog.json')
+CBR_BUNDLE = Path(__file__).with_name('comic-cbr-catalog.json')
 URL = 'https://raw.githubusercontent.com/ItsNoted/RDM/main/app/comic-catalog.json'
 ART = URL.rsplit('/', 1)[0]
 LIMIT = 1024 * 1024
@@ -19,17 +20,17 @@ RESERVED = {'pepper-and-carrot','amoeba-adventures','prometheus-the-protoplasm',
 SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 HOST = re.compile(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}')
 
-def host_for(url, *, document=False):
+def host_for(url, *, document=False, cbr=False):
     if not isinstance(url,str) or len(url)>750 or '\\' in url or any(c.isspace() for c in url):
         raise ValueError('Invalid comic URL')
     p=urlsplit(url)
     if p.scheme!='https' or not p.hostname or p.netloc!=p.hostname or not HOST.fullmatch(p.hostname):
         raise ValueError('Only public HTTPS publisher URLs are allowed')
-    if document and (not p.path.lower().endswith('.pdf') or p.fragment):
-        raise ValueError('Invalid direct comic PDF')
+    if document and (not p.path.lower().endswith('.cbr' if cbr else '.pdf') or p.fragment):
+        raise ValueError('Invalid direct comic download')
     return p.hostname
 
-def parse(raw):
+def parse(raw, *, cbr=False):
     obj=json.loads(raw)
     if not isinstance(obj,dict) or set(obj)!={'version','series'} or obj['version']!=1:
         raise ValueError('Unsupported comic catalog version')
@@ -44,7 +45,7 @@ def parse(raw):
         slug=s['slug']; sid=s['catalog_id']
         if not isinstance(slug,str) or len(slug)>80 or not SLUG.fullmatch(slug) or slug in seen_slugs or slug in RESERVED:
             raise ValueError('Invalid comic catalog slug')
-        if type(sid) is not int or not 21<=sid<=999 or sid in seen_ids:
+        if type(sid) is not int or not 21<=sid<=999 or sid in seen_ids or (not cbr and sid in {901,902}):
             raise ValueError('Invalid comic catalog ID')
         seen_slugs.add(slug);seen_ids.add(sid)
         if not isinstance(s['title'],str) or not re.fullmatch(r"[\w &’'.:()-]{1,95}",s['title']):
@@ -68,9 +69,9 @@ def parse(raw):
             if not isinstance(i,dict) or not {'issue_number','pages','url','title'}<=set(i)<= {'issue_number','pages','url','title','edition'}:
                 raise ValueError('Invalid comic issue metadata')
             n=i['issue_number'];p=i['pages']
-            if type(n) is not int or not 1<=n<1000 or n in nums or type(p) is not int or not 2<=p<=300:
+            if type(n) is not int or not 1<=n<1000 or n in nums or type(p) is not int or not 2<=p<=(400 if cbr and urlsplit(i['url']).path.lower().endswith('.cbr') else 300):
                 raise ValueError('Invalid comic issue numbering')
-            if host_for(i['url'],document=True) not in hosts or i['url'] in urls:
+            if host_for(i['url'],document=True,cbr=cbr and urlsplit(i['url']).path.lower().endswith('.cbr')) not in hosts or i['url'] in urls:
                 raise ValueError('Duplicate or unexpected comic PDF')
             if not isinstance(i['title'],str) or not 1<=len(i['title'])<=160:
                 raise ValueError('Invalid comic issue title')
@@ -79,12 +80,12 @@ def parse(raw):
             nums.add(n);urls.add(i['url'])
     return series
 
-def read(path):
+def read(path, *, cbr=False):
     with path.open('rb') as f:
         raw=f.read(LIMIT+1)
     if len(raw)>LIMIT:
         raise ValueError('Comic catalog is too large')
-    return parse(raw)
+    return parse(raw,cbr=cbr)
 
 def merge(base, incoming):
     by_slug={s['slug']:s for s in base}
@@ -109,6 +110,9 @@ def merge(base, incoming):
     return list(by_slug.values())
 
 def rows(data):
+    return list(reversed(merge(list(reversed(feed_rows(data))), read(CBR_BUNDLE,cbr=True))))
+
+def feed_rows(data):
     base=read(BUNDLE)
     try:
         return list(reversed(merge(base, read(data/'comic-catalog-cache.json'))))
@@ -172,7 +176,7 @@ class Updates:
                 for block in resp.iter_content(65536):
                     out.extend(block)
                     if len(out)>LIMIT:return
-            combined=merge(list(reversed(rows(self.data))),parse(out))
+            combined=merge(list(reversed(feed_rows(self.data))),parse(out))
             encoded=json.dumps(dict(version=1,series=combined),ensure_ascii=False).encode()
             if len(encoded)>LIMIT:return
             parse(encoded)
