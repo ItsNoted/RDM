@@ -8,8 +8,10 @@ window.RdmLibraryShell = (() => {
   ['comics','Comics','/library/comics']
  ];
  return {
-  header(active){
-   return '<div class="library-shared-head"><h1>My Library</h1><nav class="library-switch" aria-label="Library type">'+tabs.map(([id,label,href])=>
+  header(active, section='library'){
+   const sources=section==='sources';
+   const choices=sources?[['magazines','Magazines','/admin/sources'],['comics','Comics','/admin/sources/comics']]:tabs;
+   return '<div class="library-shared-head'+(sources?' sources-shared-head':'')+'"><h1>'+(sources?'Sources':'My Library')+'</h1><nav class="library-switch" aria-label="'+(sources?'Source type':'Library type')+'">'+choices.map(([id,label,href])=>
     '<a href="'+href+'"'+(id===active?' aria-current="page"':'')+'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[id]+'"/></svg><span>'+label+'</span></a>'
    ).join('')+'</nav></div>';
   }

@@ -14,6 +14,7 @@ class Transfers:
         self.auto_clear = auto_clear
         self.lock = threading.Lock()
         self.pending = SimpleQueue()
+        self.labels = lambda: {}
         with self.db() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS jobs(
                        id INTEGER PRIMARY KEY, number INTEGER NOT NULL, title TEXT NOT NULL,
@@ -39,7 +40,7 @@ class Transfers:
             db.close()
 
     def enqueue(self, number, title, total, run):
-        if not 1 <= total <= 100:
+        if not 1 <= total <= 300:
             raise ValueError("Invalid page count")
         with self.lock, self.db() as db:
             old = db.execute("SELECT id FROM jobs WHERE number=? AND status IN ('queued','downloading')", (number,)).fetchone()
@@ -78,7 +79,9 @@ class Transfers:
 
     def listing(self):
         with self.db() as db:
-            return [dict(row) for row in db.execute("SELECT id,number,title,status,pages,total,error,created FROM jobs WHERE hidden=0 ORDER BY id DESC")]
+            jobs=[dict(row) for row in db.execute("SELECT id,number,title,status,pages,total,error,created FROM jobs WHERE hidden=0 ORDER BY id DESC")]
+        labels=self.labels() if any(job['number']>=10000 for job in jobs) else {}
+        return [dict(job,**labels.get(job['number'],{})) for job in jobs]
 
     def clear(self, kind):
         statuses = {"completed": ("complete","complete"), "failed": ("failed","interrupted")}

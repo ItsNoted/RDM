@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse, Response
 import storage_layout
 import comic_transfers
+import comic_pdf
 
 ORIGIN = 'https://www.peppercarrot.com'
 FEED = ORIGIN + '/0_sources/episodes.json'
@@ -43,6 +44,16 @@ def parse_feed(raw):
         issues[number] = dict(number=number, name=name, pages=pages, title=name.split('_',1)[1].replace('-',' '))
     if len(issues) < 5: raise ValueError('The publisher index returned fewer than five complete episodes')
     return sorted(issues.values(), key=lambda row: row['number'])
+
+def read_index(data):
+    live = data/'comics-index.json'
+    source = live if live.is_file() else Path(__file__).with_name('pepper-carrot-episodes.json')
+    try:
+        with source.open('rb') as stream:
+            return parse_feed(stream.read(512*1024+1))
+    except FileNotFoundError:
+        return []
+
 
 def page_url(row, page=None, extension='jpg'):
     suffix = '' if page is None else f'P{page:02d}'
@@ -91,15 +102,15 @@ def register(app, data, fetch, *, paused, auto_clear):
         return image,'jpg'
 
     def index():
-        return parse_feed(manifest.read_bytes()) if manifest.is_file() else []
+        return read_index(data)
 
     def path_for(number):
         return storage_layout.ensure_within(root/SERIES/filename(number), root)
 
     def series(with_issues=False):
         rows = index()
-        result = dict(slug=SLUG,title=TITLE,run_year=RUN_YEAR,description=DESC,license=LICENSE,source=SOURCE,
-                      count=len(rows),added=manifest.is_file(),cover=page_url(rows[0]) if rows else
+        result = dict(slug=SLUG,free=True,verified=True,title=TITLE,run_year=RUN_YEAR,description=DESC,license=LICENSE,source=SOURCE,
+                      count=len(rows),added=bool(rows),cover=page_url(rows[0]) if rows else
                       page_url(dict(name='ep01_Potion-of-Flight',number=1)),
                       saved=sum(path_for(row['number']).is_file() for row in rows))
         if with_issues:
@@ -107,9 +118,21 @@ def register(app, data, fetch, *, paused, auto_clear):
                                    filename=filename(row['number']),saved=path_for(row['number']).is_file()) for row in rows]
         return result
 
+    def pdf_series():
+        return comic_pdf.collection(root,data)
+
+    def pdf_issue(number, *, require_saved=False):
+        issue=next((i for s in pdf_series() for i in s['issues'] if i['number']==number),None)
+        if issue is None or (require_saved and not issue['saved']):
+            raise HTTPException(404,'Comic issue not found or not saved')
+        return issue
+
+    def public_pdf(issue):
+        return {k:v for k,v in issue.items() if k not in ('dest','url')}
+
     def saved_count():
         try:
-            return sum(path_for(row['number']).is_file() for row in index())
+            return sum(path_for(row['number']).is_file() for row in index())+sum(s['saved'] for s in pdf_series())
         except (OSError,ValueError):
             return 0
 
@@ -124,6 +147,12 @@ def register(app, data, fetch, *, paused, auto_clear):
             except FileNotFoundError:
                 continue
             files.append(dict(row,size_bytes=size))
+        files=[dict(row,series=TITLE,slug=SLUG,issue_number=row['number'],format='CBZ') for row in files]
+        pdfs=pdf_series()
+        files.extend(public_pdf(i) for s in pdfs for i in s['issues'] if i['saved'])
+        saved_slugs={i['slug'] for i in files}
+        result['series_list']=[{k:s[k] for k in ('slug','title','run_year')}
+                               for s in [result,*pdfs] if s['slug'] in saved_slugs]
         result['issues']=files
         result['count']=len(files)
         result['saved']=len(files)
@@ -132,7 +161,9 @@ def register(app, data, fetch, *, paused, auto_clear):
 
     @app.get('/api/comics')
     def comic_catalog():
-        return series(True)
+        result=series(True)
+        result['series_list']=[dict(s,issues=[public_pdf(i) for i in s['issues']]) for s in pdf_series()]
+        return result
 
     @app.post('/api/comics/scan')
     def scan_comics():
@@ -153,6 +184,10 @@ def register(app, data, fetch, *, paused, auto_clear):
 
     @app.post('/api/comics/issues/{number:int}/save')
     def save_comic(number: int):
+        if number>=10000:
+            issue=pdf_issue(number)
+            if issue['saved']: return {'filename':issue['filename'],'saved':True}
+            return tracker.enqueue(number,issue['title'],100,lambda progress: comic_pdf.save(issue,fetch,progress))
         row=next((row for row in index() if row['number']==number),None)
         if not row: raise HTTPException(404,'Comic issue not found')
         if path_for(number).is_file(): return {'filename':filename(number),'saved':True}
@@ -217,16 +252,24 @@ def register(app, data, fetch, *, paused, auto_clear):
 
     @app.get('/api/comics/issues/{number:int}/reader')
     def comic_reader(number:int):
+        if number>=10000:
+            issue=pdf_issue(number,require_saved=True)
+            try: return dict(comic_pdf.reader(issue),slug=issue['slug'])
+            except (ValueError,RuntimeError,OSError) as err: raise HTTPException(422,'This comic PDF could not be opened') from err
         row,path=open_saved(number)
         try:
             with zipfile.ZipFile(path) as archive:
                 total=len(reader_pages(archive))
         except (OSError,ValueError,zipfile.BadZipFile) as err:
             raise HTTPException(422,'This saved comic could not be opened') from err
-        return dict(number=number,title=row['title'],series=TITLE,pages=total)
+        return dict(number=number,title=row['title'],series=TITLE,slug=SLUG,pages=total)
 
     @app.get('/api/comics/issues/{number:int}/pages/{page:int}')
     def comic_page(number:int,page:int):
+        if number>=10000:
+            issue=pdf_issue(number,require_saved=True)
+            try: return comic_pdf.page(issue,page)
+            except (ValueError,RuntimeError,OSError) as err: raise HTTPException(422,'This comic page could not be opened') from err
         _,path=open_saved(number)
         try:
             with zipfile.ZipFile(path) as archive:
@@ -248,10 +291,17 @@ def register(app, data, fetch, *, paused, auto_clear):
 
     @app.get('/api/comics/issues/{number:int}/file')
     def comic_file(number: int):
+        if number>=10000: return comic_pdf.file(pdf_issue(number,require_saved=True))
         if not any(row['number']==number for row in index()):
             raise HTTPException(404,'Comic issue not found')
         path=path_for(number)
         if not path.is_file(): raise HTTPException(404,'Save this issue first')
         return FileResponse(path, filename=path.name, media_type='application/vnd.comicbook+zip')
 
+    def transfer_labels():
+        return {comic_pdf.KNOWN[s['slug']][0]*1000+i['issue_number']:dict(
+                series=s['title'],slug=s['slug'],issue_number=i['issue_number'],format='PDF')
+                for s in comic_pdf.rows(data) for i in s['issues']}
+
+    tracker.labels=transfer_labels
     return saved_count

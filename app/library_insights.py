@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 import comics
+import comic_pdf
 import storage_layout
 
 _MAGAZINES = """
@@ -17,12 +18,7 @@ FROM issues
 
 def comic_totals(data):
     root = Path(os.environ.get('RDM_COMICS_ROOT', data/'comics')).resolve()
-    manifest = data/'comics-index.json'
-    try:
-        with manifest.open('rb') as stream:
-            rows = comics.parse_feed(stream.read(512 * 1024 + 1))
-    except FileNotFoundError:
-        rows = []
+    rows = comics.read_index(data)
     saved = size = 0
     for row in rows:
         try:
@@ -33,7 +29,11 @@ def comic_totals(data):
         except (OSError, ValueError):
             continue
         saved += 1
-    return dict(titles=int(bool(rows)), issues=len(rows), saved_titles=int(bool(saved)), saved=saved, bytes=size)
+    pdf= comic_pdf.collection(root,data)
+    files=[issue for s in pdf for issue in s['issues'] if issue['saved']]
+    return dict(titles=int(bool(rows))+len(pdf), issues=len(rows)+sum(s['count'] for s in pdf),
+                saved_titles=int(bool(saved))+sum(bool(s['saved']) for s in pdf), saved=saved+len(files),
+                bytes=size+sum(i['size_bytes'] for i in files))
 
 
 def register(app, data, sql):

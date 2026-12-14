@@ -72,7 +72,10 @@ class TestMDM(unittest.TestCase):
             self.assertEqual(m.sql('SELECT COUNT(*) AS n FROM jobs',one=True)['n'],0)
 
     def test_bundled_source_can_be_added_individually_without_overwrite(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'catalog.sqlite3'), patch.object(m.initial_scanner,'notify') as notify:
+        # This test counts the bundled catalog, not the separate updating feeds.
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'catalog.sqlite3'), \
+                patch.object(m,'feed_catalog_items',return_value=()), \
+                patch.object(m.initial_scanner,'notify') as notify:
             m.init()
             items=m.source_catalog()['items']
             self.assertTrue(all(x['description'] and x['checked_on'] and x['issue_count']>0 for x in items))
