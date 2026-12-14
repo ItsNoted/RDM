@@ -356,7 +356,7 @@ function sourcesList(){
  const issueCount=data.sources.reduce((total,source)=>total+(counts.get(source.id)||0),0);
  const summary='<strong>'+issueCount.toLocaleString()+'</strong> cataloged '+(issueCount===1?'issue':'issues')+' across <strong>'+sourceCount.toLocaleString()+'</strong> configured '+(sourceCount===1?'source':'sources');
  const enabled=data.sources.some(s=>s.enabled!==0&&!['direct','freemagazinespdf','pdfmagaz'].includes(s.kind)&&!['Queued','Scanning'].includes(s.status));
- const rows=data.sources.map(s=>{
+ const rows=[...data.sources].sort((a,b)=>b.id-a.id).map(s=>{
   const busy=['Queued','Scanning'].includes(s.status), failed=/^(?:Error:|No matching|Scan interrupted)/i.test(s.status);
   let host='';try{host=new URL(s.url).hostname}catch{}
   const n=counts.get(s.id)||0;
