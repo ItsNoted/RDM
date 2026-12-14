@@ -790,6 +790,348 @@
       "hosts": [
         "blz-contentstack-assets.akamaized.net"
       ]
+    },
+    {
+      "slug": "left-4-dead-the-sacrifice",
+      "catalog_id": 36,
+      "title": "Left 4 Dead: The Sacrifice",
+      "run_year": 2010,
+      "source": "https://www.l4d.com/comic/",
+      "description": "Valve’s four-part comic follows the original Left 4 Dead survivors on their way to the events of The Sacrifice.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/left-4-dead-the-sacrifice.webp",
+      "hosts": [
+        "media.steampowered.com"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 43,
+          "url": "https://media.steampowered.com/apps/l4d/comic/part1.pdf",
+          "title": "Part 1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 41,
+          "url": "https://media.steampowered.com/apps/l4d/comic/part2.pdf",
+          "title": "Part 2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 45,
+          "url": "https://media.steampowered.com/apps/l4d/comic/part3.pdf",
+          "title": "Part 3"
+        },
+        {
+          "issue_number": 4,
+          "pages": 51,
+          "url": "https://media.steampowered.com/apps/l4d/comic/part4.pdf",
+          "title": "Part 4"
+        }
+      ]
+    },
+    {
+      "slug": "world-of-warcraft-recent-digital-comics",
+      "catalog_id": 37,
+      "title": "World of Warcraft: Recent Digital Comics",
+      "run_year": 2026,
+      "source": "https://worldofwarcraft.blizzard.com/en-us/media",
+      "description": "Four standalone Warcraft comics from Blizzard’s media library: Al’Aketh Rising, Singularity, Legacy of Rage, and Seasons.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/world-of-warcraft-recent-digital-comics.webp",
+      "hosts": [
+        "blz-contentstack-assets.akamaized.net"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt90c422980c6d4ff4/6b0738c52571693b2059f16b/WoW_Skyborne_EN_FNL.pdf",
+          "title": "Al'Aketh Rising"
+        },
+        {
+          "issue_number": 2,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt8e130a0583df0cb5/6adbb3cb7d86b2d03dc0db01/Arator_EN_FNL.pdf",
+          "title": "Singularity"
+        },
+        {
+          "issue_number": 3,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt9f60efcc3728ccdc/6a70c1085db6070d96da4b68/WoW_ZulJan_EN_FNL.pdf",
+          "title": "Legacy of Rage"
+        },
+        {
+          "issue_number": 4,
+          "pages": 11,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/bltd2204b729bb56505/67e47a2d357d645b68a986f9/WoW_WinterVeil_EN.pdf",
+          "title": "Seasons"
+        }
+      ]
+    },
+    {
+      "slug": "overwatch-recent-digital-comics",
+      "catalog_id": 38,
+      "title": "Overwatch: Recent Digital Comics",
+      "run_year": 2023,
+      "source": "https://overwatch.blizzard.com/en-us/media/",
+      "description": "Overwatch’s newer standalone digital comics, including Starwatch, Dokiwatch, and the opening chapters of Reign of Talon. Separate from the original comics, London Calling, and New Blood.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/overwatch-recent-digital-comics.webp",
+      "hosts": [
+        "blz-contentstack-assets.akamaized.net"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltbd6cd629cb25e29e/6b10cb51c0659c7c364cf25d/OW_Detective_EN_FNL.pdf",
+          "title": "No Easy Answers"
+        },
+        {
+          "issue_number": 2,
+          "pages": 9,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt5922e9ee92723f32/6ad7ccf568dfc97b279615a4/LastCall_EN_FNL.pdf",
+          "title": "Terms of Justice"
+        },
+        {
+          "issue_number": 3,
+          "pages": 9,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt8de40d749d9dbeb2/6ad7cebc626f24ec2dfb147a/Talon_EN_FNL.pdf",
+          "title": "All That Follows"
+        },
+        {
+          "issue_number": 4,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blte3c66b9a14750de5/6ac821a64b66aa4b2591da0d/OW_Bomb_EN_FNL.pdf",
+          "title": "Fracture"
+        },
+        {
+          "issue_number": 5,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltb2f9e1a01694a8e4/6acd3ce955641d7063f35eef/Endgame_EN_FNL.pdf",
+          "title": "Until the End"
+        },
+        {
+          "issue_number": 6,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blta86aa83bc3687adf/6aab21212c0580c09c274054/OW_PrisonBreak_EN_FNL.pdf",
+          "title": "Cost of Life"
+        },
+        {
+          "issue_number": 7,
+          "pages": 8,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt5b3638a048adb303/6a6a9837e8b07f546b4749e2/Gladiators_EN_FNL.pdf",
+          "title": "Ultimatum"
+        },
+        {
+          "issue_number": 8,
+          "pages": 17,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt11111c7126108997/6aa4868b810231180c81e39f/Doki2_DIGI_EN_FNL.pdf",
+          "title": "Dokiwatch: Volume 2"
+        },
+        {
+          "issue_number": 9,
+          "pages": 9,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt97835f9c75cfcc05/6a6a95eff42b959e4b2fa6b8/DoomfistMicro_EN_FNL.pdf",
+          "title": "Crucible"
+        },
+        {
+          "issue_number": 10,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt2d7de75525d55005/6a7b7bc46cec0dae03b13f1a/OW_Junkers_FNL_EN_FNL.pdf",
+          "title": "Left Behind"
+        },
+        {
+          "issue_number": 11,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blta0d4ccfad228785e/6a6a8af58cf0369022d4176c/OW_D.Mon_EN_FNL.pdf",
+          "title": "Growing Pains"
+        },
+        {
+          "issue_number": 12,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltb10f75f19fa46128/6a4bdfec3b280ac7d97e45d8/OW_KIRIKO_EN_FNL.pdf",
+          "title": "Paths We Choose"
+        },
+        {
+          "issue_number": 13,
+          "pages": 9,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blta26b70b5ed0d3bf2/6a21ff2dc4516506486841bb/OW_Ravine_EN_FNL.pdf",
+          "title": "Successors"
+        },
+        {
+          "issue_number": 14,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt23f2b796c0af589d/6a19e55cc45165db3668410b/OW_Mizuki_EN_FULL_FNL.pdf",
+          "title": "Facing Demons"
+        },
+        {
+          "issue_number": 15,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt574ce45285b28c88/6a0e5cddd39aa3279ccedd07/OW_Pride_EN_FULL.pdf",
+          "title": "Venture's Adventures: The Deep-Sea Deception"
+        },
+        {
+          "issue_number": 16,
+          "pages": 26,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltfc19f544712bf4b7/6a0f9efdc0a6ac557097ace3/JPCollab_LOC_EN_Final.pdf",
+          "title": "The Fall of a Sparrow"
+        },
+        {
+          "issue_number": 17,
+          "pages": 9,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltf9b84ac434fd653a/69e6c3781a27c1f49ad9120f/Moira_Micro_EN_FNL.pdf",
+          "title": "Progress"
+        },
+        {
+          "issue_number": 18,
+          "pages": 14,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt669f91e345f75fc5/69e2a520d002ee7055eb56f7/OW_Sierra_Micro_LOC_EN_FNL.pdf",
+          "title": "A Rare Power"
+        },
+        {
+          "issue_number": 19,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt01b7f1d9004dc8f1/69e2a51316fb8a479d69a5a5/OW_Cassidy_EN_FNL_FULL.pdf",
+          "title": "Crossroads"
+        },
+        {
+          "issue_number": 20,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blta7f7666a3004415e/69e94ab3518b9cd9974c3adb/OW_Sierra_8P_EN.pdf",
+          "title": "New Heights"
+        },
+        {
+          "issue_number": 21,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt7acf0897ea322390/69ab437d654060000881e0d5/OW_Gibraltar_EN_FNL_022726.pdf",
+          "title": "From the Ashes"
+        },
+        {
+          "issue_number": 22,
+          "pages": 11,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt5c9c4967bc1ece6a/699e363630b74e847e396ff3/Yokai_Micro_EN_Final.pdf",
+          "title": "Cursebreaker"
+        },
+        {
+          "issue_number": 23,
+          "pages": 14,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt0da726e75867d1cd/699605076f01acd05d907752/Domina_Micro_EN.pdf",
+          "title": "Picture of Success"
+        },
+        {
+          "issue_number": 24,
+          "pages": 8,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt140a05f6da50ddf5/698d1ca8fa5dc943f288fc8d/JetpackCat_Micro_EN_Final.pdf",
+          "title": "Project: Jetpack Katt"
+        },
+        {
+          "issue_number": 25,
+          "pages": 11,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt93fc4cb93459b85d/698661373101f32f395613bc/Emre_Micro_EN_FINAL.pdf",
+          "title": "Another Life"
+        },
+        {
+          "issue_number": 26,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt230509ca48e4a621/697d4fa37a42448b0868c853/OW_Talon_EN_FNL_121825.pdf",
+          "title": "Vengeance Comes"
+        },
+        {
+          "issue_number": 27,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt8c6688d56348d8b3/696ae9f7521fe69c2b245415/Vishkar_Micro_EN_FINAL.pdf",
+          "title": "The Upper Hand"
+        },
+        {
+          "issue_number": 28,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltae90bd382a660bb0/696ae8776abeed1bf187190c/MAX_Micro_EN_FINAL.pdf",
+          "title": "Vested Interests"
+        },
+        {
+          "issue_number": 29,
+          "pages": 6,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt248e172abd325cbc/695dad2d6abeed56bc8717a9/Recruits_Micro_EN_FINAL.pdf",
+          "title": "The Invitation"
+        },
+        {
+          "issue_number": 30,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltd9cb1632b3fda9e8/696ae5fcc8f27714f043ae30/OW_Emre_EN_FNL.pdf",
+          "title": "Search & Destroy"
+        },
+        {
+          "issue_number": 31,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt88558193e32a2781/68f2cfbc403b2522cfc2f88d/OW_Vendetta_EN.pdf",
+          "title": "A New Empire"
+        },
+        {
+          "issue_number": 32,
+          "pages": 8,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt2b6d074ccdc0f692/68c0582d5ab1736d29987ea9/OW_Ramattra_EN.pdf",
+          "title": "Reconciliation"
+        },
+        {
+          "issue_number": 33,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltda027517bc96a819/6892813ccec4566b0c2fe2bc/OW_Aqua_EN.pdf",
+          "title": "Against the Tide"
+        },
+        {
+          "issue_number": 34,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltb0bbaa547a1656c7/68092a75827dd70928441579/Dokiwatch_EN.pdf",
+          "title": "Dokiwatch"
+        },
+        {
+          "issue_number": 35,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt275f48a2413acdea/67db397a4ea776733af28d64/OW_Freja_EN_Single.pdf",
+          "title": "Storm Chaser"
+        },
+        {
+          "issue_number": 36,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt04766646acca90f0/6765cb480f4cd22d8dd21e26/OW_Reflections2_EN.pdf",
+          "title": "Together"
+        },
+        {
+          "issue_number": 37,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt38dadd74e6ddafe8/6720166c3288a83f32e29fcf/OW_Hazard_EN.pdf",
+          "title": "Tear it Down"
+        },
+        {
+          "issue_number": 38,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt4245a9312c310c5e/668ef097c02e3c210b574412/OW_SpaceRanger_EN_Final.pdf",
+          "title": "The Red Promise"
+        },
+        {
+          "issue_number": 39,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltc802641f64a99128/6658ed88566a79a760a0ee04/OW_Venture_EN_FINAL.pdf",
+          "title": "Venture's Adventures: Tangle with Talon!"
+        },
+        {
+          "issue_number": 40,
+          "pages": 7,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt4e7491c4f82d4854/64838b203ac6b308e6567229/OW_SpaceOpera2_enUS.pdf",
+          "title": "Starwatch"
+        }
+      ]
     }
   ]
 }
