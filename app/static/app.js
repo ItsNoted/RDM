@@ -843,8 +843,12 @@ async function loadMagazineSearch(){
  host.innerHTML='<p class="small archive-waiting" role="status">Searching Internet Archive…</p>';
  try{
   const result=await api('/indexer/find?'+new URLSearchParams({q,page}));
-  const rows=result.items.map(item=>'<li><div><a class="indexTitle" href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer">'+e(item.title)+'</a>'+
-    '<small>'+e(item.date?item.date+' · ':'')+'Access not checked</small></div><a href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+e('Open '+item.title+' on Internet Archive')+'">Open ↗</a></li>').join('');
+  const rows=result.items.map(item=>{
+   const labels=[item.kind,item.year,...(item.languages||[]),'Access not checked'].filter(Boolean);
+   const configured=item.source_id?'<a class="archive-source-match" href="/admin/sources/'+Number(item.source_id)+'">Already in Sources</a>':'';
+   return '<li><div><a class="indexTitle" href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer">'+e(item.title)+'</a>'+
+    '<small class="archive-result-meta">'+labels.map(label=>'<span>'+e(label)+'</span>').join('')+configured+'</small></div><a href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+e('Open '+item.title+' on Internet Archive')+'">Open ↗</a></li>';
+  }).join('');
   host.innerHTML=(rows?'<ul class="archive-magazines">'+rows+'</ul>':empty('No magazine matches were returned. Try a different title.'))+
     (page>1||result.more?pager(page,result.more,'Page '+page):'')+fallback;
  }catch(err){host.innerHTML=empty(err.message)+'<div class="actions"><button type="button" id="archiveMagazineRetry">Retry</button>'+fallback+'</div>';

@@ -1045,11 +1045,20 @@ def discover_titles(q: str = Query(default='', max_length=300)):
 def find_magazines(q: str = Query(min_length=1,max_length=120),
                    page: int = Query(default=1,ge=1,le=magazine_search.MAX_PAGE)):
     try:
-        return magazine_search.search(q,page)
+        results=magazine_search.search(q,page)
     except ValueError as err:
         raise HTTPException(400,str(err)) from err
     except magazine_search.ArchiveUnavailable as err:
         raise HTTPException(503,'Internet Archive search is unavailable right now. Try again or search directly on Internet Archive.') from err
+    if results['items']:
+        configured={}
+        for source in sql('SELECT id,url FROM sources ORDER BY id'):
+            key=magazine_search.item_key(source['url'])
+            if key:
+                configured.setdefault(key,source['id'])
+        for item in results['items']:
+            item['source_id']=configured.get(magazine_search.item_key(item['url']))
+    return results
 
 
 @app.get('/api/indexer')
