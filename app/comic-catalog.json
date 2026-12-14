@@ -1618,6 +1618,60 @@
       "hosts": [
         "raw.githubusercontent.com"
       ]
+    },
+    {
+      "slug": "revolution-on-the-planet-of-the-apes",
+      "title": "Revolution on the Planet of the Apes",
+      "run_year": 2005,
+      "source": "https://pota.goatley.com/comics/revolution/",
+      "description": "All six issues of the 2005–2006 Mr. Comics miniseries, beginning after Conquest of the Planet of the Apes. The archive presents these scanned issues with writer and editor Ty Templeton’s permission. Catalog art uses Mr. Comics’ shareable promotional graphics.",
+      "license": "Authorized archival downloads; underlying rights retained by the rights holders",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/revolution-on-the-planet-of-the-apes.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 34,
+          "url": "https://pota.goatley.com/comics/revolution/Revolution%20on%20the%20Planet%20of%20the%20Apes%2001%20-%202005.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 35,
+          "url": "https://pota.goatley.com/comics/revolution/Revolution%20on%20the%20Planet%20of%20the%20Apes%2002%20-%202006.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 33,
+          "url": "https://pota.goatley.com/comics/revolution/Revolution%20on%20the%20Planet%20of%20the%20Apes%2003%20-%202006.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 31,
+          "url": "https://pota.goatley.com/comics/revolution/Revolution%20on%20the%20Planet%20of%20the%20Apes%2004%20-%202006.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 31,
+          "url": "https://pota.goatley.com/comics/revolution/Revolution%20on%20the%20Planet%20of%20the%20Apes%2005%20-%202006.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Issue 6",
+          "pages": 30,
+          "url": "https://pota.goatley.com/comics/revolution/Revolution%20on%20the%20Planet%20of%20the%20Apes%2006%20-%202006.pdf"
+        }
+      ],
+      "catalog_id": 58,
+      "hosts": [
+        "pota.goatley.com"
+      ]
     }
   ]
 }
