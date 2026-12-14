@@ -865,6 +865,7 @@ async def mdm_lifespan(_app):
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
 app.middleware('http')(auth.middleware)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
+import comics
 
 @app.get('/api/sources/daily')
 def daily_scan_status():
@@ -885,20 +886,26 @@ def old_publication_link(legacy_id: str):
             return RedirectResponse("/discover/" + str(row['publication_id']), status_code=301)
     raise HTTPException(404, "Magazine title not found")
 @app.get('/')
+@app.get('/insights')
 @app.get('/whats-new')
 @app.get('/about')
 @app.get('/indexer')
 @app.get('/indexer/remote')
 @app.get('/indexer/find')
+@app.get('/discover/comics')
+@app.get('/discover/comics/{comic_slug}')
+@app.get('/admin/sources/catalog/comics')
 @app.get('/discover')
 @app.get('/discover/{pid:int}')
 @app.get('/public-domain')
 @app.get('/public-domain/search')
 @app.get('/public-domain/{pid:int}')
+@app.get('/files/comics')
 @app.get('/files')
 @app.get('/library/{pid:int}/organize')
 @app.get('/library/import')
-@app.get('/library')
+@app.get('/library/comics/{number:int}/read')
+@app.get('/library/comics')
 @app.get('/library/{pid:int}')
 @app.get('/downloads')
 @app.get('/downloads/{jid:int}')
@@ -913,6 +920,16 @@ def old_publication_link(legacy_id: str):
 @app.get('/issues/{iid:int}/read')
 @app.get('/issues/{iid:int}/pdf')
 def home(): return FileResponse(BASE/'static/index.html',headers={'Cache-Control':'no-store'})
+
+@app.get('/library')
+def library_home(tab:str=''):
+    if tab!='magazines' and saved_comic_count() and not sql("SELECT 1 FROM issues WHERE local_path<>'' LIMIT 1",one=True):
+        return RedirectResponse('/library/comics',status_code=302,headers={'Cache-Control':'no-store'})
+    return home()
+
+import library_insights
+library_insights.register(app, DATA, sql)
+
 ACTIVE_JOBS_SQL = "jobs.history_hidden=0 AND jobs.status IN ('queued','downloading','processing')"
 JOB_ROWS = "SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id"
 ISSUE_COLUMNS = "id,source_id,publication,publication_id,title,date,url,cover,page,description,local_path,size,pages,catalog_only,rights,free"
@@ -960,7 +977,7 @@ def view_activity(scan=False):
     revisions={row['name']: row['revision'] for row in sql('SELECT name,revision FROM view_revisions')}
     # Cover generation writes files independently of the issue metadata.
     revisions['covers']=str(COVERS.stat().st_mtime_ns)
-    return dict(revisions=revisions,daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
+    return dict(revisions=revisions,comic_library_count=saved_comic_count(),daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
                 folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],
                 library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
                 active_jobs=sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC'))
@@ -1570,6 +1587,8 @@ def clear_failed():
 
 def auto_clear_completed_enabled():
     return bool(sql("SELECT 1 FROM settings WHERE key='auto_clear_completed_downloads' AND value='1'",one=True))
+
+saved_comic_count=comics.register(app, DATA, fetch, paused=lambda:queue_paused, auto_clear=lambda:auto_clear_completed_enabled())
 
 class AutoClearCompletedIn(BaseModel):
     enabled: bool = Field(strict=True)

@@ -203,7 +203,12 @@ function libraryRow(items){
 }
 function publicationDescription(p){return p?.description?'<p class="publication-description">'+e(p.description)+'</p>':''}
 function libraryView(p){
- return '<div class="library-page">'+(id?'<a class="library-back" href="/library">← My library</a>':'')+'<div class="library-head"><div><h1>' +e(id?p.name:'My library')+'</h1>'+(p?.import_category?'<p class="small">'+e(p.import_category)+'</p>':'')+publicationDescription(p)+'<div id="stats" class="library-stats"></div>'+(id?'<div id="library-title-updates"></div><a class="library-auto-link" href="/admin/settings#auto-downloads">Automatic download settings</a>':'')+'</div><div class="library-nav-links">'+(id?'<a class="library-file-link" href="/issues/new?publication='+Number(id)+'">Add missing issue <span aria-hidden="true">›</span></a><a class="library-file-link" href="/library/'+Number(id)+'/organize">Organize Files <span aria-hidden="true">›</span></a>':'<a class="library-file-link" href="/library/import">Import ZIP <span aria-hidden="true">›</span></a>')+'<a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div><div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
+ if(!id)return '<section class="library-page library-shared">'+RdmLibraryShell.header('magazines')+
+  '<div class="library-context"><div id="stats" class="library-stats"></div><div class="library-nav-links"><a class="library-file-link" href="/library/import">Import ZIP <span aria-hidden="true">›</span></a><a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div>'+
+  '<div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search saved magazines" placeholder="Search magazines…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div>'+
+  '<div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></section>';
+
+ return '<div class="library-page">'+(id?'<a class="library-back" href="/library">← My library</a>':'')+'<div class="library-head"><div><h1>' +e(id?p.name:'My library')+'</h1>'+(p?.import_category?'<p class="small">'+e(p.import_category)+'</p>':'')+publicationDescription(p)+'<div id="stats" class="library-stats"></div>'+(id?'<div id="library-title-updates"></div><a class="library-auto-link" href="/admin/settings#auto-downloads">Automatic download settings</a>':'')+'</div><div class="library-nav-links">'+(id?'<a class="library-file-link" href="/issues/new?publication='+Number(id)+'">Add missing issue <span aria-hidden="true">›</span></a><a class="library-file-link" href="/library/'+Number(id)+'/organize">Organize Files <span aria-hidden="true">›</span></a>':'<a class="library-file-link" href="/library/import">Import ZIP <span aria-hidden="true">›</span></a>')+'<a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div>'+(id?'':comicTabs('/library?tab=magazines','/library/comics','Library type',data.comic_library_count))+'<div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
 }
 function pubIcon(kind){
  const paths={info:'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0m9 -4h.01M11 12h1v4m-1 0h2',check:'M5 12l4 4l10 -10',storage:'M4 6h16v12H4zM7 14h.01M10 14h7',download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
@@ -259,8 +264,9 @@ function discoverTitleRow(items,category){
  const saved=items.filter(i=>i.downloaded).length, dest=base+'/'+Number(first.publication_id);
  return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+discoverArt(items,true)+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(first.publication)+'</a><span>'+(publicOverview?'':'<span class="discover-category">'+e(category||'General Collections')+'</span> · ')+items.length+' '+(items.length===1?'issue':'issues')+(saved?' · '+saved+' saved':'')+'</span></div><a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+first.publication)+'">'+pubIcon('read')+'<span>Browse</span></a></article>';
 }
+function comicTabs(a,b,label,count){return '<nav class="comic-tabs" aria-label="'+label+'"><a href="'+a+'" aria-current="page">Magazines</a><a href="'+b+'">Comics'+(count?' ('+Number(count)+')':'')+'</a></nav>'}
 function discoverOverview(){
- return `<div class="discover-overview discover-page"><div class="discover-head discover-topline"><h1>Discover magazines</h1><a class="discover-manage" href="/admin/sources" aria-label="Manage sources">${sourceIcon('scan')}<span class="discover-manage-full">Manage sources</span><span class="discover-manage-short" aria-hidden="true">Sources</span></a></div><dl class="discover-insights" id="stats" aria-label="Catalog and library totals"></dl><div class="toolbar discover-toolbar"><input type="search" class="search" id="search" aria-label="Search magazines and issues" placeholder="Search magazines or issues…" maxlength="300" value="${e(query)}"><select id="sort" aria-label="Sort magazines"><option value="added">Recently added</option><option value="issues">Most issues</option><option value="new">Latest issue</option><option value="old">Earliest issue</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option><option value="az">Title A–Z</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Magazines</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`
+ return `<div class="discover-overview discover-page"><div class="discover-head discover-topline"><h1>Discover magazines</h1><a class="discover-manage" href="/admin/sources" aria-label="Manage sources">${sourceIcon('scan')}<span class="discover-manage-full">Manage sources</span><span class="discover-manage-short" aria-hidden="true">Sources</span></a></div>${comicTabs('/discover','/discover/comics','Discovery type')}<dl class="discover-insights" id="stats" aria-label="Catalog and library totals"></dl><div class="toolbar discover-toolbar"><input type="search" class="search" id="search" aria-label="Search magazines and issues" placeholder="Search magazines or issues…" maxlength="300" value="${e(query)}"><select id="sort" aria-label="Sort magazines"><option value="added">Recently added</option><option value="issues">Most issues</option><option value="new">Latest issue</option><option value="old">Earliest issue</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option><option value="az">Title A–Z</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Magazines</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`
 }
 let discoverSummaries=null;
 function renderDiscoverSummaries(){
@@ -321,7 +327,7 @@ function historyIcon(type){
  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
 }
 function historyControls(history){
- const actions=[['completed','complete'],['failed','failed']].filter(([,status])=>history.some(j=>j.status===status));
+ const actions=[['completed','complete'],['failed','failed']].filter(([,status])=>history.some(j=>j.status===status||(status==='failed'&&j.comic&&j.status==='interrupted')));
  return actions.length?'<div class="transfer-history-actions">'+actions.map(([type])=>'<button type="button" class="transfer-clear" '+(historyPending.has(type)?'disabled ':'')+'data-transfer="clear-'+type+'" onclick="clearHistory(this.dataset.transfer.slice(6))">'+historyIcon(type)+'<span>Clear '+type+'</span></button>').join('')+'</div>':'';
 }
 async function clearHistory(type){
@@ -331,8 +337,9 @@ async function clearHistory(type){
  if(button)button.disabled=true;
  try{
   const result=await api('/jobs/clear-'+type,'POST');
-  await refresh();
-  toast(result.cleared ? historyCopies[type]+' entries cleared. PDFs kept.' : 'No '+type+' entries to clear.');
+  const comicResult=await api('/comics/transfers/clear/'+type,'POST');
+  await pollComics();await refresh();
+  toast((result.cleared+comicResult.cleared) ? historyCopies[type]+' entries cleared. Files kept.' : 'No '+type+' entries to clear.');
  }catch(err){toast(err.message)}
  finally{historyPending.delete(type);const button=document.querySelector(selector);if(button)button.disabled=false}
 }
@@ -340,10 +347,43 @@ function queuePauseText(paused){
  const path=paused?'M8 5v14l11-7z':'M9 5v14m6-14v14';
  return '<button type="button" class="transfer-clear queue-pause" data-transfer="queue-pause" onclick="act(()=>api(\'/jobs/queue-pause\',\'POST\',{paused:'+!paused+'}))" title="'+(paused?'Resume processing queued downloads':'The current download finishes before the queue pauses')+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+(paused?'Resume queue':'Pause queue')+'</span></button>';
 }
+let comicJobs=[],comicPolling=false,comicTimer;
+function comicDownloadRow(j){
+ const labels={queued:'Queued',downloading:'Downloading',complete:'Complete',failed:'Failed',interrupted:'Interrupted'};
+ const number=Number(j.number), n=Number(j.id);
+ const title=e(j.title), progress=j.status==='downloading';
+ const link='/discover/comics/pepper-and-carrot';
+ const action=j.status==='complete'?'<a href="/library/comics/'+number+'/read" data-transfer="comic-read-'+n+'">Read</a>':['failed','interrupted'].includes(j.status)?'<button type="button" data-transfer="comic-retry-'+n+'" onclick="retryComic('+number+',this)">Retry</button>':'';
+ return '<li class="transfer-row'+(progress?' transfer-running':'')+'"><div class="transfer-issue"><a href="'+link+'">Pepper &amp; Carrot · '+title+'</a><div class="transfer-meta">Comic · CBZ · Issue #'+number+'</div></div><div class="transfer-state"><span class="transfer-status '+(progress?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(labels[j.status]||j.status)+'</span>'+(j.total?'<span class="transfer-size">'+Number(j.pages)+' / '+Number(j.total)+' pages</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+(progress?'<progress aria-label="Comic pages transferred" max="'+Number(j.total)+'" value="'+Number(j.pages)+'"></progress>':'')+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
+}
+async function retryComic(number,button){
+ button.disabled=true;
+ try{await api('/comics/issues/'+number+'/save','POST');await pollComics();toast('Comic queued');}
+ catch(err){toast(err.message);}
+ finally{button.disabled=false;}
+}
+async function pollComics(){
+ if(comicPolling||document.hidden)return;
+ clearTimeout(comicTimer);comicPolling=true;
+ try{
+  const jobs=await api('/comics/transfers');
+  const changed=JSON.stringify(jobs)!==JSON.stringify(comicJobs);
+  comicJobs=jobs;
+  if(ready)updateBadges(data);
+  if(changed&&ready&&section==='downloads'&&!id)downloadsView($('#content'));
+ }catch(err){/* Magazine downloads remain usable if comic tracking is unavailable. */}
+ finally{comicPolling=false;comicTimer=setTimeout(pollComics,comicJobs.some(active)?1500:3500);}
+}
+if(section==='downloads'&&!id){
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollComics();});
+ setTimeout(pollComics,0);
+}
 function downloadsView(c){
- const a=data.jobs.filter(active).sort((x,y)=>Number(x.status==='queued')-Number(y.status==='queued')||x.id-y.id), h=data.jobs.filter(j=>!active(j));
+ const comics=comicJobs.map(j=>({...j,comic:true}));
+ const stamp=j=>typeof j.created==='number'?j.created*1000:Date.parse(String(j.created||'').replace(' ','T')+'Z')||0;
+ const a=[...data.jobs,...comics].filter(active).sort((x,y)=>Number(x.status==='queued')-Number(y.status==='queued')||stamp(x)-stamp(y)||x.id-y.id), h=[...data.jobs,...comics].filter(j=>!active(j)).sort((x,y)=>stamp(y)-stamp(x)||y.id-x.id);
  const focus=c.contains(document.activeElement)?document.activeElement.dataset.transfer:null;
- const block=(label,rows,emptyText,controls='')=>'<section class="transfer-section"><div class="transfer-section-head"><h2>'+label+' <span>'+rows.length+'</span></h2>'+controls+'</div>'+(rows.length?'<ul class="transfer-list">'+rows.map(j=>downloadRow(j)).join('')+'</ul>':'<p class="transfer-empty">'+emptyText+'</p>')+'</section>';
+ const block=(label,rows,emptyText,controls='')=>'<section class="transfer-section"><div class="transfer-section-head"><h2>'+label+' <span>'+rows.length+'</span></h2>'+controls+'</div>'+(rows.length?'<ul class="transfer-list">'+rows.map(j=>j.comic?comicDownloadRow(j):downloadRow(j)).join('')+'</ul>':'<p class="transfer-empty">'+emptyText+'</p>')+'</section>';
  const insight=(label,value)=>'<div><dt>'+label+'</dt><dd>'+e(value)+'</dd></div>';
  const item=id&&data.jobs.find(j=>j.id===id);
  const stats=insight('Active',a.filter(j=>j.status!=='queued').length)+insight('Queued',a.filter(j=>j.status==='queued').length)+insight('Speed',fmt(a.reduce((s,j)=>s+(j.speed||0),0))+'/s');
@@ -421,7 +461,7 @@ async function renderSourceCatalog(c,restore={}){
    <select aria-label="Filter catalog by category"><option value="">All categories</option></select>
    <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="new">New</option></select>
   </div>
-  <div class="source-catalog-updatebar"><p class="source-catalog-update-state" role="status" aria-live="polite">Reading update status…</p>
+  ${comicTabs('/admin/sources/catalog','/admin/sources/catalog/comics','Source catalog type')}<div class="source-catalog-updatebar"><p class="source-catalog-update-state" role="status" aria-live="polite">Reading update status…</p>
    <button type="button" class="source-catalog-check">Check for updates</button></div>
   <div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite">Loading source catalog…</p>
    <div class="source-catalog-tools"><button type="button" class="source-catalog-add-new" hidden disabled>Add all new</button>
@@ -629,6 +669,7 @@ function filesView(){
     '<li><div class="storage-name">'+pdfIcon+'<div><a href="/issues/'+i.id+'/read">'+e(name)+'</a><small>'+fmt(i.size)+'</small></div></div><div class="storage-actions"><a class="storage-open" href="/api/read/'+i.id+'" target="_blank" rel="noopener noreferrer">Open PDF ↗</a><button class="storage-delete" type="button" onclick="confirmDeletePDF('+Number(i.id)+')">Delete PDF</button></div></li>').join('');
   const count=pdfs.filter(x=>x.relative.startsWith(prefix)).length;
   return '<div class="storage-page"><div class="storage-header"><div><h1>'+e(pieces.at(-1)||'Files')+'</h1><p>'+count+' saved '+(count===1?'PDF':'PDFs')+'</p></div><a href="/library">My library ↗</a></div>'+
+     '<nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files" aria-current="page">Magazines</a><a href="/files/comics">Comics</a></nav>'+
      '<nav class="storage-crumb" aria-label="File folders"><ol>'+pathLinks+'</ol></nav>'+
      (dirs||rows?'<ul class="storage-list">'+dirs+rows+'</ul>':'<p class="storage-empty">'+(folder?'No downloaded PDFs in this folder.':'No PDFs downloaded yet.')+'</p>')+'</div>';
 }
@@ -645,7 +686,7 @@ function accountSettings(){
  <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
  </div></section>`;
 }
-function render(){const c=$('#content');if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'Sources',settings:'Settings',issues:'Issue',about:'About'})[section]||'Workspace';document.querySelectorAll('nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===section));if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));$('nav [data-view=about]').setAttribute('aria-current','page');return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=ev=>{
+function render(){const c=$('#content');if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'Sources',settings:'Settings',issues:'Issue',about:'About'})[section]||'Workspace';document.querySelectorAll('nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===section));if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));$('nav [data-view=about]').setAttribute('aria-current','page');return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=ev=>{
  query=ev.target.value;matches=null;
  const token=++searchToken;
  clearTimeout(searchDelay);searchRequest?.abort();
@@ -730,8 +771,8 @@ async function lookupIssues(token){
 }
 let refreshing=null,pollTimer,polling=false,lastSnapshot=0,failures=0;
 function updateBadges(snapshot){
- $('#libCount').textContent=snapshot.library_count;
- $('#jobCount').textContent=snapshot.active_jobs.length;
+ $('#libCount').textContent=Number(snapshot.library_count||0)+Number(snapshot.comic_library_count||0);
+ $('#jobCount').textContent=snapshot.active_jobs.length+comicJobs.filter(active).length;
  $('#sideFolder').textContent=snapshot.folder;
 }
 function refresh(){
