@@ -1,0 +1,72 @@
+import json
+import os
+import sys
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1] / 'app'))
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+import comic_catalog
+import comics
+
+class OptionalComicCatalogTests(TestCase):
+    def test_thumbnails_and_counts(self):
+        catalog=comic_catalog.read(comic_catalog.BUNDLE)
+        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(15,86))
+        for s in catalog:
+            self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
+            self.assertEqual(comic_catalog.cover_for(s),s['cover'])
+
+    def test_explicit_add_indexes_without_downloads(self):
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)
+            (path/'data').mkdir()
+            app=FastAPI()
+            with patch.dict(os.environ, {'RDM_COMICS_ROOT': str(path/'comics')}):
+                comics.register(app,path/'data',lambda *_a,**_kw:self.fail('Unexpected network request'),
+                                paused=lambda:False,auto_clear=lambda:False)
+            client=TestClient(app)
+            rows=client.get('/api/comics').json()['series_list']
+            row=next(s for s in rows if s['slug']=='starcraft-shadow-wars')
+            self.assertFalse(row['added'])
+            self.assertEqual(row['count'],12)
+            self.assertNotIn('url',row['issues'][0])
+            uid=row['issues'][0]['number']
+            self.assertEqual(client.post(f'/api/comics/issues/{uid}/save').status_code,404)
+            self.assertEqual(client.post('/api/comics/catalog/not-a-source/add').status_code,404)
+            for _ in range(2):
+                self.assertEqual(client.post('/api/comics/catalog/starcraft-shadow-wars/add').json()['count'],12)
+            rows=client.get('/api/comics').json()['series_list']
+            self.assertEqual(sum(s['optional'] and s['added'] for s in rows if 'optional' in s),1)
+            self.assertEqual(client.get('/api/comics/transfers').json(),[])
+            self.assertFalse(any((path/'comics').iterdir()))
+
+    def test_feed_keeps_previous_sources_and_rejects_unsafe_changes(self):
+        current=comic_catalog.read(comic_catalog.BUNDLE)
+        first=deepcopy(current[0]); first['catalog_id']=250;first['slug']='new-example';first['cover']='/static/comic-catalog-covers/new-example.webp'
+        data=json.dumps({'version':1,'series':[first]}).encode()
+        with TemporaryDirectory() as tmp:
+            tmp=Path(tmp)
+            class Response:
+                status_code=200;url=comic_catalog.URL
+                def __enter__(self):return self
+                def __exit__(self,*a):pass
+                def iter_content(self,_):yield data
+            def fetch(url,**kwargs):
+                self.assertEqual(url,comic_catalog.URL)
+                self.assertEqual(kwargs['no_redirects'],True)
+                return Response()
+            updater=comic_catalog.Updates(tmp,fetch);updater.lock.acquire();updater.refresh()
+            self.assertEqual(len(comic_catalog.rows(tmp)),16)
+            cache=(tmp/'comic-catalog-cache.json').read_bytes()
+            first['issues'][0]['url']='https://127.0.0.1/private.pdf'
+            data=json.dumps({'version':1,'series':[first]}).encode()
+            updater.lock.acquire();updater.refresh()
+            self.assertEqual((tmp/'comic-catalog-cache.json').read_bytes(),cache)
+            rival={**current[0],'catalog_id':250}
+            with self.assertRaises(ValueError):comic_catalog.merge(current,[rival])

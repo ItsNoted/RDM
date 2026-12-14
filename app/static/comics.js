@@ -124,7 +124,7 @@
   const grid='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
   const list='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01';
   const control=(mode,path,label)=>'<button type="button" aria-pressed="'+(layout===mode)+'" data-comic-layout="'+mode+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+label+'</span></button>';
-  const sources=allSeries();
+  const sources=allSeries().slice().sort((a,b)=>Number(Boolean(b.optional))-Number(Boolean(a.optional)));
   const total=sources.reduce((n,s)=>n+Number(s.count||0),0);
   const rows=sources.map((s,index)=>{
    let host='';try{host=new URL(s.source).hostname}catch{}
@@ -132,9 +132,9 @@
    const href=titleURL(s);
    const action=s.added?'<a class="source-catalog-action is-added" href="'+href+'" aria-label="'+esc('View '+s.title)+'">Added</a>':
     s.slug===live.slug?'<button type="button" class="source-catalog-action" data-comic-scan aria-label="'+esc('Add '+s.title)+'"><span>Add</span></button>':
-    '<a class="source-catalog-action" href="'+href+'">View source</a>';
+    '<button type="button" class="source-catalog-action" data-comic-add="'+esc(s.slug)+'" aria-label="'+esc('Add '+s.title)+'"><span>Add</span></button>';
    const cover=s.cover?'<figure class="source-catalog-art"><div><img src="'+esc(s.cover)+'" alt="'+esc(s.title)+' issue cover" loading="lazy" decoding="async" onerror="this.closest(\'figure\').remove()"></div></figure>':'';
-   const count=s.added?plural(Number(s.count),'issue'):'Issue count not yet checked';
+   const count=s.count?plural(Number(s.count),'issue'):'Issue count not yet checked';
    return '<li data-index="'+index+'" data-year="'+Number(s.run_year||0)+'" data-added="'+(s.added?'yes':'')+'" data-tone="'+(s.format==='PDF'?'violet':'mint')+'" data-match="'+esc([s.title,host,s.description,s.license,s.run_year].join(' ').toLowerCase())+'"><div class="source-catalog-content">'+cover+'<div class="source-catalog-kicker"><span>'+kind+'</span>'+freeComicTag(s)+'</div><strong class="source-catalog-name">'+esc(s.title)+'</strong><small class="source-catalog-host">'+esc(host)+'</small><p class="source-catalog-description">'+esc(s.description)+'</p></div><div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>'+count+'</b><span class="source-catalog-year" title="Series start year">· '+(s.run_year?'Started '+esc(s.run_year):'Year unknown')+'</span></div></div>'+action+'</div></li>';
   }).join('');
   content.innerHTML='<section class="source-pack-page" aria-labelledby="source-pack-title"><a class="source-detail-back" href="/admin/sources/comics">← All sources</a><div class="source-list-header"><div><h1 id="source-pack-title">Source Catalog</h1><p><strong>'+total+'</strong> issues across <strong>'+sources.length+'</strong> comic sources</p></div><div class="source-catalog-layout" role="group" aria-label="Catalog layout">'+control('grid',grid,'Grid')+control('list',list,'List')+'</div></div><div class="source-filter-row"><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…" value="'+esc(catalogQuery)+'"><select data-comic-filter aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option></select></div>'+tabs('/admin/sources/catalog',catalog)+'<div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite"></p><div class="source-catalog-tools"><select data-comic-order aria-label="Sort source catalog"><option value="">Catalog order</option><option value="new">Start year: newest first</option><option value="old">Start year: oldest first</option></select></div></div><p role="status" data-comic-status></p><ul class="source-pack-results" data-layout="'+layout+'">'+rows+'</ul></section>';
@@ -197,15 +197,15 @@
  content.addEventListener('click',async event=>{
   const view=event.target.closest('[data-comic-layout]');
   if(view&&!busy){layout=view.dataset.comicLayout;try{localStorage.setItem(layoutKey,layout);}catch{} render();content.querySelector('[data-comic-layout="'+layout+'"]')?.focus();return;}
-  const button=event.target.closest('[data-comic-scan],[data-comic-save]');
+  const button=event.target.closest('[data-comic-scan],[data-comic-save],[data-comic-add]');
   if(!button||busy)return;
   busy=true;
   const msg=content.querySelector('[data-comic-status]');
-  const number=button.dataset.comicSave;
+  const number=button.dataset.comicSave, add=button.dataset.comicAdd;
   button.disabled=true;
-  msg.textContent=number?'Saving issue #'+(issueById(number)?.issue_number||number)+' to the server…':'Scanning the publisher’s archive…';
+  msg.textContent=number?'Saving issue #'+(issueById(number)?.issue_number||number)+' to the server…':add?'Adding comic source…':'Scanning the publisher’s archive…';
   try{
-   const result=await request(api+(number?'/issues/'+number+'/save':'/scan'),'POST');
+   const result=await request(api+(number?'/issues/'+number+'/save':add?'/catalog/'+encodeURIComponent(add)+'/add':'/scan'),'POST');
    if(number&&!result.saved){
     transferring.set(Number(number),'queued');
     button.closest('.comic-action').outerHTML=issueAction(issueById(number));
@@ -214,7 +214,7 @@
     updateBadges(); scheduleTransfers();
    }else{
     live=await request(api);render();updateBadges();
-    content.querySelector('[data-comic-status]').textContent=number?'Issue already saved.':plural(live.count,'episode')+' found. No files were downloaded.';
+    content.querySelector('[data-comic-status]').textContent=number?'Issue already saved.':add?plural(result.count,'issue')+' added to Discovery. No files were downloaded.':plural(live.count,'episode')+' found. No files were downloaded.';
    }
   }catch(error){msg.textContent=error.message;button.disabled=false;}
   finally{busy=false;}
@@ -269,7 +269,17 @@
  }
  content.textContent='Loading comics…';
  if(readMatch)openReader();
- else request((inLibrary||inFiles)?api+'/library':api).then(body=>{live=body;render();}).catch(err=>{content.textContent=err.message;});
+ else request((inLibrary||inFiles)?api+'/library':inCatalog?api+'?catalog=1':api).then(body=>{
+  live=body;render();
+  if(inCatalog&&body.catalog_refreshing){
+   let attempts=0;
+   const refresh=()=>request(api+'?catalog=1').then(next=>{
+    if(next.catalog_refreshing&&++attempts<8)setTimeout(refresh,1000);
+    else if(!busy&&next.series_list.length!==live.series_list.length){live=next;render();}
+   }).catch(()=>{});
+   setTimeout(refresh,1000);
+  }
+ }).catch(err=>{content.textContent=err.message;});
  function updateBadges(){request('/api/activity').then(state=>{
   document.querySelector('#libCount').textContent=Number(state.library_count||0)+Number(state.comic_library_count||0);
   document.querySelector('#jobCount').textContent=state.active_jobs.length+transferring.size;

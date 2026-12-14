@@ -169,6 +169,10 @@ Open a magazine in **My Library** to **Add missing issue** by PDF upload or dire
 
 ## Comics
 
-RDM includes **12 free, verified comic sources**. Browse them under **Sources → Browse source catalog → Comics** or **Discover → Comics**. The bundle contains issue links and catalog details, not comic files. Verified means the complete issue downloads were checked; it does not mean they are public domain.
+RDM ships with **12 starter comic sources** and **15 additional free, verified comic runs** to add from **Sources → Browse source catalog → Comics**. Each optional entry shows its cover, description, and issue count. **Add** puts the run in **Discover → Comics** immediately without downloading files. The catalog includes metadata and cover thumbnails, not full comic files. Verified refers to the publisher and issue links, not public-domain status.
+
+The Comics catalog checks the project's official data feed when you browse it, at most once every six hours. After installing a version that supports this feed, new catalog entries appear without pulling or rebuilding the app. The bundled and last successfully checked catalogs remain available offline. Set `RDM_CATALOG_AUTO_CHECK=0` to disable automatic catalog checks.
+
+To submit an optional comic source, open a pull request for `app/comic-catalog.json`. Use a new stable catalog ID, at least three verified direct issue PDFs, and a small source cover at `app/static/comic-catalog-covers/<slug>.webp`. Keep the existing IDs, issue numbers, and storage names unchanged. Do not submit full comic files.
 
 Download an issue when you want it. RDM saves PDF and CBZ comics in the separate persistent volume at `/comics`. **My Library → Comics** groups your saved issues by series in Grid and List views. You can also view the files under **Files → Comics**, follow transfers in **Downloads**, and compare saved and cataloged issues in **Insights**.
