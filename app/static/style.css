@@ -373,23 +373,56 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
  .source-detail-status{grid-column:1/-1}
 }
 
-.source-pack-page{max-width:58rem}
-.source-pack-page .source-list-header{margin:.45rem 0 .65rem}
-.source-pack-page .source-filter-row[hidden],.source-pack-results > li[hidden]{display:none}
-.source-pack-results{padding:0;margin:.4rem 0;list-style:none}
-.source-pack-results > li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.65rem;border-bottom:1px solid var(--line);padding:.25rem 0}
-.source-pack-results strong,.source-pack-results small{display:block;overflow-wrap:anywhere}
-.source-pack-results small{color:var(--muted);margin-top:.15rem}
-.source-pack-results > li>button,.source-pack-results > li>a{display:inline-flex;gap:.3rem;align-items:center;min-height:44px;padding:.28rem .35rem;color:var(--accent);background:transparent;border:0;font-weight:650;text-decoration:none}
-.source-pack-results > li>button:disabled{color:var(--muted)}
-.source-pack-results > li>button:hover:not(:disabled),.source-pack-results > li>a:hover{text-decoration:underline}
-.source-list-header .source-list-actions{flex-wrap:wrap}
 
-.source-catalog-name{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
-.source-pack-results > li{padding:.7rem 0;align-items:start}
-.source-pack-results > li>div{min-width:0}
-.source-pack-results > li p{margin:.3rem 0 0;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
-.source-pack-results details{margin:.35rem 0;font-size:.82rem}
-.source-pack-results details ul{padding-left:1.25rem;margin:.35rem 0}
+/* Catalog layouts share one set of entries and filters. */
+.source-pack-page{max-width:80rem}
+.source-pack-page .source-list-header{margin:.45rem 0 .65rem;flex-wrap:wrap}
+.source-pack-page .source-filter-row[hidden],.source-pack-results>li[hidden]{display:none}
+.source-catalog-layout{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:8px}
+.source-catalog-layout button{display:inline-flex;align-items:center;gap:.35rem;min-height:35px;padding:.28rem .58rem;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:.8rem}
+.source-catalog-layout button[aria-pressed=true]{background:#263831;color:#c3f5e4}
+.source-pack-page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.source-list-header .source-list-actions{flex-wrap:wrap}
+.source-pack-results{padding:0;margin:.72rem 0 0;list-style:none}
+.source-pack-results>li{min-width:0;--catalog-ink:#ace2d2;--catalog-tint:#203932}
+.source-pack-results>li[data-tone=blue]{--catalog-ink:#b7cee9;--catalog-tint:#263749}
+.source-pack-results>li[data-tone=amber]{--catalog-ink:#e9ca95;--catalog-tint:#3b3125}
+.source-pack-results>li[data-tone=violet]{--catalog-ink:#d3bae9;--catalog-tint:#372c48}
+.source-pack-results[data-layout=grid]{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:.72rem}
+.source-pack-results[data-layout=grid]>li{display:flex;flex-direction:column;justify-content:space-between;gap:.75rem;padding:.78rem;border:1px solid var(--line);border-radius:12px;background:#181e25}
+.source-pack-results[data-layout=grid]>li:hover{border-color:#425458}
+.source-catalog-content{min-width:0}
+.source-catalog-kicker{display:flex;align-items:center;gap:.45rem;color:var(--catalog-ink);font-size:.74rem;font-weight:650;flex-wrap:wrap}
+.source-catalog-mark{display:grid;place-items:center;width:31px;height:31px;flex:none;border-radius:7px;background:var(--catalog-tint)}
+.source-catalog-new{font-size:.68rem;color:#c9f4e2;background:#214237;padding:.12rem .37rem;border-radius:4px}
+.source-catalog-name{display:block;margin:.45rem 0 .13rem;line-height:1.2;font-size:1rem;overflow-wrap:anywhere}
+.source-catalog-host,.source-catalog-count small{display:block;color:var(--muted);font-size:.72rem;overflow-wrap:anywhere}
+.source-catalog-description,.source-pack-results details p{margin:.42rem 0 0;color:#adb9be;font-size:.81rem;line-height:1.42;overflow-wrap:anywhere}
+.source-pack-results details{margin-top:.4rem;font-size:.78rem}
+.source-pack-results details ul{padding-left:1.15rem;margin:.35rem 0}
 .source-pack-results details li+li{margin-top:.45rem}
-.source-pack-results > li>a{color:var(--muted)}
+.source-catalog-footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0}
+.source-pack-results[data-layout=grid] .source-catalog-footer{padding-top:.48rem;border-top:1px solid var(--line)}
+.source-catalog-count b{font-size:.84rem;font-variant-numeric:tabular-nums}
+.source-catalog-action{display:inline-flex;align-items:center;justify-content:center;gap:.24rem;min-height:44px;padding:.25rem .48rem;border:0;border-radius:6px;background:#203a32;color:#b8eddb;text-decoration:none;font-size:.82rem;font-weight:700}
+.source-catalog-action:hover{background:#294a3e}
+.source-catalog-action.is-added{background:transparent;color:#9daeb1}
+.source-catalog-action.is-added:hover{text-decoration:underline}
+.source-catalog-action:disabled{color:var(--muted)}
+.source-pack-results[data-layout=list]>li{display:grid;grid-template-columns:minmax(0,1fr) minmax(9rem,auto);align-items:center;gap:.65rem 1.1rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.source-pack-results[data-layout=list] .source-catalog-mark{display:none}
+.source-pack-results[data-layout=list] .source-catalog-name{margin:.22rem 0 0}
+.source-pack-results[data-layout=list] .source-catalog-host{display:none}
+.source-pack-results[data-layout=list] .source-catalog-description{margin-top:.16rem}
+.source-pack-results[data-layout=list] .source-catalog-footer{gap:.8rem}
+@media(max-width:480px){
+ .source-pack-results[data-layout=list]>li{grid-template-columns:minmax(0,1fr);gap:.15rem}
+ .source-pack-results[data-layout=list] .source-catalog-count small{display:inline;margin-left:.3rem}
+ .source-catalog-layout button{min-height:40px}
+}
+.source-pack-page{padding:0;margin:0}
+@media(max-width:600px){
+ .source-pack-page .source-filter-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.45rem}
+ .source-pack-page .source-filter-row input{grid-column:1/-1}
+ .source-pack-page .source-filter-row select{width:100%;min-width:0}
+}

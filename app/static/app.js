@@ -340,10 +340,20 @@ function sourcesList(){
 }
 async function renderSourceCatalog(c){
  if(c.querySelector('.source-pack-page'))return;
+ let layout='grid';
+ try{if(localStorage.getItem('rdm-source-catalog-layout')==='list')layout='list'}catch{}
+ const icon=(k)=>{
+  const paths={grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',archive:'M4 18V5h7l1 2h8v11H4zm4-7h8m-8 3h5'};
+  return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
+ };
  c.innerHTML=`<section class="source-pack-page" aria-labelledby="source-pack-title">
   <a class="source-detail-back" href="/admin/sources">← All sources</a>
   <div class="source-list-header"><div><h1 id="source-pack-title">Source Catalog</h1>
-  <p>Browse publisher archives and add just the ones you want. Newest additions appear first.</p></div></div>
+  <p>Browse publisher archives and add just the ones you want.</p></div>
+   <div class="source-catalog-layout" role="group" aria-label="Catalog layout">
+    <button type="button" data-catalog-layout="grid">${icon('grid')}<span>Grid</span></button>
+    <button type="button" data-catalog-layout="list">${icon('list')}<span>List</span></button>
+   </div></div>
   <div class="source-filter-row" hidden><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…">
    <select aria-label="Filter catalog by category"><option value="">All categories</option></select>
    <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="new">New</option></select>
@@ -352,6 +362,16 @@ async function renderSourceCatalog(c){
  </section>`;
  const page=c.querySelector('.source-pack-page'), list=page.querySelector('ul'), status=page.querySelector('[role=status]');
  const filters=page.querySelector('.source-filter-row'), search=filters.querySelector('input'), [category,mode]=filters.querySelectorAll('select');
+ const toggles=page.querySelectorAll('[data-catalog-layout]');
+ const setLayout=next=>{
+  layout=next;list.dataset.layout=layout;
+  for(const toggle of toggles)toggle.setAttribute('aria-pressed',String(toggle.dataset.catalogLayout===layout));
+ };
+ setLayout(layout);
+ for(const toggle of toggles)toggle.addEventListener('click',()=>{
+  setLayout(toggle.dataset.catalogLayout);
+  try{localStorage.setItem('rdm-source-catalog-layout',layout)}catch{}
+ });
  try{
   const {items}=await api('/sources/catalog');
   const sorted=items.sort((a,b)=>(b.added_on||'').localeCompare(a.added_on||'')||a.name.localeCompare(b.name));
@@ -360,18 +380,20 @@ async function renderSourceCatalog(c){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
-  const addedLink=(id,name)=>`<a href="/admin/sources/${id}" aria-label="${e('View '+name)}">Added</a>`;
+  const addedLink=(id,name)=>`<a class="source-catalog-action is-added" href="/admin/sources/${id}" aria-label="${e('View '+name)}">Added</a>`;
   list.innerHTML=sorted.map(x=>{
    const isNew=latest!==''&&x.added_on===latest, titles=x.titles||[];
    const issueCount=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?shownCount(x.issue_count):'Issue count not yet checked';
    let host='';try{host=new URL(x.url).hostname}catch{}
-   return `<li data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-added="${x.configured_id?'yes':''}">
-    <div><div class="source-catalog-name"><strong>${e(x.name)}</strong>${isNew?'<span class="pill">New</span>':''}</div>
-    <small>${e(x.category)}${host?' · '+e(host):''}</small>
-    <small><b>${e(issueCount)}</b>${x.checked_on?' · Last checked '+e(x.checked_on):''}</small>
-    ${x.description?'<p>'+e(x.description)+'</p>':''}
-    ${titles.length>1?`<details><summary>Featured titles</summary><ul>${titles.map(t=>`<li><b>${e(t.name)}</b> · ${e(shownCount(t.issue_count))}<p>${e(t.description)}</p></li>`).join('')}</ul></details>`:''}</div>
-    ${x.configured_id?addedLink(x.configured_id,x.name):`<button type="button" aria-label="${e('Add '+x.name)}" data-source-pack-key="${e(x.key)}">${sourceIcon('add')}<span>Add</span></button>`}
+   return `<li data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
+    <div class="source-catalog-content">
+     <div class="source-catalog-kicker"><span class="source-catalog-mark">${icon('archive')}</span><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${isNew?'<span class="source-catalog-new">New</span>':''}</div>
+     <strong class="source-catalog-name">${e(x.name)}</strong>
+     <small class="source-catalog-host">${e(host)}</small>
+     ${x.description?'<p class="source-catalog-description">'+e(x.description)+'</p>':''}
+     ${titles.length>1?`<details><summary>Featured titles</summary><ul>${titles.map(t=>`<li><b>${e(t.name)}</b> · ${e(shownCount(t.issue_count))}<p>${e(t.description)}</p></li>`).join('')}</ul></details>`:''}
+    </div>
+    <div class="source-catalog-footer"><div class="source-catalog-count"><b>${e(issueCount)}</b>${x.checked_on?'<small>Checked '+e(x.checked_on)+'</small>':''}</div>${x.configured_id?addedLink(x.configured_id,x.name):`<button type="button" class="source-catalog-action" aria-label="${e('Add '+x.name)}" data-source-pack-key="${e(x.key)}">${sourceIcon('add')}<span>Add</span></button>`}</div>
    </li>`;
   }).join('');
   filters.hidden=false;
@@ -395,7 +417,7 @@ async function renderSourceCatalog(c){
     button.outerHTML=addedLink(r.id,name);
     row.dataset.added='yes';
     if(mode.value==='available')mode.value='';
-    filter();row.querySelector(':scope > a')?.focus();
+    filter();row.querySelector('a.source-catalog-action')?.focus();
     toast(r.queued?name+' added and queued for scanning.':name+' is configured.');
    }catch(err){button.disabled=false;span.textContent='Add';status.textContent=err.message;}
   });
