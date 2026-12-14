@@ -16,3 +16,5 @@ These are small catalog thumbnails of published cover art. They do not change th
 | Wintermoot | [Book Three: Arête and Anthrome](https://wintermoot.com/), supplied cover, Nathan Shafer. |
 | VeeFriends | [Issue 17](https://veefriends.com/comics), VeeFriends. |
 | Space Ranger Fred | [Stories From His Little Red Rocket, Issue 1](https://www.spacerangerfred.com/freebies/space-ranger-fred-comic-books/), creator’s comic archive. |
+
+The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning) catalog entry uses the supplied Wildfire cover by David Hahn (Dark Horse Comics).
