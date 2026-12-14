@@ -4,7 +4,7 @@ const parts=location.pathname.split('/').filter(Boolean), root=parts[0]||'discov
 const publicOverview=root==='public-domain'&&!id;
 const discoveryOverview=!id&&root==='discover';
 const requestedTitleSort=new URLSearchParams(location.search).get('sort');
-const titleSorts=publicOverview?['issues','az','new','old']:['issues','added','new','old','az'];
+const titleSorts=publicOverview?['issues','az','new','old']:['issues','added','new','old','year-new','year-old','az'];
 const titleDefaultSort=titleSorts.includes(requestedTitleSort)?requestedTitleSort:(publicOverview?'issues':'added');
 let data={issues:[],publications:[],sources:[],jobs:[],folder:'',root:''},query='',sort=discoveryOverview||publicOverview?titleDefaultSort:'new',matches=null,searchToken=0,timer,ready=false,decade='',remotePage=1,remoteResults=null,remoteBusy=false;
 const link=(url,label,cls='')=>`<a class="btn ${cls}" href="${e(url)}">${label}</a>`;
@@ -134,12 +134,25 @@ async function toggleAutoDownload(input){
  finally{autoDownloadPending=false;showAutoDownload()}
 }
 function visibleIssues(){const recent=recentOnly?new Set((libraryUpdates.get(id)||[]).map(i=>i.id)):null;return data.issues.filter(i=>(root!=='library'||i.downloaded)&&(root!=='public-domain'||!!i.rights)&&(root!=='discover'||!i.rights)&&(!decade||(Number(i.date.slice(0,4))>=Number(decade)&&Number(i.date.slice(0,4))<Number(decade)+10))&&(!id||i.publication_id===id)&&(!recent||recent.has(i.id))&&(!query.trim()||(matches?matches.includes(i.id):[i.publication,i.title,i.date,i.description].join(' ').toLowerCase().includes(query.trim().toLowerCase())))).sort((a,b)=>sort==='az'?(a.publication+' '+a.title).localeCompare(b.publication+' '+b.title):sort==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date)||b.id-a.id)}
+function latestYear(issues){
+ return issues.reduce((best,i)=>Math.max(best,Number(/^(\d{4})(?:$|-)/.exec(i.date||'')?.[1])||0),0);
+}
+function compareYears(a,b,mode){
+ if(a===b)return 0;
+ if(!a)return 1;
+ if(!b)return -1;
+ return mode==='year-old'?a-b:b-a;
+}
 function discoverTitleOrder(groups,mode){
  const rows=[...groups.values()];
  const byAdded=(a,b)=>Number(b[0].publication_id)-Number(a[0].publication_id);
  const byTitle=(a,b)=>a[0].publication.localeCompare(b[0].publication)||byAdded(a,b);
  if(mode==='issues')return rows.sort((a,b)=>b.length-a.length||byTitle(a,b));
  if(mode==='az')return rows.sort(byTitle);
+ if(mode==='year-new'||mode==='year-old'){
+  const years=new Map(rows.map(items=>[items,latestYear(items)]));
+  return rows.sort((a,b)=>compareYears(years.get(a),years.get(b),mode)||byTitle(a,b));
+ }
  if(mode==='new'||mode==='old'){
   const dates=new Map(rows.map(items=>[items,items.reduce((best,i)=>i.date&&(!best||(mode==='new'?i.date>best:i.date<best))?i.date:best,'')]));
   return rows.sort((a,b)=>{
@@ -243,7 +256,7 @@ function discoverTitleRow(items,category){
  return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+discoverArt(items,true)+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(first.publication)+'</a><span>'+(publicOverview?'':'<span class="discover-category">'+e(category||'General Collections')+'</span> · ')+items.length+' '+(items.length===1?'issue':'issues')+(saved?' · '+saved+' saved':'')+'</span></div><a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+first.publication)+'">'+pubIcon('read')+'<span>Browse</span></a></article>';
 }
 function discoverOverview(){
- return `<div class="discover-overview"><section class="discover-head"><div class="discover-kicker"><span class="eyebrow">The reading room</span><a class="discover-manage" href="/admin/sources">${sourceIcon('scan')}<span>Manage sources</span></a></div><h1>Discover magazines</h1><p>Pick a magazine to browse its issues.</p></section><dl class="discover-insights" id="stats" aria-label="Catalog and library totals"></dl><div class="toolbar discover-toolbar"><input type="search" class="search" id="search" aria-label="Search magazines and issues" placeholder="Search magazines or issues…" value="${e(query)}"><select id="sort" aria-label="Sort magazines"><option value="added">Recently added</option><option value="issues">Most issues</option><option value="new">Latest issue</option><option value="old">Earliest issue</option><option value="az">Title A–Z</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Magazines</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`
+ return `<div class="discover-overview"><section class="discover-head"><div class="discover-kicker"><span class="eyebrow">The reading room</span><a class="discover-manage" href="/admin/sources">${sourceIcon('scan')}<span>Manage sources</span></a></div><h1>Discover magazines</h1><p>Pick a magazine to browse its issues.</p></section><dl class="discover-insights" id="stats" aria-label="Catalog and library totals"></dl><div class="toolbar discover-toolbar"><input type="search" class="search" id="search" aria-label="Search magazines and issues" placeholder="Search magazines or issues…" value="${e(query)}"><select id="sort" aria-label="Sort magazines"><option value="added">Recently added</option><option value="issues">Most issues</option><option value="new">Latest issue</option><option value="old">Earliest issue</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option><option value="az">Title A–Z</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Magazines</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`
 }
 function discoverTotals(){
  const titles=new Set(), saved=data.issues.filter(i=>i.downloaded);
@@ -373,11 +386,13 @@ async function renderSourceCatalog(c){
    <select aria-label="Filter catalog by category"><option value="">All categories</option></select>
    <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="new">New</option></select>
   </div>
-  <p class="source-list-note" role="status" aria-live="polite">Loading source catalog…</p><ul class="source-pack-results"></ul>
+  <div class="source-catalog-sortbar"><p class="source-list-note" role="status" aria-live="polite">Loading source catalog…</p>
+   <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select></div>
+  <ul class="source-pack-results"></ul>
  </section>`;
  const page=c.querySelector('.source-pack-page'), list=page.querySelector('ul'), status=page.querySelector('[role=status]');
  const filters=page.querySelector('.source-filter-row'), search=filters.querySelector('input'), [category,mode]=filters.querySelectorAll('select');
- const toggles=page.querySelectorAll('[data-catalog-layout]');
+ const toggles=page.querySelectorAll('[data-catalog-layout]'), order=page.querySelector('.source-catalog-sortbar select');
  const setLayout=next=>{
   layout=next;list.dataset.layout=layout;
   for(const toggle of toggles)toggle.setAttribute('aria-pressed',String(toggle.dataset.catalogLayout===layout));
@@ -410,11 +425,11 @@ async function renderSourceCatalog(c){
   };
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
   const addedLink=(id,name)=>`<a class="source-catalog-action is-added" href="/admin/sources/${id}" aria-label="${e('View '+name)}">Added</a>`;
-  list.innerHTML=sorted.map(x=>{
+  list.innerHTML=sorted.map((x,index)=>{
    const isNew=latest!==''&&recency(x)===latest, titles=x.titles||[];
    const issueCount=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?shownCount(x.issue_count):'Issue count not yet checked';
    let host='';try{host=new URL(x.url).hostname}catch{}
-   return `<li data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
+   return `<li data-index="${index}" data-year="${x.latest_issue_year||0}" data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
     <div class="source-catalog-content">
      ${art(x)}
      <div class="source-catalog-kicker"><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${isNew?'<span class="source-catalog-new">New</span>':''}</div>
@@ -423,10 +438,16 @@ async function renderSourceCatalog(c){
      ${x.description?'<p class="source-catalog-description">'+e(x.description)+'</p>':''}
      ${titles.length>1?`<details><summary>Featured titles</summary><ul>${titles.map(t=>`<li><b>${e(t.name)}</b> · ${e(shownCount(t.issue_count))}<p>${e(t.description)}</p></li>`).join('')}</ul></details>`:''}
     </div>
-    <div class="source-catalog-footer"><div class="source-catalog-count"><b>${e(issueCount)}</b>${x.checked_on?'<small>Checked '+e(x.checked_on)+'</small>':''}</div>${x.configured_id?addedLink(x.configured_id,x.name):`<button type="button" class="source-catalog-action" aria-label="${e('Add '+x.name)}" data-source-pack-key="${e(x.key)}">${sourceIcon('add')}<span>Add</span></button>`}</div>
+    <div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>${e(issueCount)}</b><span class="source-catalog-year" title="Latest known issue year">· ${x.latest_issue_year?'Latest '+e(x.latest_issue_year):'Year unknown'}</span></div>${x.checked_on?'<small>Checked '+e(x.checked_on)+'</small>':''}</div>${x.configured_id?addedLink(x.configured_id,x.name):`<button type="button" class="source-catalog-action" aria-label="${e('Add '+x.name)}" data-source-pack-key="${e(x.key)}">${sourceIcon('add')}<span>Add</span></button>`}</div>
    </li>`;
   }).join('');
-  filters.hidden=false;
+  filters.hidden=false;order.hidden=false;
+  order.addEventListener('change',()=>{
+   const mode=order.value;
+   const rows=[...list.children].sort((a,b)=>
+    (mode==='added'?0:compareYears(Number(a.dataset.year),Number(b.dataset.year),mode))||Number(a.dataset.index)-Number(b.dataset.index));
+   for(const row of rows)list.append(row);
+  });
   const filter=()=>{
    const query=search.value.toLowerCase().trim();let found=0, available=0;
    for(const row of list.children){

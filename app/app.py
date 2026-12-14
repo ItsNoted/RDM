@@ -729,6 +729,11 @@ def add_source(x:SourceIn):
 @app.get('/api/sources/catalog')
 def source_catalog():
     configured = {row['url']:row['id'] for row in sql('SELECT id,url FROM sources')}
+    current_year=datetime.now(timezone.utc).year
+    known_years={row['source_id']:row['year'] for row in sql(
+        "SELECT source_id, max(CAST(substr(date,1,4) AS INTEGER)) AS year FROM issues "
+        "WHERE source_id IS NOT NULL AND (date GLOB '[0-9][0-9][0-9][0-9]' OR date GLOB '[0-9][0-9][0-9][0-9]-*') "
+        "AND CAST(substr(date,1,4) AS INTEGER) BETWEEN 1000 AND ? GROUP BY source_id", (current_year+1,))}
     items = []
     for key,x in SOURCE_PACK_BY_KEY.items():
         titles = [dict(**t, description=PUBLICATION_DESCRIPTIONS.get(unicodedata.normalize('NFKC',' '.join(t['name'].split())).casefold(),''))
@@ -742,8 +747,13 @@ def source_catalog():
         cover_link=x.get('cover_link') or ''
         if urlparse(cover_link).scheme!='https':
             cover_link=''
+        source_id=configured.get(x['url'])
+        snapshot_year=x.get('latest_issue_year')
+        snapshot_year=snapshot_year if type(snapshot_year) is int and 1000<=snapshot_year<=current_year+1 else 0
+        latest_issue_year=max(known_years.get(source_id,0),snapshot_year) or None
         items.append(dict(key=key,name=x['name'],url=x['url'],category=x['category'],kind=x['kind'],
-                          configured_id=configured.get(x['url']),issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
+                          configured_id=source_id,issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
+                          latest_issue_year=latest_issue_year,
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
                           cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link))
     return {'items':items}
