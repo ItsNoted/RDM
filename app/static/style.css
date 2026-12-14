@@ -219,22 +219,37 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 
 .auto-global-row{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;padding:.7rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.auto-global-row label{margin:0;font-weight:650}.auto-global-row [role=status]{font-size:.83rem;color:#a0afb4}
 
-/* Discover catalog: a slim, unboxed totals strip rather than stat cards. */
+/* Discover overview: flat heading and one continuous metrics band. */
 .discover-head{margin:0 0 .65rem}
-.discover-kicker{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:0 0 .1rem;flex-wrap:wrap}
-.discover-manage{display:inline-flex;align-items:center;gap:.33rem;min-height:30px;color:var(--accent);font-size:.81rem;font-weight:650;text-decoration:none;white-space:nowrap}
+.discover-head h1{font-size:clamp(1.8rem,4vw,2.55rem);letter-spacing:-.045em;line-height:1.12;margin:0}
+#content:has(>.discover-page){padding-top:1.2rem}
+.discover-topline{display:flex;align-items:center;justify-content:space-between;gap:.65rem;margin:0 0 .65rem}
+.discover-topline h1{font-size:clamp(1.28rem,3.2vw,2rem)}
+.discover-manage{display:inline-flex;align-items:center;gap:.38rem;min-height:38px;flex:none;color:var(--accent);font-size:.82rem;font-weight:650;text-decoration:none;white-space:nowrap}
+.discover-manage-short{display:none}
 .discover-manage:hover{text-decoration:underline;text-underline-offset:3px}
 .discover-manage:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.discover-head h1{font-size:clamp(1.8rem,4vw,2.55rem);letter-spacing:-.045em;line-height:1.12;margin:0}
-.discover-head p{color:var(--muted);margin:.3rem 0 0;font-size:.88rem}
-.discover-insights{display:flex;flex-wrap:wrap;gap:.42rem 0;align-items:center;border-block:1px solid var(--line);padding:.48rem 0;margin:0 0 .85rem}
-.discover-insights>div{display:flex;align-items:baseline;gap:.42rem;min-width:0;padding:0 .78rem;border-inline-start:1px solid var(--line)}
-.discover-insights>div:first-child{border:0;padding-inline-start:0}
-.discover-insights dt{font-size:.78rem;color:var(--muted);line-height:1.1;white-space:nowrap;order:2}
-.discover-insights dd{margin:0;font-size:1rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.discover-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;align-items:center;min-height:62px;margin:0 0 .8rem;padding:.53rem 0;border-radius:6px;background:linear-gradient(100deg,#1b2b2b,#182125 75%);border-block:1px solid #36504b}
+.discover-insights>div{display:grid;gap:.21rem;min-width:0;padding:0 .95rem;border-inline-start:1px solid #39504c}
+.discover-insights>div:first-child{border:0}
+.discover-insights dt{display:flex;align-items:center;gap:.34rem;font-size:.77rem;font-weight:580;color:#aabdbd;line-height:1.1}
+.discover-insights dt svg{flex:none;width:.84rem;height:.84rem;color:var(--accent)}
+.discover-insights dd{margin:0;font-size:1.38rem;font-weight:735;line-height:1.12;font-variant-numeric:tabular-nums;letter-spacing:-.035em;color:#effaf7;white-space:nowrap}
 .discover-toolbar{margin:0 0 .8rem}
+.discover-page .discover-toolbar{margin-bottom:.44rem}
+.discover-page .discover-toolbar select{min-height:44px}
 .discover-overview #resultTitle{font-size:1.05rem;margin:0 0 .7rem}
-@media(max-width:485px){.discover-insights{display:grid;grid-template-columns:.7fr 1fr 1.05fr;gap:0;padding:.32rem 0;margin-bottom:.7rem}.discover-insights>div{display:grid;gap:.15rem;padding:0 .48rem}.discover-insights dt{font-size:.72rem;white-space:normal}.discover-insights dd{font-size:.97rem}.discover-kicker .eyebrow{font-size:.67rem;letter-spacing:.12em}.discover-manage{font-size:.74rem}.discover-toolbar .search{min-width:0}.discover-toolbar select{max-width:46%;font-size:.83rem}}
+@media(max-width:485px){
+ #content:has(>.discover-page){padding-top:.8rem}
+ .discover-manage{min-height:40px;font-size:.78rem}.discover-manage-short{display:inline}.discover-manage-full{display:none}
+ .discover-topline{margin-bottom:.42rem}
+ .discover-insights{grid-template-columns:.8fr 1fr 1fr;min-height:55px;margin-bottom:.65rem}
+ .discover-insights>div{padding-inline:.48rem;gap:.18rem}
+ .discover-insights dt{font-size:.69rem}
+ .discover-insights dt svg{display:none}
+ .discover-insights dd{font-size:clamp(1rem,4.4vw,1.3rem)}
+ .discover-toolbar .search{min-width:0}.discover-toolbar select{max-width:46%;font-size:.83rem}
+}
 
 .source-filter-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.48rem 0}.source-filter-row input{flex:1 1 13rem;max-width:24rem;min-width:0}.source-filter-row [role=status]{font-size:.78rem;color:var(--muted);white-space:nowrap}.source-list li[hidden]{display:none!important}
 
