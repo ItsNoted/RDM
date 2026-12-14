@@ -33,7 +33,7 @@ You don’t have to wait for every source to finish. Automatic PDF downloads are
 
 ## Sources
 
-RDM starts with **24 sources**. The bundled **Source Catalog** lists **200 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Either year sort uses the latest known issue year and leaves undated entries last. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. New eligible sources start scanning automatically without downloading PDFs. Sources you already configured stay unchanged. Choose **Add all new** to add only the unconfigured sources from the latest catalog batch. Initial scans run one at a time with a brief pause between them, without starting PDF downloads.
+RDM starts with **24 sources**. The bundled **Source Catalog** lists **200 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Either year sort uses the latest known issue year and leaves undated entries last. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. RDM checks the official catalog for additional optional sources about daily. Use **Check for updates** to check sooner. Newly listed sources show in **New**, with no reinstall or rebuild required. Nothing is added or scanned until you choose **Add**. **Add all new** adds only the unconfigured sources in the newest batch. Eligible sources then scan one at a time without starting PDF downloads. Your existing sources are not changed. If the update host is unreachable or the feed is invalid, the last saved catalog stays available, or the bundled catalog if no update has been downloaded.
 
 ### Add a source by URL
 
@@ -43,6 +43,39 @@ RDM starts with **24 sources**. The bundled **Source Catalog** lists **200 sourc
 4. Save. RDM queues an initial scan for new archives and feeds. A **Direct PDF** is added as a listing without a scan, and catalog-only websites still require a manual scan. Check progress in **Sources**. The initial scan catalogs issues without downloading PDFs.
 
 Use an official or authorized archive. A URL can open in a browser without offering a downloadable issue; RDM does not bypass sign-ins or paywalls. See [Contributing](CONTRIBUTING.md) if you want to share a source with other installs.
+
+
+### Publish optional catalog updates
+
+The starter sources and existing catalog are bundled. Future optional additions that work with the built-in direct publisher scanner can be published by updating `app/source_catalog_feed.json` on the public `catalog-feed` branch of this repository. The app reads only that fixed address:
+
+```text
+https://raw.githubusercontent.com/ItsNoted/Reader-Discovery-Manager/catalog-feed/app/source_catalog_feed.json
+```
+
+To bootstrap the feed, create the branch from the release that contains the empty revision-zero file. Keep the branch public. Publish cumulative snapshots, increase `revision` for each change, and assign one new UTC timestamp to all entries in a batch. Don’t reuse an old revision number or move the branch backward. Test at least five distinct, complete publisher-authorized issues for each new listing. Only include listings whose official archive links those PDFs directly, on the same HTTPS host, with a recognizable whole-issue label such as **Download full issue**, **Issue 12**, or **May 2025**.
+
+```json
+{
+  "schema_version": 1,
+  "revision": 1,
+  "entries": [
+    {
+      "name": "Example Magazine",
+      "url": "https://publisher.example.com/issues/",
+      "category": "Computing & Gaming",
+      "description": "The publisher’s archive of complete monthly issues.",
+      "scanner": "direct-publisher-pdf-v1",
+      "issue_count": 42,
+      "checked_on": "2026-12-14",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-14T18:00:00Z"
+    }
+  ]
+}
+```
+
+The feed contains metadata only. Don’t include scanner code, custom rules, credentials, query strings, preview files, or cover URLs. An archive requiring another scanner or a redirect must be supported in a new release first. Updating the feed alone does not require a rebuild. The last successful snapshot is saved with your app data. Set `RDM_CATALOG_AUTO_CHECK=0` to turn off scheduled checks while keeping the manual button.
 
 ## Storage and upgrades
 

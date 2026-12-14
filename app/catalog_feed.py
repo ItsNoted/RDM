@@ -1,0 +1,307 @@
+"""Optional, data-only source updates from RDM's own public catalog branch."""
+from datetime import date, datetime, timedelta, timezone
+import json
+import os
+from pathlib import Path
+import re
+import tempfile
+import threading
+import time
+import unicodedata
+from urllib.parse import quote, unquote, urljoin, urlsplit
+
+URL = 'https://raw.githubusercontent.com/ItsNoted/Reader-Discovery-Manager/catalog-feed/app/source_catalog_feed.json'
+SCHEMA_VERSION = 1
+KIND = 'catalog_publisher'
+SCANNER = 'direct-publisher-pdf-v1'
+MAX_BYTES = 384 * 1024
+MAX_ITEMS = 600
+DAILY = 24 * 60 * 60
+RETRY = 60 * 60
+MANUAL_COOLDOWN = 30
+MAX_SCAN = 500
+
+STAMP = re.compile(r'20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z')
+TEXT_CONTROL = re.compile(r'[<>\x00-\x1f\x7f]')
+HOST_LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
+PRIVATE_SUFFIXES = {'local', 'localhost', 'internal', 'intranet', 'test', 'invalid', 'example', 'onion', 'lan', 'home', 'corp', 'arpa'}
+EMPTY = {'schema_version': SCHEMA_VERSION, 'revision': 0, 'entries': []}
+ENTRY_KEYS = {'name', 'url', 'category', 'description', 'scanner', 'issue_count', 'checked_on',
+              'latest_issue_year', 'catalog_batch'}
+
+# The shipped scanner accepts direct, explicitly labeled full issues only. No
+# remote selectors, regexes, behaviors, redirects to other origins or readers.
+ISSUE_LABEL = re.compile(
+    r'(?:download(?: the)?(?: full| complete)? (?:issue|pdf)(?:\s*[#:]?\s*\d+)?|'
+    r'(?:full|complete) (?:issue|pdf)|'
+    r'issue\s*[#:]?\s*\d+[\w./ –—-]*(?:\(pdf\))?|'
+    r'(?:vol(?:ume)?\.?\s*\d+.*(?:issue|no\.)\s*\d+)|'
+    r'(?:spring|summer|fall|autumn|winter|january|february|march|april|may|june|july|'
+    r'august|september|october|november|december)(?:/[a-z]+)?\s+\d{4}(?:\s*\(pdf\))?)',
+    re.I)
+NOT_ISSUE = re.compile(r'\b(?:sample|excerpt|preview|media kit|advertising|supplement|contents|draft|article)\b', re.I)
+
+
+def _utc(sec):
+    return datetime.fromtimestamp(sec, timezone.utc)
+
+
+def _stamp(sec):
+    return _utc(sec).strftime('%Y-%m-%dT%H:%M:%SZ') if sec is not None else None
+
+
+def _plain(value, lo, hi):
+    if (type(value) is not str or not lo <= len(value) <= hi or value != value.strip()
+            or TEXT_CONTROL.search(value) or any(unicodedata.category(c) in {'Cc', 'Cf', 'Cs'} for c in value)):
+        raise ValueError('Invalid feed text')
+    return value
+
+
+def _pairs(pairs):
+    out = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValueError('Duplicate JSON key')
+        out[key] = value
+    return out
+
+
+def _json(blob, limit=MAX_BYTES):
+    if len(blob) > limit:
+        raise ValueError('Catalog feed is too large')
+    return json.loads(blob.decode('utf-8'), object_pairs_hook=_pairs)
+
+
+def public_origin(url):
+    """Validate a canonical public-looking HTTPS origin without DNS or fetching."""
+    if type(url) is not str or len(url) > 480 or not url.startswith('https://'):
+        raise ValueError('Invalid publisher URL')
+    p = urlsplit(url)
+    host = p.hostname or ''
+    labels = host.split('.')
+    if (not host or not host.isascii() or p.netloc != host or len(host) > 253 or len(labels) < 2
+            or not all(HOST_LABEL.fullmatch(x) for x in labels)
+            or labels[-1] in PRIVATE_SUFFIXES or not re.fullmatch(r'[a-z][a-z0-9-]{1,62}', labels[-1])
+            or p.query or p.fragment or '?' in url or '#' in url or '\\' in url
+            or p.scheme != 'https' or url != 'https://' + host + p.path):
+        raise ValueError('Use a public publisher HTTPS URL without ports, credentials, queries or fragments')
+    return p
+
+
+def publisher_url(url):
+    p = public_origin(url)
+    if (p.path and not re.fullmatch(r'/[A-Za-z0-9._~/-]*', p.path)
+            or '//' in p.path or any(x in {'.','..'} for x in p.path.split('/'))
+            or p.path.lower().endswith('.pdf')):
+        raise ValueError('Use a stable publisher archive page')
+    return url
+
+
+def document_url(archive, href):
+    """Same-origin PDF links from an explicitly added compiled-adapter source."""
+    try:
+        base = public_origin(archive)
+        url = urljoin(archive, href).split('#', 1)[0]
+        p = public_origin(url)
+        path = unquote(p.path)
+        if (p.hostname != base.hostname or not path.lower().endswith('.pdf') or len(path) > 425
+                or not re.fullmatch(r'/[A-Za-z0-9._~()/ -]+', path) or '//' in path
+                or any(x in {'.','..'} for x in path.split('/'))):
+            return ''
+        return 'https://' + p.hostname + quote(path, safe='/~()')
+    except (ValueError, TypeError):
+        return ''
+
+
+def name_key(value):
+    return unicodedata.normalize('NFKC',' '.join(value.split())).casefold()
+
+
+def url_key(value):
+    p = urlsplit(value)
+    host = p.hostname or ''
+    return host.removeprefix('www.') + unquote(p.path).rstrip('/') + ('?' + p.query if p.query else '')
+
+
+def validate(blob, categories, now):
+    raw = _json(blob)
+    if (type(raw) is not dict or set(raw) != {'schema_version','revision','entries'}
+            or type(raw['schema_version']) is not int or raw['schema_version'] != SCHEMA_VERSION
+            or type(raw['revision']) is not int or not 0 <= raw['revision'] <= 2_147_483_647
+            or type(raw['entries']) is not list or len(raw['entries']) > MAX_ITEMS):
+        raise ValueError('Unsupported catalog feed schema')
+    if not raw['revision'] and raw['entries']:
+        raise ValueError('The empty seed is the only revision zero')
+    seen, names = set(), set()
+    items = []
+    utc = _utc(now)
+    for x in raw['entries']:
+        if type(x) is not dict or set(x) != ENTRY_KEYS:
+            raise ValueError('Unknown catalog entry fields')
+        url = publisher_url(x['url'])
+        key = url_key(url)
+        name = _plain(x['name'],1,100)
+        description = _plain(x['description'],1,360)
+        if (key in seen or name_key(name) in names
+                or type(x['category']) is not str or x['category'] not in categories
+                or x['scanner'] != SCANNER or type(x['scanner']) is not str
+                or type(x['issue_count']) is not int or not 1 <= x['issue_count'] <= 100_000
+                or type(x['latest_issue_year']) is not int or not 1700 <= x['latest_issue_year'] <= utc.year+1
+                or type(x['checked_on']) is not str or not re.fullmatch(r'20\d{2}-\d{2}-\d{2}',x['checked_on'])
+                or type(x['catalog_batch']) is not str or not STAMP.fullmatch(x['catalog_batch'])):
+            raise ValueError('Invalid or duplicate catalog entry')
+        checked = date.fromisoformat(x['checked_on'])
+        batch = datetime.fromisoformat(x['catalog_batch'].replace('Z','+00:00'))
+        if checked > (utc+timedelta(days=1)).date() or batch > utc+timedelta(days=1):
+            raise ValueError('Invalid catalog date')
+        seen.add(key)
+        names.add(name_key(name))
+        # No external covers or previews: simply opening the catalog must never
+        # cause a network request to a previously unconfigured publisher.
+        items.append(dict(name=name,url=url,category=x['category'],description=description,
+                          issue_count=x['issue_count'],checked_on=x['checked_on'],
+                          latest_issue_year=x['latest_issue_year'],catalog_batch=x['catalog_batch'],
+                          added_on=batch.date().isoformat(),kind=KIND,starter=False,enabled=True))
+    return raw,tuple(items)
+
+
+def scan(doc, source, issue, issue_date):
+    seen = set()
+    for a in doc.select('a[href]'):
+        label = ' '.join(a.get_text(' ',strip=True).split()) or (a.get('aria-label') or a.get('title') or '').strip()
+        if not 1 <= len(label) <= 150 or not ISSUE_LABEL.fullmatch(label) or NOT_ISSUE.search(label):
+            continue
+        url = document_url(source['url'],a['href'])
+        if not url or url in seen or NOT_ISSUE.search(unquote(urlsplit(url).path).replace('_',' ')):
+            continue
+        title = label
+        if label.lower().startswith(('download','full','complete')):
+            title = Path(unquote(urlsplit(url).path)).stem.replace('_',' ').replace('-',' ')
+        issue(source['id'],source['name'],title,issue_date(title),url,page=source['url'])
+        seen.add(url)
+        if len(seen) >= MAX_SCAN:
+            break
+    return len(seen)
+
+
+class CatalogFeed:
+    def __init__(self, path, categories, fetch, clock=time.time):
+        self.path = path
+        self.categories = frozenset(categories)
+        self.fetch = fetch
+        self.clock = clock
+        self._state = threading.Lock()
+        self._run = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._feed = EMPTY
+        self._items = ()
+        self._attempt = self._success = None
+        self._failed = False
+        self._load()
+
+    def _load(self):
+        try:
+            with self.path.open('rb') as f:
+                data = _json(f.read(MAX_BYTES+4097),MAX_BYTES+4096)
+            if type(data) is not dict or set(data) != {'feed','attempt','success','failed'}:
+                raise ValueError('Invalid feed cache')
+            now = self.clock()
+            for field in ('attempt','success'):
+                sec = data[field]
+                if sec is not None and (type(sec) is not int or not 0 <= sec <= now+DAILY):
+                    raise ValueError('Invalid cache timestamp')
+            if type(data['failed']) is not bool:
+                raise ValueError('Invalid feed cache')
+            self._feed,self._items = validate(json.dumps(data['feed'],ensure_ascii=False,separators=(',',':')).encode(),
+                                             self.categories,now)
+            self._attempt,self._success,self._failed = data['attempt'],data['success'],data['failed']
+        except (OSError,ValueError,TypeError,RecursionError):
+            # Corruption or no cache: the bundled catalog stays available.
+            pass
+
+    def _save(self, feed, attempt, success, failed):
+        directory = self.path.parent
+        filename = None
+        try:
+            with tempfile.NamedTemporaryFile(mode='wb',dir=directory,prefix='.catalog-feed-',delete=False) as f:
+                filename = f.name
+                f.write(json.dumps(dict(feed=feed,attempt=attempt,success=success,failed=failed),
+                                   ensure_ascii=False,separators=(',',':')).encode())
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(filename,self.path)
+        finally:
+            if filename:
+                Path(filename).unlink(missing_ok=True)
+
+    def items(self):
+        with self._state:
+            # Interface exposes a snapshot; callers cannot modify the cache.
+            return tuple(dict(x) for x in self._items)
+
+    def status(self):
+        with self._state:
+            return dict(available=self._success is not None,stale=self._failed,checked_at=_stamp(self._success),
+                        attempted_at=_stamp(self._attempt),revision=self._feed['revision'],items=len(self._items))
+
+    def _request(self):
+        started=time.monotonic()
+        with self.fetch(URL,timeout=(4,5),same_origin=True,no_redirects=True) as r:
+            if r.url != URL or r.status_code != 200:
+                raise ValueError('Unexpected catalog feed response')
+            if int(r.headers.get('Content-Length','0')) > MAX_BYTES:
+                raise ValueError('Catalog feed is too large')
+            body = bytearray()
+            for part in r.iter_content(4096):
+                body.extend(part)
+                if len(body)>MAX_BYTES or time.monotonic()-started>12:
+                    raise ValueError('Catalog feed transfer exceeded limits')
+        return validate(bytes(body),self.categories,self.clock())
+
+    def refresh(self, force=False):
+        if not self._run.acquire(blocking=False):
+            return 'busy'
+        try:
+            now = int(self.clock())
+            with self._state:
+                attempt,success,failed = self._attempt,self._success,self._failed
+                old = self._feed
+            interval = MANUAL_COOLDOWN if force else RETRY if failed else DAILY
+            if attempt is not None and now-attempt < interval:
+                return 'unchanged'
+            try:
+                new,items = self._request()
+                if new['revision'] < old['revision'] or (new['revision']==old['revision'] and new!=old):
+                    raise ValueError('Catalog feed revision rolled back or changed in place')
+                self._save(new,now,now,False)
+            except (OSError,ValueError,TypeError,RecursionError):
+                # Keep previously verified entries and persist the status only.
+                try:
+                    self._save(old,now,success,True)
+                except OSError:
+                    pass
+                with self._state:
+                    self._attempt,self._failed = now,True
+                return 'offline'
+            with self._state:
+                self._feed,self._items,self._attempt,self._success,self._failed = new,items,now,now,False
+            return 'updated' if new!=old else 'unchanged'
+        finally:
+            self._run.release()
+
+    def start(self):
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread=threading.Thread(target=self._loop,name='rdm-catalog-feed',daemon=True)
+        self._thread.start()
+
+    def close(self):
+        self._stop.set()
+
+    def _loop(self):
+        # Don't let feed latency block sign-in or catalog access on startup.
+        while not self._stop.is_set():
+            self.refresh()
+            self._stop.wait(60)
