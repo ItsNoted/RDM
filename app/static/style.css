@@ -318,6 +318,9 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 
 .discover-title-row .discover-browse{display:inline-flex;align-items:center;gap:6px;min-height:34px;white-space:nowrap}
 
-/* Account controls in the workspace header. */
-.header-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.5rem .75rem}.header-actions form{margin:0}.account-link{background:none;border:0;color:var(--muted);white-space:nowrap;font:inherit;text-decoration:none;padding:.4rem 0}.account-link:hover,.account-link:focus-visible{color:var(--accent);text-decoration:underline}
-@media(max-width:540px){.header-actions{gap:.35rem .6rem}.account-link{font-size:.8rem}}
+/* Account controls belong in Settings, not in the workspace header. */
+.account-settings{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.7rem 1rem}
+.account-settings h2{margin:0 0 .2rem}.account-settings p{color:var(--muted);margin:0}
+.account-settings-actions{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.account-settings-actions form{margin:0}
+.library-add-pdf{white-space:nowrap}
+@media(max-width:540px){.account-settings-actions .btn,.library-add-pdf{min-height:42px}}
