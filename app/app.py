@@ -398,7 +398,10 @@ def download(jid, iid, dest, event):
                 with connect(DB) as c:
                     c.execute('UPDATE issues SET local_path=?,size=?,pages=?,body=? WHERE id=?',
                               (str(path),received,pages,text,iid))
-                    c.execute("UPDATE jobs SET status='complete',received=?,total=?,speed=0,completed_at=? WHERE id=?",
+                    c.execute("""UPDATE jobs SET status='complete',received=?,total=?,speed=0,completed_at=?,
+                                 history_hidden=EXISTS(SELECT 1 FROM settings
+                                     WHERE key='auto_clear_completed_downloads' AND value='1')
+                                 WHERE id=?""",
                               (received,received,datetime.now(timezone.utc).isoformat(timespec='seconds'),jid))
             except Exception:
                 path.unlink(missing_ok=True)
@@ -863,7 +866,7 @@ def state(compact:bool=False, about:int=0):
             publication['description']=description
     sources=sql('SELECT * FROM sources ORDER BY id')
     missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources})
-    return dict(source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),daily_scan=daily_scanner.status(),download_paused=queue_paused,download_parallelism=download_parallelism,library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sources,source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
+    return dict(source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),daily_scan=daily_scanner.status(),download_paused=queue_paused,download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sources,source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
 @app.get('/api/indexer')
 def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999):
     if tag not in ('all','free','public-domain','unknown') or sort not in ('new','old','az') or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
@@ -1230,6 +1233,22 @@ def clear_completed():
 @app.post('/api/jobs/clear-failed')
 def clear_failed():
     return dismiss_history('failed')
+
+def auto_clear_completed_enabled():
+    return bool(sql("SELECT 1 FROM settings WHERE key='auto_clear_completed_downloads' AND value='1'",one=True))
+
+class AutoClearCompletedIn(BaseModel):
+    enabled: bool = Field(strict=True)
+
+@app.put('/api/jobs/auto-clear-completed')
+def set_auto_clear_completed(x:AutoClearCompletedIn):
+    with connect(DB,timeout=30) as c:
+        c.execute("""INSERT INTO settings(key,value) VALUES('auto_clear_completed_downloads',?)
+                     ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
+                  ('1' if x.enabled else '0',))
+        if x.enabled:
+            c.execute("UPDATE jobs SET history_hidden=1 WHERE status='complete' AND history_hidden=0")
+    return {'enabled':x.enabled}
 
 class QueuePauseIn(BaseModel):
     paused: bool

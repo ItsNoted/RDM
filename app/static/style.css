@@ -449,3 +449,7 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 .source-catalog-update-state{color:var(--muted);font-size:.78rem;margin:0;min-width:0;overflow-wrap:anywhere}
 .source-catalog-check{font-size:.8rem;min-height:44px;padding:.35rem .6rem;color:var(--accent)}
 .source-catalog-check:disabled{color:var(--muted)}
+
+#downloadHistoryForm{margin-top:1.25rem}
+.download-history-switch{display:flex;align-items:center;gap:.65rem}
+.download-history-switch input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--accent)}
