@@ -1275,6 +1275,121 @@
       "hosts": [
         "dl.dropboxusercontent.com"
       ]
+    },
+    {
+      "slug": "sabzi-squad",
+      "title": "Sabzi Squad",
+      "run_year": 2026,
+      "source": "https://forgebyte.app/books/#sabzi",
+      "description": "Haider Ali’s all-ages comics retell old fables with a team of vegetable superheroes. All nine published four-story volumes are included.",
+      "license": "Publisher-hosted; free for personal and classroom use",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/sabzi-squad.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "The Big Book of Sabzi Squad",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad/the-big-book-of-sabzi-squad.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "The Big Book of Sabzi Squad Fables",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad-fables/the-big-book-of-sabzi-squad-fables.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "The Big Book of Sabzi Squad Funny Fables",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad-funny-fables/the-big-book-of-sabzi-squad-funny-fables.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "The Big Book of Sabzi Squad Clever Tales",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad-clever-tales/the-big-book-of-sabzi-squad-clever-tales.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "The Big Book of Sabzi Squad Fable Friends",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad-fable-friends/the-big-book-of-sabzi-squad-fable-friends.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "The Big Book of Sabzi Squad Wise Tales",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad-wise-tales/the-big-book-of-sabzi-squad-wise-tales.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "The Big Book of Sabzi Squad Together Tales",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad-together-tales/the-big-book-of-sabzi-squad-together-tales.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "The Big Book of Sabzi Squad Thinking Tales",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad-thinking-tales/the-big-book-of-sabzi-squad-thinking-tales.pdf"
+        },
+        {
+          "issue_number": 9,
+          "title": "The Big Book of Sabzi Squad Fair and Square Tales",
+          "pages": 93,
+          "url": "https://forgebyte.app/books/the-big-book-of-sabzi-squad-fair-and-square-tales/the-big-book-of-sabzi-squad-fair-and-square-tales.pdf"
+        }
+      ],
+      "catalog_id": 45,
+      "hosts": [
+        "forgebyte.app"
+      ]
+    },
+    {
+      "slug": "moose-kid-comics",
+      "title": "Moose Kid Comics",
+      "run_year": 2014,
+      "source": "https://www.moosekidcomics.com/",
+      "description": "Jamie Smart’s all-ages British comics anthology. Includes all three regular issues and the 2015 Whopping Great Christmas Special.",
+      "license": "Creator-hosted; rights retained by the artists",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/moose-kid-comics.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 36,
+          "url": "https://www.moosekidcomics.com/MOOSEKID.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 36,
+          "url": "https://www.moosekidcomics.com/MOOSEKID2.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 36,
+          "url": "https://www.moosekidcomics.com/MooseKidComics3.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Christmas Special",
+          "pages": 16,
+          "url": "https://www.moosekidcomics.com/MOOSEKID_XMAS.pdf",
+          "edition": "Christmas Special"
+        }
+      ],
+      "catalog_id": 46,
+      "hosts": [
+        "www.moosekidcomics.com"
+      ]
     }
   ]
 }
