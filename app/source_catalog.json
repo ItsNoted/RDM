@@ -2072,5 +2072,175 @@
         "issue_count": 7
       }
     ]
+  },
+  {
+    "name": "Sempre Ferrari",
+    "url": "https://fca-sw.org/sempre-ferrari/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 154,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "Sempre Ferrari",
+        "issue_count": 154
+      }
+    ]
+  },
+  {
+    "name": "NSSDC News",
+    "url": "https://nssdc.gsfc.nasa.gov/nssdc_news/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 53,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "NSSDC News",
+        "issue_count": 53
+      }
+    ]
+  },
+  {
+    "name": "Wind in the Wires",
+    "url": "https://greatwaraviation.org/wind-in-the-wires/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 59,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "Wind in the Wires",
+        "issue_count": 59
+      }
+    ]
+  },
+  {
+    "name": "Windsock",
+    "url": "https://shgc.org.uk/magazines",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 275,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "Windsock",
+        "issue_count": 275
+      }
+    ]
+  },
+  {
+    "name": "Classic MG Club Newsletter",
+    "url": "https://www.classicmgclub.com/newsletter",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 103,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "Classic MG Club Newsletter",
+        "issue_count": 103
+      }
+    ]
+  },
+  {
+    "name": "Post Oak Newsletter",
+    "url": "https://acctexas.org/post-oak-newsletter/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 232,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "Post Oak Newsletter",
+        "issue_count": 232
+      }
+    ]
+  },
+  {
+    "name": "San Francisco Nature Education Newsletter",
+    "url": "https://www.sfnature.org/newsletter.html",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 181,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "San Francisco Nature Education Newsletter",
+        "issue_count": 181
+      }
+    ]
+  },
+  {
+    "name": "Libre Graphics Magazine",
+    "url": "https://libregraphicsmag.com/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 8,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "Libre Graphics Magazine",
+        "issue_count": 8
+      }
+    ]
+  },
+  {
+    "name": "ARRL Roanoke Division Newsletter",
+    "url": "https://www.arrl-roanoke.com/Newsletters.html",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 22,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "ARRL Roanoke Division Newsletter",
+        "issue_count": 22
+      }
+    ]
+  },
+  {
+    "name": "Model Railway Express eMagazine",
+    "url": "https://www.pilentum.org/model-railway-express-emagazine-mremag",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 20,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "titles": [
+      {
+        "name": "Model Railway Express eMagazine",
+        "issue_count": 20
+      }
+    ]
   }
 ]

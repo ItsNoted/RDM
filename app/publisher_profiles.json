@@ -913,5 +913,67 @@
     "pdf": "/wp-content/uploads/(?:20\\d{2}/\\d{2}/)?[^/]*astronotes[^/]*\\.pdf",
     "title_pattern": "(?:^|/)(?P<year>(?:19|20)\\d{2})-(?P<month>0[1-9]|1[0-2])-AstroNotes",
     "title_template": "{month_name} {year}"
+  },
+  {
+    "url": "https://fca-sw.org/sempre-ferrari/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/(?:[^/]*sempre[^/]*|\\d{1,2}_\\d{1,2}(?:-\\d+)?)\\.pdf",
+    "context_levels": 3,
+    "context_pattern": "\\bVolume\\s+\\d+\\s+Issue\\s+\\d+\\s*[–—-]\\s*[A-Za-z]+(?:\\s*[–—/-]\\s*[A-Za-z]+)?\\s+(?:19|20)\\d{2}\\b"
+  },
+  {
+    "url": "https://nssdc.gsfc.nasa.gov/nssdc_news/",
+    "pdf": "/nssdc_news/nssdc_news_\\d{2}_\\d{2}\\.pdf",
+    "title_pattern": "nssdc_news_(?P<vol>\\d{2})_(?P<num>\\d{2})\\.pdf",
+    "title_template": "Volume {vol}, Issue {num}"
+  },
+  {
+    "url": "https://greatwaraviation.org/wind-in-the-wires/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/witw[\\s_\\-]*\\d{1,3}[^/]*\\.pdf",
+    "title_pattern": "witw[\\s_\\-]*(?P<num>\\d{1,3})",
+    "title_template": "Issue {num}"
+  },
+  {
+    "url": "https://shgc.org.uk/magazines",
+    "pdf": "/storage/v1/object/public/windsock/[^/]+/[^/]+\\.pdf",
+    "pdf_hosts": [
+      "tclzcloqixqgcismzugb.supabase.co"
+    ]
+  },
+  {
+    "url": "https://www.classicmgclub.com/newsletter",
+    "pdf": "/_files/ugd/[\\da-f_]+\\.pdf",
+    "label": "\\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\\b.*\\b(?:19|20)\\d{2}\\b"
+  },
+  {
+    "url": "https://acctexas.org/post-oak-newsletter/",
+    "pdf": "/wp-content/uploads/newsletters/ACC-(?:19|20)\\d{2}-(?:0[1-9]|1[0-2])\\.pdf",
+    "title_pattern": "ACC-(?P<year>\\d{4})-(?P<month>\\d{2})\\.pdf",
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "url": "https://www.sfnature.org/newsletter.html",
+    "pdf": "/uploads/(?:\\d/)+\\d+/[^/]*(?:newsletter|news)[^/]*\\.pdf",
+    "label": "^(?:download(?:\\s+file)?|[A-Za-z]+\\s+\\d{4}(?:\\s+newsletter)?)$"
+  },
+  {
+    "url": "https://libregraphicsmag.com/",
+    "pdf": "/files/libregraphicsmag_\\d+\\.\\d+_lowquality\\.pdf",
+    "upgrade_http_hosts": [
+      "libregraphicsmag.com"
+    ],
+    "title_pattern": "_(?P<vol>\\d+)\\.(?P<num>\\d+)_",
+    "title_template": "Volume {vol}, Issue {num}"
+  },
+  {
+    "url": "https://www.arrl-roanoke.com/Newsletters.html",
+    "pdf": "/Newsletters/[^/]*\\b20\\d{2}\\b[^/]*Newsletter[^/]*\\.pdf",
+    "title_pattern": "(?P<year>20\\d{2})[\\s_-]+(?P<season>spring|summer|fall|winter)",
+    "title_template": "{season} {year}"
+  },
+  {
+    "url": "https://www.pilentum.org/model-railway-express-emagazine-mremag",
+    "pdf": "/download/model-railway-express-magazine-\\d+\\.pdf",
+    "title_pattern": "magazine-(?P<num>\\d+)\\.pdf",
+    "title_template": "Issue {num}"
   }
 ]
