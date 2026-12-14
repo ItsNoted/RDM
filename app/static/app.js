@@ -204,7 +204,7 @@ function libraryView(p){
  return '<div class="library-page">'+(id?'<a class="library-back" href="/library">← My library</a>':'')+'<div class="library-head"><div><h1>' +e(id?p.name:'My library')+'</h1>'+publicationDescription(p)+'<div id="stats" class="library-stats"></div>'+(id?'<div id="library-title-updates"></div><a class="library-auto-link" href="/admin/settings#auto-downloads">Automatic download settings</a>':'')+'</div><div class="library-nav-links">'+(id?'':'<a class="btn primary library-add-pdf" href="/issues/new">Add PDF</a>')+'<a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div><div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
 }
 function pubIcon(kind){
- const paths={storage:'M4 6h16v12H4zM7 14h.01M10 14h7',download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
+ const paths={check:'M5 12l4 4l10 -10',storage:'M4 6h16v12H4zM7 14h.01M10 14h7',download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[kind]+'"/></svg>';
 }
 function pubIssueAction(i){
@@ -831,7 +831,29 @@ function indexView(){
 function indexPage(page){const p=new URLSearchParams(location.search);p.set('page',page);return location.pathname+'?'+p.toString()}
 function pager(page,more,label){return `<div class="indexPager"><span>${e(label)}</span><div class="actions">${page>1?link(indexPage(page-1),'← Previous'):''}${more?link(indexPage(page+1),'Next →'):''}</div></div>`}
 let indexLoading=false;
-async function loadIndex(){if(indexLoading||!$('#indexResults'))return;indexLoading=true;try{const r=await api('/indexer?'+indexParams.toString());const rows=r.items.map(i=>`<tr><td><a class="indexTitle" href="/issues/${i.id}">${e(i.title)}</a><a class="indexSub" href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">${e(i.publication)}</a></td><td>${e(i.date||'—')}</td><td>${i.source_id?`<a href="/admin/sources/${i.source_id}">${e(i.source_name)}</a>`:e(i.source_name)}</td><td>${tags(i)}</td><td>${i.downloaded?fmt(i.size):'—'}</td><td>${issueAction(i)}</td></tr>`).join('');$('#indexResults').innerHTML=pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues · Page ${r.page}`)+(rows?`<div class="indexTable"><table><thead><tr><th>Title / issue</th><th>Date</th><th>Source</th><th>Rights / access</th><th>Size</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`:empty('No matching issues. Scan more sources or change the filters.'))+pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues`)}catch(err){$('#indexResults').innerHTML=empty(err.message)}finally{indexLoading=false}}
+function indexIssueAction(i){
+ const job=data.jobs.find(j=>j.issue_id===i.id&&active(j));
+ const contents=(icon,label)=>pubIcon(icon)+'<span>'+e(label)+'</span>';
+ const action=(href,icon,label)=>'<a class="index-action" href="'+href+'">'+contents(icon,label)+'</a>';
+ if(i.downloaded)return action('/issues/'+i.id+'/read','read','Read');
+ if(job)return action('/downloads/'+job.id,'queue',job.total?Math.min(100,Math.floor(job.received/job.total*100))+'%':job.status==='queued'?'Queued':'In progress');
+ if(i.catalog_only)return action('/issues/'+i.id+'/pdf','attach','Attach PDF');
+ // A download changes queue state, so keep a keyboard-accessible native control.
+ return '<button type="button" class="index-action" onclick="queue('+i.id+')">'+contents('download','Download')+'</button>';
+}
+function indexIssueRow(i){
+ const owned=i.downloaded?'<span class="index-ownership is-owned">'+pubIcon('check')+'<span>In library</span></span>':'<span class="index-ownership">Not downloaded</span>';
+ return `<tr><td><a class="indexTitle" href="/issues/${i.id}">${e(i.title)}</a><div class="index-row-meta"><a class="indexSub" href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">${e(i.publication)}</a>${owned}</div></td><td>${e(i.date||'—')}</td><td>${i.source_id?`<a href="/admin/sources/${i.source_id}">${e(i.source_name)}</a>`:e(i.source_name)}</td><td>${tags(i)}</td><td>${i.downloaded?fmt(i.size):'—'}</td><td>${indexIssueAction(i)}</td></tr>`;
+}
+async function loadIndex(){
+ if(indexLoading||!$('#indexResults'))return;
+ indexLoading=true;
+ try{
+  const r=await api('/indexer?'+indexParams.toString());
+  const rows=r.items.map(indexIssueRow).join('');
+  $('#indexResults').innerHTML=pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues · Page ${r.page}`)+(rows?`<div class="indexTable"><table><thead><tr><th>Title / issue</th><th>Date</th><th>Source</th><th>Rights / access</th><th>Size</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`:empty('No matching issues. Scan more sources or change the filters.'))+pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues`);
+ }catch(err){$('#indexResults').innerHTML=empty(err.message)}finally{indexLoading=false}
+}
 async function loadRemoteIndex(){
  const host=$('#indexResults');
  if(!host)return;
