@@ -734,9 +734,18 @@ def source_catalog():
         titles = [dict(**t, description=PUBLICATION_DESCRIPTIONS.get(unicodedata.normalize('NFKC',' '.join(t['name'].split())).casefold(),''))
                   for t in x.get('titles', ())]
         description = x.get('description') or (titles[0]['description'] if len(titles)==1 else '')
+        cover_url=x.get('cover_url') or ''
+        cover_parts=urlparse(cover_url)
+        cover_host=urlparse(x['url']).hostname
+        if cover_parts.scheme!='https' or cover_parts.netloc!=cover_host:
+            cover_url=''
+        cover_link=x.get('cover_link') or ''
+        if urlparse(cover_link).scheme!='https':
+            cover_link=''
         items.append(dict(key=key,name=x['name'],url=x['url'],category=x['category'],kind=x['kind'],
                           configured_id=configured.get(x['url']),issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
-                          added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles))
+                          added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
+                          cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link))
     return {'items':items}
 
 @app.post('/api/sources/catalog/{key}')

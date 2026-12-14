@@ -33,7 +33,7 @@ You don’t have to wait for every source to finish. Automatic PDF downloads are
 
 ## Sources
 
-RDM starts with **24 sources**. The bundled **Source Catalog** lists **150 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. New eligible sources start scanning automatically without downloading PDFs. Sources you already configured stay unchanged.
+RDM starts with **24 sources**. The bundled **Source Catalog** lists **170 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. New eligible sources start scanning automatically without downloading PDFs. Sources you already configured stay unchanged.
 
 ### Add a source by URL
 

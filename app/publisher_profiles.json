@@ -1046,5 +1046,138 @@
     "title_pattern": "/Articles/(?P<short_year>\\d{2})(?P<month>\\d{2})NEWS\\.pdf",
     "short_year_base": 2000,
     "title_template": "{month_name} {year}"
+  },
+  {
+    "url": "https://www.sydney.edu.au/museum/news/muse-magazine-and-other-publications.html",
+    "pdf": "/content/dam/corporate/documents/chau-chak-wing/our-research/muse/[^/]*muse[^/]*\\.pdf",
+    "label": "^Issue \\d+\\b",
+    "title_input": "label",
+    "title_pattern": "(?P<edition>Issue \\d+(?:, [^()]+)?)",
+    "title_template": "{edition}"
+  },
+  {
+    "url": "https://www.friendsofpetrie.org.uk/wp/friends-of-the-petrie-museum-magazine/",
+    "pdf": "/wp/wp-content/uploads/\\d{4}/\\d{2}/(?:petrie|pmf)[^/]+\\.pdf",
+    "title_pattern": "(?:issue|mag(?:azine)?)[_ -]*(?P<num>\\d{2,3})",
+    "title_template": "Issue {num}"
+  },
+  {
+    "url": "https://www.wealddown.co.uk/resources/museum-magazine/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]+\\.pdf",
+    "label": "^20\\d{2}\\b",
+    "exclude": "\\b(?:newsletter|agendas?|newspaper|annual report|museum times|event schedule|preview)\\b"
+  },
+  {
+    "url": "https://licensedarchitect.org/magazine/",
+    "pdf": "/magazine/issues/licensed-architect-20\\d{2}(?:-20\\d{2})?-[a-z]+\\.pdf",
+    "title_pattern": "licensed-architect-(?P<year>20\\d{2}(?:-20\\d{2})?)-(?P<season>spring|summer|fall|winter)",
+    "title_template": "{season} {year}"
+  },
+  {
+    "url": "https://engineering.washu.edu/news/magazine/archive.html",
+    "pdf": "/news/magazine/documents/momentum[^/]*\\.pdf"
+  },
+  {
+    "url": "https://mam.org/membership/magazine/",
+    "pdf": "/pdfs/membership/magazines/member-mag_[^/]+\\.pdf"
+  },
+  {
+    "url": "https://cfa.cmu.edu/magazine/archive",
+    "pdf": "/sites/default/files/cmu-cfa-files/documents/[^/]+\\.pdf"
+  },
+  {
+    "url": "https://www.freecarmag.com/digital-magazine-archive",
+    "pdf": "/freecarmag/magazine/free-car-mag-(?:issue-)?\\d+\\.pdf",
+    "pdf_hosts": [
+      "cdn.lumara.digital"
+    ],
+    "label": "^Issue\\s+\\d+$",
+    "title_pattern": "-(?P<num>\\d+)\\.pdf",
+    "title_template": "Issue {num}"
+  },
+  {
+    "url": "https://pcaclubracing.org/clubracer/",
+    "pdf": "/wp-content/uploads/crn/20\\d{2}/(?:CR|CRN)-20\\d{2}-\\d+[^/]*\\.pdf",
+    "title_pattern": "(?:CR|CRN)-(?P<year>20\\d{2})-(?P<num>\\d+)",
+    "title_template": "{year}, Issue {num}"
+  },
+  {
+    "url": "https://firstcoastmiataclub.org/newsletters/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/Vol[^/]+Issue[^/]+20\\d{2}[^/]*\\.pdf",
+    "title_pattern": "Vol[ _-]*(?P<vol>\\d+)[ _-]*Issue[ _-]*(?P<num>\\d+)[ _-]*(?P<when>[^/.]+)",
+    "title_template": "Volume {vol}, Issue {num} · {when}"
+  },
+  {
+    "url": "https://www.lvrra.org/liggies.php",
+    "pdf": "/liggies/[^/]+\\.pdf",
+    "pdf_hosts": [
+      "lvrra.org",
+      "www.lvrra.org"
+    ],
+    "upgrade_http_hosts": [
+      "lvrra.org",
+      "www.lvrra.org"
+    ],
+    "label": "20\\d{2}.*\\bIssue\\b"
+  },
+  {
+    "url": "https://spcrr.org/newsletters",
+    "pdf": "/museum_media/newsletters/(?:narrow-gauge-journal/(?:[^/]+/)*|newsletters/ngj-|hotbox/(?:[^/]+/)*)[^/]+\\.pdf",
+    "label": "^Download PDF$",
+    "normalize_paths": true,
+    "title_pattern": "/(?P<edition>[^/]+)\\.pdf$",
+    "title_template": "{edition}"
+  },
+  {
+    "url": "https://tc.canada.ca/en/aviation/publications/aviation-safety-letter",
+    "pdf": "/sites/default/files/(?:migrated/|\\d{4}-\\d{2}/)[^/]+\\.pdf",
+    "label": "^ASL Issue \\d+\\s*/\\s*20\\d{2}\\b"
+  },
+  {
+    "url": "https://www.novawoodturnersguild.com/newsletter-archive.php",
+    "pdf": "/newsletters/nwg_newsletter_20\\d{2}_[^/]+\\.pdf"
+  },
+  {
+    "url": "https://www.currentconservation.org/issues/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/cc[-_]\\d+\\.\\d+(?:-compressed)?\\.pdf",
+    "label": "^Download(?: this issue)?$",
+    "title_pattern": "/CC[-_](?P<num>\\d+\\.\\d+)",
+    "title_template": "Issue {num}"
+  },
+  {
+    "url": "https://wheatlife.org/issues/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]*(?:WL|Wheat[ _-]?Life)[^/]*\\.pdf",
+    "title_pattern": "/(?P<edition>[^/]+)\\.pdf$",
+    "title_template": "{edition}"
+  },
+  {
+    "url": "https://extension.rutgers.edu/visions",
+    "pdf": "/(?:sites/default/files/\\d{4}-\\d{2}|[^?]*)/vis-\\d+-\\d+\\.pdf",
+    "pdf_hosts": [
+      "extension.rutgers.edu",
+      "archive.sebs.rutgers.edu"
+    ],
+    "title_pattern": "vis-(?P<vol>\\d+)-(?P<num>\\d+)\\.pdf",
+    "title_template": "Volume {vol}, Issue {num}"
+  },
+  {
+    "url": "https://khsa.online/mizizi-mag/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]*(?:mizizi|isan)[^/]*\\.pdf",
+    "label": "^Download(?: Latest Issue| PDF)$",
+    "title_pattern": "/(?P<edition>[^/]+)\\.pdf$",
+    "title_template": "{edition}"
+  },
+  {
+    "url": "https://keeneastronomy.org/newsletter.html",
+    "pdf": "/newsletter/[^/]*20\\d{2}[^/]*\\.pdf",
+    "label": "Vol\\..*No\\.",
+    "normalize_paths": true
+  },
+  {
+    "url": "https://web.ornl.gov/info/reporter/",
+    "pdf": "/info/reporter/no\\d+/[^/]+\\.pdf",
+    "label": "^PDF$",
+    "context_levels": 2,
+    "context_pattern": "Number\\s+\\d+,?\\s+[^()]{2,40}?20\\d{2}"
   }
 ]

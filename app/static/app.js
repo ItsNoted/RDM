@@ -19,22 +19,37 @@ function cover(i){return `<div class="cover">${i.image&&/^(https?:\/\/|\/api\/co
 function issueAction(i){const j=data.jobs.find(j=>j.issue_id===i.id&&active(j));return i.downloaded?link('/issues/'+i.id+'/read','Read','primary'):j?link('/downloads/'+j.id,j.total?Math.floor(j.received/j.total*100)+'%':e(j.status)):i.catalog_only?link('/issues/'+i.id+'/pdf','Attach PDF'):`<button onclick="queue(${i.id})">↓ Download</button>`}
 function tags(i,hideFree=false){if(hideFree&&i.free&&!i.rights)return '';return `<span class="tags">${i.rights?'<span class="tag pd">Public Domain</span>':''}${i.free&&!hideFree?'<span class="tag free">Free</span>':''}${!i.free&&!i.rights?'<span class="tag unknown">'+(i.catalog_only?'Catalog only':'Unverified')+'</span>':''}</span>`}
 function issueCard(i){return `<article class="mag"><a class="coverlink" href="/issues/${i.id}">${cover(i)}</a><h3><a href="/issues/${i.id}">${e(i.title)}</a></h3><p>${e(i.date||'Date unavailable')}</p>${tags(i)}<div class="actions">${issueAction(i)}${link('/issues/'+i.id,'Details')}</div></article>`}
-function discoverCoverChoice(items){
+function issueCoverChoices(items){
  const valid=x=>typeof x==='string'&&(/^https?:\/\//i.test(x)||/^\/api\/cover\/\d+$/.test(x));
- const first=items.find(i=>i.cover_kind==='publisher'&&valid(i.image))||items.find(i=>valid(i.image))||items[0];
- const second=items.find(i=>i.cover_kind!=='publisher'&&valid(i.image)&&i.image!==first.image);
- return {item:first,image:valid(first.image)?first.image:'',fallback:valid(first.cover_backup)?first.cover_backup:second?.image||''};
+ const newest=[...items].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||Number(b.id)-Number(a.id));
+ const urls=new Set();
+ for(const item of newest){
+  for(const url of [item.image,item.cover_backup])if(valid(url))urls.add(url);
+  if(urls.size>=6)break;
+ }
+ return [...urls].slice(0,6);
 }
-function discoverCoverError(img){
- if(img.dataset.fallback){const url=img.dataset.fallback;delete img.dataset.fallback;img.src=url;return}
- img.hidden=true;img.nextElementSibling.hidden=false;
+function recoverCover(img){
+ try{
+  const rest=JSON.parse(img.dataset.coverQueue||'[]');
+  if(rest.length){img.dataset.coverQueue=JSON.stringify(rest.slice(1));img.src=rest[0];return}
+ }catch{}
+ img.hidden=true;
+ if(img.nextElementSibling)img.nextElementSibling.hidden=false;
+}
+function tileImage(urls,alt=''){
+ if(!urls.length)return '';
+ return '<img src="'+e(urls[0])+'" alt="'+e(alt)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-cover-queue="'+e(JSON.stringify(urls.slice(1)))+'" onerror="recoverCover(this)">';
+}
+function coverInitials(title){
+ const words=title.match(/[\p{L}\p{N}]+/gu)||[];
+ return (words.length>1?words.slice(0,2).map(w=>Array.from(w)[0]).join(''):Array.from(words[0]||'R').slice(0,2).join('')).toUpperCase();
 }
 function discoverArt(items,mini=false){
- const cover=discoverCoverChoice(items),i=cover.item,title=i.publication||'Untitled', words=title.match(/[\p{L}\p{N}]+/gu)||[];
- const initials=(words.length>1?words.slice(0,2).map(w=>Array.from(w)[0]).join(''):Array.from(words[0]||'R').slice(0,2).join('')).toUpperCase();
+ const title=items[0]?.publication||'Untitled';
  const tint=Math.abs(Array.from(title).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))|0,0))%4;
- const img=cover.image?'<img src="'+e(cover.image)+'" alt="'+e(title)+' issue cover" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback="'+e(cover.fallback)+'" onerror="discoverCoverError(this)">':'';
- return '<div class="discover-cover'+(mini?' discover-cover-mini':'')+'">'+img+'<div class="discover-cover-default tone-'+tint+'"'+(img?' hidden':'')+'><span class="rdm-cover-kicker">RDM / INDEX</span><b class="rdm-cover-mark" aria-hidden="true">'+e(initials)+'</b><div class="rdm-cover-caption"><strong>'+e(title)+'</strong><small>No cover available</small></div></div></div>';
+ const img=tileImage(issueCoverChoices(items),title+' issue cover');
+ return '<div class="discover-cover'+(mini?' discover-cover-mini':'')+'">'+img+'<div class="discover-cover-default tone-'+tint+'"'+(img?' hidden':'')+'><span class="rdm-cover-kicker">RDM / INDEX</span><b class="rdm-cover-mark" aria-hidden="true">'+e(coverInitials(title))+'</b><div class="rdm-cover-caption"><strong>'+e(title)+'</strong><small>No cover available</small></div></div></div>';
 }
 function discoverTitleCategories(issues,sources){
  const general='General Collections',bySource=new Map(sources.map(s=>[Number(s.id),s.category]));
@@ -343,7 +358,7 @@ async function renderSourceCatalog(c){
  let layout='grid';
  try{if(localStorage.getItem('rdm-source-catalog-layout')==='list')layout='list'}catch{}
  const icon=(k)=>{
-  const paths={grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',archive:'M4 18V5h7l1 2h8v11H4zm4-7h8m-8 3h5'};
+  const paths={grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'};
   return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
  };
  c.innerHTML=`<section class="source-pack-page" aria-labelledby="source-pack-title">
@@ -380,6 +395,19 @@ async function renderSourceCatalog(c){
   for(const name of [...new Set(items.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b))){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
+  const issuesBySource=new Map();
+  for(const i of data.issues){
+   if(!i.source_id||(!i.image&&!i.cover_backup))continue;
+   if(!issuesBySource.has(i.source_id))issuesBySource.set(i.source_id,[]);
+   issuesBySource.get(i.source_id).push(i);
+  }
+  const art=x=>{
+   const urls=issueCoverChoices(issuesBySource.get(x.configured_id)||[]);
+   if(x.cover_url&&!urls.includes(x.cover_url))urls.push(x.cover_url);
+   const img=tileImage(urls,x.name+' issue cover');
+   return '<figure class="source-catalog-art"><div>'+img+'<span class="source-catalog-letter" aria-hidden="true"'+(img?' hidden':'')+'>'+e(coverInitials(x.name))+'</span></div>'+
+    (x.cover_credit&&x.cover_link?'<figcaption><a href="'+e(x.cover_link)+'" target="_blank" rel="noopener noreferrer">'+e(x.cover_credit)+'</a></figcaption>':'')+'</figure>';
+  };
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
   const addedLink=(id,name)=>`<a class="source-catalog-action is-added" href="/admin/sources/${id}" aria-label="${e('View '+name)}">Added</a>`;
   list.innerHTML=sorted.map(x=>{
@@ -388,7 +416,8 @@ async function renderSourceCatalog(c){
    let host='';try{host=new URL(x.url).hostname}catch{}
    return `<li data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
     <div class="source-catalog-content">
-     <div class="source-catalog-kicker"><span class="source-catalog-mark">${icon('archive')}</span><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${isNew?'<span class="source-catalog-new">New</span>':''}</div>
+     ${art(x)}
+     <div class="source-catalog-kicker"><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${isNew?'<span class="source-catalog-new">New</span>':''}</div>
      <strong class="source-catalog-name">${e(x.name)}</strong>
      <small class="source-catalog-host">${e(host)}</small>
      ${x.description?'<p class="source-catalog-description">'+e(x.description)+'</p>':''}
