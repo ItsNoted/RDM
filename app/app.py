@@ -329,15 +329,24 @@ def download(jid, iid, dest, event):
         update_job(jid,status='downloading')
         src=sql('SELECT url,kind FROM sources WHERE id=?',(item['source_id'],),True)
         indexed=item['catalog_index_source']
-        strict=bool(indexed or (src and src['kind'] in catalog_feed.KINDS))
-        if indexed or (src and src['kind']==catalog_feed.KIND_V2):
+        archive_reviewed=bool(src and src['kind']==archive_source_review.KIND and indexed==src['url'])
+        strict=not archive_reviewed and bool(indexed or (src and src['kind'] in catalog_feed.KINDS))
+        if not archive_reviewed and (indexed or (src and src['kind']==catalog_feed.KIND_V2)):
             entry=curated_updates.source(indexed) if indexed else None
             if (automatic or not src or src['kind']!=catalog_feed.KIND_V2 or src['url']!=indexed
                     or not entry or not any(record.url==item['url'] for record in entry['issues'])):
                 raise ValueError('This issue is no longer available for direct download in the curated catalog')
         elif strict and catalog_feed.document_url(src['url'],item['url'])!=item['url']:
             raise ValueError('This catalog file is no longer an eligible publisher PDF')
-        if src and src['kind']==archive_catalog.KIND:
+        if archive_reviewed:
+            if automatic or item['catalog_only']:
+                raise ValueError('This unverified source only supports manual downloads of public PDFs')
+            target=archive_source_review.download_target(src['url'],item['url'])
+            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            if 'html' in r.headers.get('Content-Type','').lower():
+                r.close()
+                raise ValueError('Archive did not return a public PDF')
+        elif src and src['kind']==archive_catalog.KIND:
             source=archive_catalog.ENTRIES.get(src['url'])
             if automatic or not source or item['url'] not in source['paths']:
                 raise ValueError('This unverified archive PDF is not available for this download')
@@ -668,18 +677,29 @@ def sync_curated_index(s):
 
 
 def store_archive_review(c, sid, name, review):
-    """Index metadata without enabling downloads or overwriting existing issues."""
+    """Refresh only rows owned by this archive; preserve IDs and library files."""
     pid=publication_id(name,c)
     name=c.execute('SELECT name FROM publications WHERE id=?',(pid,)).fetchone()[0]
-    known={url for (url,) in c.execute('SELECT page FROM issues WHERE source_id=?',(sid,))}
-    c.executemany("""INSERT OR IGNORE INTO issues(source_id,publication,publication_id,title,date,url,page,
-                    description,free,rights,catalog_only,catalog_index_source)
-                    VALUES(?,?,?,?,?,?,?,'Internet Archive listing. PDF access and rights have not been verified.',0,'',1,?)""",
-                  ((sid,name,pid,row.title,row.date,row.url,row.url,review.url)
-                   for row in review.records if row.url not in known))
-    indexed=c.execute('SELECT count(*) FROM issues WHERE source_id=?',(sid,)).fetchone()[0]
+    for row in review.records:
+        description = ('Internet Archive issue. Download access and rights are unverified. '
+                       'RDM checks for a public PDF when you request a download.')
+        old=c.execute("""SELECT id,source_id,catalog_index_source FROM issues WHERE url=?""",(row.url,)).fetchone()
+        if old:
+            iid,old_sid,indexed=old
+            if indexed==review.url and (old_sid==sid or not c.execute(
+                    'SELECT 1 FROM sources WHERE id=?',(old_sid,)).fetchone()):
+                c.execute("""UPDATE issues SET source_id=?,publication=?,publication_id=?,title=?,date=?,
+                             page=?,description=?,free=0,rights='',catalog_only=? WHERE id=?""",
+                          (sid,name,pid,row.title,row.date,row.page,description,int(not row.downloadable),iid))
+        elif not c.execute('SELECT 1 FROM issues WHERE source_id=? AND publication_id=? AND title=? AND page IN (?,?)',
+                          (sid,pid,row.title,row.page,row.url)).fetchone():
+            c.execute("""INSERT INTO issues(source_id,publication,publication_id,title,date,url,page,
+                          description,free,rights,catalog_only,catalog_index_source)
+                          VALUES(?,?,?,?,?,?,?,?,0,'',?,?)""",
+                      (sid,name,pid,row.title,row.date,row.url,row.page,description,int(not row.downloadable),review.url))
+    indexed=c.execute('SELECT count(*) FROM issues WHERE source_id=? AND catalog_index_source=?',(sid,review.url)).fetchone()[0]
     c.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
-              (f'{indexed} archive issue listings · metadata only',sid))
+              (f'{indexed} archive issue listings · Unverified',sid))
     return indexed
 
 
@@ -691,8 +711,8 @@ def scan(sid):
                 review=archive_source_review.inspect(magazine_search.item_key(s['url']))
             except magazine_search.ArchiveUnavailable as exc:
                 raise ValueError('Internet Archive did not finish the check; the previous catalog was kept') from exc
-            if not review.records:
-                raise ValueError('No numbered issues found; the previous catalog was kept')
+            if len(review.records)<archive_source_review.MIN_ISSUES:
+                raise ValueError('No qualifying magazine run found; the previous catalog was kept')
             with connect(DB) as c:
                 c.execute('BEGIN IMMEDIATE')
                 store_archive_review(c,sid,s['name'],review)
@@ -1109,8 +1129,9 @@ def check_magazine_source(item:str):
     except magazine_search.ArchiveUnavailable as err:
         raise HTTPException(503,'Internet Archive did not finish this check. Try again.') from err
     count=len(review.records)
-    return dict(title=review.title,url=review.url,count=count,
-                token=archive_source_review.checks.remember(review) if count>=2 else None,
+    return dict(title=review.title,url=review.url,count=count,minimum=archive_source_review.MIN_ISSUES,
+                downloadable=sum(row.downloadable for row in review.records),
+                token=archive_source_review.checks.remember(review) if count>=archive_source_review.MIN_ISSUES and any(row.downloadable for row in review.records) else None,
                 sample=[dict(title=row.title,date=row.date) for row in review.records[:3]])
 
 
@@ -1123,7 +1144,7 @@ class ReviewedArchiveIn(BaseModel):
 @app.post('/api/sources/archive-review')
 def save_reviewed_archive(x:ReviewedArchiveIn):
     review=archive_source_review.checks.get(x.token)
-    if not review or len(review.records)<2:
+    if not review or len(review.records)<archive_source_review.MIN_ISSUES or not any(row.downloadable for row in review.records):
         raise HTTPException(409,'Check the archive again before saving it as a source.')
     name=' '.join(x.name.split())
     if not name:
@@ -1140,8 +1161,8 @@ def save_reviewed_archive(x:ReviewedArchiveIn):
         sid=c.execute('INSERT INTO sources(name,url,kind,category) VALUES(?,?,?,?)',
                       (name,review.url,archive_source_review.KIND,category)).lastrowid
         count=store_archive_review(c,sid,name,review)
-        if count<2:
-            raise HTTPException(409,'Fewer than two new issues can be cataloged. Matching issues are already indexed.')
+        if count<archive_source_review.MIN_ISSUES:
+            raise HTTPException(409,'Not enough distinct issues can be added. Matching issues are already indexed.')
     return dict(id=sid,added=True,issues=count)
 
 

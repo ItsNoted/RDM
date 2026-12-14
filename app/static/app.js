@@ -8,7 +8,7 @@ const titleSorts=publicOverview?['issues','az','new','old']:['issues','added','n
 const titleDefaultSort=titleSorts.includes(requestedTitleSort)?requestedTitleSort:(publicOverview?'issues':'added');
 let data={issues:[],publications:[],sources:[],jobs:[],folder:'',root:''},query='',sort=discoveryOverview||publicOverview?titleDefaultSort:'new',matches=null,searchToken=0,timer,ready=false,decade='',remotePage=1,remoteResults=null,remoteBusy=false;
 const link=(url,label,cls='')=>`<a class="btn ${cls}" href="${e(url)}">${label}</a>`;
-const kinds={web:'Website',rss:'RSS feed',direct:'Direct PDF',raspberrypi:'Raspberry Pi archive',nested:'Nested archive',pdfmagaz:'PDFMagaz (catalog only)',freemagazinespdf:'Free Magazines PDF (catalog only)',publisher:'Publisher archive',publisher_nested:'Publisher issue pages',catalog_publisher:'Publisher archive',catalog_issue_index:'Curated issue index',nintendo_power_archive:'Unverified archive',unverified_archive_index:'Unverified archive',archive_metadata_only:'Archive metadata only',public_archive:'Public-domain archive',modernist:'Modernist Journals'};
+const kinds={web:'Website',rss:'RSS feed',direct:'Direct PDF',raspberrypi:'Raspberry Pi archive',nested:'Nested archive',pdfmagaz:'PDFMagaz (catalog only)',freemagazinespdf:'Free Magazines PDF (catalog only)',publisher:'Publisher archive',publisher_nested:'Publisher issue pages',catalog_publisher:'Publisher archive',catalog_issue_index:'Curated issue index',nintendo_power_archive:'Unverified archive',unverified_archive_index:'Unverified archive',archive_metadata_only:'Unverified archive',public_archive:'Public-domain archive',modernist:'Modernist Journals'};
 let signingIn=false;
 async function api(url,method='GET',body,signal){const r=await fetch('/api'+url,{method,signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(r.status===401){if(!signingIn){signingIn=true;location.assign('/login')}throw Error('Sign in required')}if(!r.ok){const j=await r.json();throw Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail))}return r.json()}
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('show'),4500)}
@@ -833,7 +833,7 @@ function findMagazineView(){
  host.innerHTML=heading('CATALOG','Find magazines','Search Internet Archive for magazine titles, even if you haven’t added a source for them.')+
   indexTabs('find')+
   '<form class="indexFilters" action="/indexer/find"><input class="search" type="search" name="q" aria-label="Magazine title" placeholder="Magazine title, e.g. Edge" maxlength="120" required value="'+e(q)+'"><button class="primary">Search</button></form>'+
-  '<div class="archive-access-note"><span>Listings are unverified.</span><span class="archive-access-help"><button id="archiveAccessHelp" type="button" aria-expanded="false" aria-describedby="archiveAccessTip">'+pubIcon('info')+'<span>About access</span></button><span id="archiveAccessTip" class="archive-access-tip" role="tooltip" hidden>RDM found the listing but hasn’t checked whether you can read, borrow, or download it, or whether it’s public domain. Select Open to see what’s available on Internet Archive.</span></span></div><div id="archiveMagazineResults" aria-live="polite"></div>';
+  '<div class="archive-access-note"><span>Listings are unverified.</span><span class="archive-access-help"><button id="archiveAccessHelp" type="button" aria-expanded="false" aria-describedby="archiveAccessTip">'+pubIcon('info')+'<span>About access</span></button><span id="archiveAccessTip" class="archive-access-tip" role="tooltip" hidden>RDM found the listing but hasn’t checked whether you can read, borrow, or download it, or whether it’s public domain. Select Open to see what’s available on Internet Archive.</span></span><small class="archive-responsibility">You’re responsible for checking what you’re allowed to download or share from sources you add.</small></div><div id="archiveMagazineResults" aria-live="polite"></div>';
  bindArchiveAccessHelp();
  if(q.trim())loadMagazineSearch();
 }
@@ -892,13 +892,13 @@ async function checkArchiveSource(button){
    return;
   }
   if(!review.token){
-   body.innerHTML=header+'<p>'+(review.count===1?'Only one numbered issue was found.':'No distinct numbered issues could be verified.')+' A source needs at least two.</p>'+link(review.url,'Open Archive listing');
+   body.innerHTML=header+'<p>'+(review.count?'Found '+e(review.count)+' distinct numbered '+(review.count===1?'issue.':'issues.'):'No distinct numbered issues found.')+' A source needs at least '+e(review.minimum)+' distinct issues and must offer public PDFs.</p>'+link(review.url,'Open Archive listing');
    return;
   }
   const sample=review.sample.map(row=>'<li>'+e(row.title)+(row.date?' · '+e(row.date):'')+'</li>').join('');
-  body.innerHTML=header+'<p class="archive-review-summary"><strong>'+e(review.count)+' distinct numbered issues found</strong> · Archive metadata only</p><ul class="archive-review-sample" aria-label="Example issues">'+sample+'</ul>'+
+  body.innerHTML=header+'<p class="archive-review-summary"><strong>'+e(review.count)+' distinct numbered issues found</strong> · Unverified archive</p><ul class="archive-review-sample" aria-label="Example issues">'+sample+'</ul>'+
    '<form id="archiveReviewForm"><label for="archiveReviewName">Magazine title</label><input id="archiveReviewName" name="name" required maxlength="100" value="'+e(review.title)+'"><label for="archiveReviewURL">Source URL</label><input id="archiveReviewURL" value="'+e(review.url)+'" readonly><label for="archiveReviewCategory">Category</label><select id="archiveReviewCategory" name="category" required><option value="">Choose a category</option>'+sourceCategoryOptions()+'</select>'+
-   '<p>No PDFs will be downloaded. Access and rights remain unverified. You can refresh this source individually.</p><p id="archiveReviewStatus" role="status"></p><div class="formactions"><button type="submit" class="primary">Save source</button></div></form>';
+   '<p>Saving won’t download any PDFs. Use Download on an issue to check for a public PDF. Access and rights remain unverified.</p><p id="archiveReviewStatus" role="status"></p><div class="formactions"><button type="submit" class="primary">Save source</button></div></form>';
   const form=$('#archiveReviewForm');
   $('#archiveReviewName').focus();
   form.onsubmit=async ev=>{

@@ -51,22 +51,48 @@ class ArchiveSourceReviewTests(TestCase):
                 {'source':'original','name':'Edge Gaming Magazine 003.pdf'},
                 {'source':'original','name':'Edge Gaming Magazine Supplement 004.pdf'},
             ]
-            return response({'metadata':{'identifier':'Edge_Gaming','title':'Edge Gaming','mediatype':'texts'},'files':files})
+            return response({'metadata':{'identifier':'Edge_Gaming','title':'Edge Gaming','mediatype':'texts'},'files':[dict(row,size='1000000') for row in files]})
         out=review.inspect('Edge_Gaming',get=get)
         self.assertEqual(calls,['https://archive.org/metadata/Edge_Gaming'])
         self.assertEqual([x.title for x in out.records],['Issue #1','Issue #3'])
         self.assertTrue(all(x.page==out.url and not x.date for x in out.records))
         self.assertEqual(len({x.url for x in out.records}),2)
+        self.assertTrue(all(x.downloadable for x in out.records))
+        self.assertEqual(review.download_target(out.url,out.records[1].url,get=get),
+                         'https://archive.org/download/Edge_Gaming/Edge%20Gaming%20Magazine%20003.pdf')
+        with self.assertRaisesRegex(ValueError,'public PDF'):
+            review.download_target(out.url,out.url+'#rdm-issue-0-2',get=get)
+        with self.assertRaisesRegex(ValueError,'Invalid'):
+            review.download_target(out.url,'https://elsewhere.example/details/issue',get=get)
 
-    def test_single_is_blocked_and_review_is_saved_atomically_as_metadata(self):
+    def test_collection_resolves_public_member_only(self):
+        archive='https://archive.org/details/fixture-archive'
+        issue='https://archive.org/details/fixture-issue'
+        def get(url, **kwargs):
+            self.assertEqual(url,'https://archive.org/metadata/fixture-issue')
+            self.assertFalse(kwargs['allow_redirects'])
+            return response(dict(metadata=md,files=[{'name':'Issue.pdf','size':'200000','source':'original'},
+                          {'name':'../wrong.pdf','size':'20','source':'original'}]))
+        md=dict(identifier='fixture-issue',mediatype='texts',collection=['fixture-archive'])
+        self.assertEqual(review.download_target(archive,issue,get=get),
+                         'https://archive.org/download/fixture-issue/Issue.pdf')
+        md['access-restricted-item']='true'
+        with self.assertRaisesRegex(ValueError,'restricted'):
+            review.download_target(archive,issue,get=get)
+        md.pop('access-restricted-item')
+        md['collection']=['unrelated']
+        with self.assertRaisesRegex(ValueError,'no longer in'):
+            review.download_target(archive,issue,get=get)
+
+    def test_single_is_blocked_and_save_preserves_unverified_manual_downloads(self):
         with TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'test.db'), \
             patch.object(m.daily_scanner,'start'),patch.object(m.initial_scanner,'start'):
             m.init()
             single=review.Review('Single issue','https://archive.org/details/single',(
                 review.Issue('Issue #1','','https://archive.org/details/single','https://archive.org/details/single'),))
-            multiple=review.Review('Fixture Collection','https://archive.org/details/fixture-collection',(
-                review.Issue('Issue #1','1993-10','https://archive.org/details/fixture-001','https://archive.org/details/fixture-001'),
-                review.Issue('Issue #2','1993-11','https://archive.org/details/fixture-002','https://archive.org/details/fixture-002')))
+            multiple=review.Review('Fixture Collection','https://archive.org/details/fixture-collection',tuple(
+                review.Issue(f'Issue #{n}','1993-10',f'https://archive.org/details/fixture-{n:03}',
+                             f'https://archive.org/details/fixture-{n:03}',n!=5) for n in range(1,6)))
             with signed_in() as client, patch.object(review,'inspect',side_effect=[single,multiple]) as inspect:
                 url='/api/indexer/find'
                 sources_before=m.sql('SELECT count(*) n FROM sources',one=True)['n']
@@ -76,20 +102,71 @@ class ArchiveSourceReviewTests(TestCase):
                     json=dict(token='fabricated-review-token',name='Single issue',category='Computing & Gaming'))
                 self.assertEqual(denied.status_code,409)
                 two=client.get(url+'/fixture-collection/check').json()
-                self.assertEqual(two['count'],2)
+                self.assertEqual((two['count'],two['downloadable']),(5,4))
                 self.assertEqual(m.sql('SELECT count(*) n FROM sources',one=True)['n'],sources_before)
                 fields=dict(token=two['token'],name='Fixture Magazine',category='Computing & Gaming')
                 saved=client.post('/api/sources/archive-review',json=fields)
                 self.assertEqual(saved.status_code,200,saved.text)
                 sid=saved.json()['id']
-                self.assertEqual(saved.json()['issues'],2)
+                self.assertEqual(saved.json()['issues'],5)
                 again=client.post('/api/sources/archive-review',json=fields).json()
                 self.assertEqual(again,{'id':sid,'added':False})
                 self.assertEqual(client.get(url+'/fixture-collection/check').json(),{'source_id':sid})
                 self.assertEqual(inspect.call_count,2)
                 self.assertEqual(m.sql('SELECT count(*) n FROM jobs',one=True)['n'],0)
                 rows=m.sql('SELECT id,free,rights,catalog_only FROM issues WHERE source_id=?',(sid,))
-                self.assertEqual(len(rows),2)
-                self.assertTrue(all(x['catalog_only']==1 and x['free']==0 and x['rights']=='' for x in rows))
-                self.assertNotEqual(client.post('/api/download/'+str(rows[0]['id'])).status_code,200)
+                self.assertEqual(len(rows),5)
+                self.assertTrue(all(x['free']==0 and x['rights']=='' for x in rows))
+                open_rows=[x for x in rows if not x['catalog_only']]
+                self.assertEqual(len(open_rows),4)
+                self.assertEqual(client.post('/api/download/'+str(rows[-1]['id'])).status_code,400)
                 self.assertEqual(m.sql('SELECT count(*) n FROM jobs',one=True)['n'],0)
+                iid=open_rows[0]['id']
+                with patch.object(m,'schedule_download') as schedule:
+                    self.assertEqual(client.post('/api/download/'+str(iid)).status_code,200)
+                    schedule.assert_called_once()
+                # A deleted metadata source can be re-added without duplicate issues.
+                m.sql("UPDATE issues SET catalog_only=1 WHERE source_id=?",(sid,))
+                client.delete(f'/api/sources/{sid}')
+                saved_again=client.post('/api/sources/archive-review',json=fields)
+                self.assertEqual(saved_again.status_code,200,saved_again.text)
+                self.assertEqual(m.sql('SELECT catalog_only FROM issues WHERE id=?',(iid,),True)['catalog_only'],0)
+                self.assertEqual(m.sql('SELECT count(*) n FROM jobs',one=True)['n'],1)
+
+    def test_worker_saves_a_queue_requested_pdf_and_rejects_automatic(self):
+        from threading import Event
+        import fitz
+
+        with TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'test.db'), \
+            patch.object(m,'ROOT',Path(tmp)/'magazines'), patch.object(m,'COVERS',Path(tmp)), \
+            patch.object(m.daily_scanner,'start'),patch.object(m.initial_scanner,'start'):
+            m.init()
+            p='https://archive.org/details/fixture-pack'
+            row=review.Issue('Issue #2','2020-01',p+'#rdm-issue-0-2',p,True)
+            sid=m.source('Fixture Magazine',p,review.KIND,'Computing & Gaming')
+            with m.connect(m.DB) as db:
+                m.store_archive_review(db,sid,'Fixture Magazine',review.Review('Fixture Magazine',p,(row,)))
+            issue=m.sql('SELECT id FROM issues WHERE source_id=?',(sid,),True)['id']
+            dest=str(m.ROOT)
+            jid=m.sql('INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)',(issue,'queued',dest))
+            with fitz.open() as document:
+                document.new_page().insert_text((40,40),'A synthetic magazine page')
+                content=document.tobytes()
+            class File:
+                headers={'Content-Type':'application/pdf','Content-Length':str(len(content))}
+                def __enter__(self): return self
+                def __exit__(self,*_): pass
+                def iter_content(self,_): yield content
+            pdf='https://archive.org/download/fixture-pack/Issue%20002.pdf'
+            with patch.object(review,'download_target',return_value=pdf) as resolve, patch.object(m,'fetch',return_value=File()) as fetch:
+                m.download(jid,issue,dest,Event())
+                resolve.assert_called_once_with(p,row.url)
+                fetch.assert_called_once_with(pdf,allowed_url=m.nintendo_power.archive_host)
+                saved=m.sql('SELECT local_path,rights,free,pages FROM issues WHERE id=?',(issue,),True)
+                self.assertEqual((saved['rights'],saved['free'],saved['pages']),('',0,1))
+                self.assertEqual(Path(saved['local_path']).read_bytes(),content)
+                self.assertEqual(m.sql('SELECT status FROM jobs WHERE id=?',(jid,),True)['status'],'complete')
+                auto=m.sql('INSERT INTO jobs(issue_id,status,destination,origin) VALUES(?,?,?,?)',(issue,'queued',dest,'automatic'))
+                m.download(auto,issue,dest,Event())
+                self.assertEqual(m.sql('SELECT status FROM jobs WHERE id=?',(auto,),True)['status'],'failed')
+                self.assertEqual(resolve.call_count,1)
