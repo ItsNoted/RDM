@@ -13,6 +13,6 @@ These are small catalog thumbnails of published cover art. They do not change th
 | Fodongo | [Issue 10](https://fodongo.ca/), Jectoons’ free-culture anthology. |
 | Wolf’s Head | [Issue 1](https://wolfs-head.vonallan.com/2024/11/Read-WOLFS-HEAD-issue-1-comic-book-for-free-on-the-Internet-Archive.html), cover by Von Allan. |
 | GOTB Infrastructure Comics | [Inside the Cloud](https://gotbconsulting.com/comics/library/), kids-edition cover from GOTB Consulting; catalog issue links remain the teen editions. |
-| Wintermoot | [Book Two](https://wintermoot.com/), front panel of the official cover. |
+| Wintermoot | [Book Three: Arête and Anthrome](https://wintermoot.com/), supplied cover, Nathan Shafer. |
 | VeeFriends | [Issue 17](https://veefriends.com/comics), VeeFriends. |
 | Space Ranger Fred | [Stories From His Little Red Rocket, Issue 1](https://www.spacerangerfred.com/freebies/space-ranger-fred-comic-books/), creator’s comic archive. |
