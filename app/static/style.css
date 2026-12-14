@@ -331,3 +331,8 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
  .library-nav-links{justify-content:flex-start;column-gap:.75rem;row-gap:.35rem}
  .library-nav-links .library-file-link{min-height:40px;display:inline-flex;align-items:center;gap:.2rem;white-space:nowrap}
 }
+
+.archive-waiting{display:flex;align-items:center;gap:.5rem}
+.archive-waiting::before{content:"";flex:0 0 .8em;width:.8em;height:.8em;border:2px solid color-mix(in srgb,var(--accent) 32%,transparent);border-top-color:var(--accent);border-radius:50%;animation:archive-search-spin .85s linear infinite}
+@keyframes archive-search-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.archive-waiting::before{animation:none}}

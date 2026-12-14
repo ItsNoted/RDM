@@ -193,12 +193,12 @@ def validate_url(url):
     for a in socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),type=socket.SOCK_STREAM):
         if not ipaddress.ip_address(a[4][0]).is_global: raise ValueError('Private or reserved addresses are blocked.')
 
-def fetch(url):
+def fetch(url, *, timeout=(12,25)):
     s=requests.Session(); s.trust_env=False
     try:
         for _ in range(7):
             validate_url(url)
-            r=s.get(url,stream=True,timeout=(12,25),allow_redirects=False,headers={'User-Agent':'MDM/0.1 personal magazine manager','Accept-Encoding':'identity'})
+            r=s.get(url,stream=True,timeout=timeout,allow_redirects=False,headers={'User-Agent':'MDM/0.1 personal magazine manager','Accept-Encoding':'identity'})
             if r.is_redirect:
                 url=urljoin(url,r.headers['Location']); r.close(); continue
             r.raise_for_status(); return r
@@ -794,8 +794,13 @@ def import_archive(s,key,publication=''):
 def archive_search(sid:int,q:str='',page:int=1,lo:int=1700,hi:int=9999):
     s=archive_source(sid)
     if not 1<=page<=1000: raise HTTPException(400,'Page out of range')
-    try: return archives.search(fetch,s,q,page,lo,hi)
-    except Exception as e: raise HTTPException(502,str(e)[:250])
+    def search_fetch(url):
+        return fetch(url,timeout=(3,5))
+    try: return archives.cached_search(search_fetch,s,q,page,lo,hi)
+    except archives.SearchBusy as e: raise HTTPException(503,str(e),headers={'Retry-After':'3'})
+    except requests.Timeout: raise HTTPException(504,'This archive took too long. Try again.')
+    except archives.InvalidSearch as e: raise HTTPException(400,str(e))
+    except Exception: raise HTTPException(502,'This archive is currently unavailable.')
 
 class ArchiveImport(BaseModel):
     key:str=Field(max_length=200); publication:str=Field(default='',max_length=150)

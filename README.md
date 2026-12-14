@@ -8,7 +8,7 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 | --- | --- |
 | **Discover** | Browse publications in a grid or list, sort by most issues or recently added, and open a title to see its issues. |
 | **Public Domain** | Explore eligible archive issues by title or decade. |
-| **Indexer** | Search the local catalog and text extracted from saved PDFs. Remote archive search is separate. |
+| **Indexer** | Search the local catalog and text extracted from saved PDFs. Remote search checks public-domain title metadata and shows results as each Internet Archive collection responds. |
 | **My Library** | Read saved PDFs in your browser and find them on disk by publication and year. |
 
 ## Get started
