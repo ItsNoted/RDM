@@ -1,0 +1,18 @@
+# Starter comic cover credits
+
+These are small catalog thumbnails of published cover art. They do not change the rights or licenses of the comics or artwork.
+
+| Series | Cover source |
+| --- | --- |
+| Pepper & Carrot | [The Potion of Flight, Book One](https://www.peppercarrot.com/en/files/book-publishing.html), English front panel from David Revoy’s softcover artwork, CC BY 4.0. |
+| Amoeba Adventures | [The Best of Amoeba Adventures](https://nikdirga.com/protoplasm-press/), Nik Dirga, Max Ink, and others; supplied cover image. |
+| Prometheus the Protoplasm | [Issue 6, The Truth at Last](https://nikdirga.com/wp-content/uploads/2021/07/prometheus6.pdf), Protoplasm Press. |
+| NieR | [Issue 1, English edition](https://ricardo-sanchez.com/free-comics/), Square Enix. |
+| Premier Pulp Comics | [April 2013 issue](https://premierpulp.wordpress.com/), cover by Jim Stacey. |
+| Astrobiology Graphic Histories | [Issue 1](https://science.nasa.gov/astrobiology/learning-resources/graphic-histories/), NASA Astrobiology. |
+| Fodongo | [Issue 10](https://fodongo.ca/), Jectoons’ free-culture anthology. |
+| Wolf’s Head | [Issue 1](https://wolfs-head.vonallan.com/2024/11/Read-WOLFS-HEAD-issue-1-comic-book-for-free-on-the-Internet-Archive.html), cover by Von Allan. |
+| GOTB Infrastructure Comics | [Rise of the Grid](https://gotbconsulting.com/comics/library/), GOTB Consulting, teen edition. |
+| Wintermoot | [Book Two](https://wintermoot.com/), front panel of the official cover. |
+| VeeFriends | [Issue 17](https://veefriends.com/comics), VeeFriends. |
+| Space Ranger Fred | [Stories From His Little Red Rocket, Issue 1](https://www.spacerangerfred.com/freebies/space-ranger-fred-comic-books/), creator’s comic archive. |
