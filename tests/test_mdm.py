@@ -28,18 +28,87 @@ class TestMDM(unittest.TestCase):
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             original=m.sql('SELECT id,url FROM sources ORDER BY id LIMIT 1',one=True)
             m.sql('UPDATE sources SET enabled=0 WHERE id=?',(original['id'],))
-            self.assertEqual(m.add_source_pack(),dict(added=106,total=130))
-            self.assertEqual(m.add_source_pack(),dict(added=0,total=130))
+            added=m.add_source_pack()
+            self.assertEqual((added['added'],added['total']),(106,130))
+            self.assertGreater(added['queued'],0)
+            self.assertEqual(m.sql("SELECT COUNT(*) AS n FROM sources WHERE initial_scan_pending=1 AND status='Queued'",one=True)['n'],added['queued'])
+            self.assertEqual(m.add_source_pack(),dict(added=0,queued=0,total=130))
             self.assertEqual(m.sql('SELECT enabled FROM sources WHERE id=?',(original['id'],),True)['enabled'],0)
             self.assertEqual(m.sql('SELECT count(*) AS n FROM issues',one=True)['n'],4)
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             m.init()
             self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],130)
+    def test_new_sources_queue_only_eligible_and_resume_after_restart(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'initial.sqlite3'), patch.object(m,'validate_url'):
+            m.init()
+            self.assertFalse(m.sql('SELECT id FROM sources WHERE initial_scan_pending=1'))
+            first=m.add_source(m.SourceIn(name='Fixture Publisher',url='https://example.com/archive',kind='publisher',category='Computing & Gaming'))
+            second=m.add_source(m.SourceIn(name='Skip before start',url='https://example.com/archive2',kind='web',category='Computing & Gaming'))
+            direct=m.add_source(m.SourceIn(name='Direct Fixture',url='https://example.com/one.pdf',kind='direct',category='Computing & Gaming'))
+            catalog=m.add_source(m.SourceIn(name='Catalog Fixture',url='https://www.pdfmagaz.in/fixture',kind='web',category='Computing & Gaming'))
+            self.assertTrue(first['queued'])
+            self.assertTrue(second['queued'])
+            self.assertFalse(direct['queued'])
+            self.assertFalse(catalog['queued'])
+            self.assertEqual(len(m.sql('SELECT id FROM issues WHERE source_id=?',(direct['id'],))),1)
+            m.set_source_enabled(second['id'],m.SourceEnabled(enabled=False))
+            m.set_source_enabled(second['id'],m.SourceEnabled(enabled=True))
+            m.sql("UPDATE sources SET status='Scanning' WHERE id=?",(first['id'],))
+            m.init()
+            self.assertEqual(m.sql("SELECT id FROM sources WHERE status='Queued'"),[{'id':first['id']}])
+            scheduled=[True]
+            seen=[]
+            def scan(sid):
+                seen.append(sid)
+                m.issue(sid,'Fixture Publisher','Issue 1','2025','https://example.com/full.pdf')
+                m.sql("UPDATE sources SET status='1 PDF links found' WHERE id=?",(sid,))
+            worker=m.initial_scan.InitialScan(m.sql,m.lock,scan,lambda:scheduled[0])
+            self.assertFalse(worker.run_next())
+            scheduled[0]=False
+            self.assertTrue(worker.run_next())
+            self.assertFalse(worker.run_next())
+            self.assertEqual(seen,[first['id']])
+            self.assertEqual(m.sql('SELECT id FROM sources WHERE initial_scan_pending=1'),[])
+            self.assertEqual(m.sql('SELECT COUNT(*) AS n FROM jobs',one=True)['n'],0)
+
+    def test_bundled_source_can_be_added_individually_without_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'catalog.sqlite3'), patch.object(m.initial_scanner,'notify') as notify:
+            m.init()
+            items=m.source_catalog()['items']
+            self.assertTrue(all(x['description'] and x['checked_on'] and x['issue_count']>0 for x in items))
+            available=[x for x in items if not x['configured_id']]
+            self.assertEqual(len(available),106)
+            candidate=next(x for x in available if x['kind']=='publisher')
+            result=m.add_catalog_source(candidate['key'])
+            self.assertTrue(result['added'])
+            self.assertTrue(result['queued'])
+            self.assertEqual(sum(x['configured_id'] is None for x in m.source_catalog()['items']),105)
+            self.assertEqual(m.sql("SELECT id FROM sources WHERE status='Queued'"),[{'id':result['id']}])
+            m.set_source_enabled(result['id'],m.SourceEnabled(enabled=False))
+            repeat=m.add_catalog_source(candidate['key'])
+            self.assertEqual(repeat,{'id':result['id'],'added':False,'queued':False})
+            self.assertEqual(m.sql('SELECT enabled FROM sources WHERE id=?',(result['id'],),True)['enabled'],0)
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
+            notify.assert_called_once()
+            with self.assertRaises(m.HTTPException) as exc:
+                m.add_catalog_source('not-a-source-key')
+            self.assertEqual(exc.exception.status_code,404)
+
+    def test_initial_scan_waits_for_manual_scan_batch(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'manual.sqlite3'):
+            m.init()
+            new=m.source('New publisher','https://example.org/new','publisher','Computing & Gaming',queue_initial=True)
+            old=m.source('Old publisher','https://example.org/old','publisher','Computing & Gaming')
+            m.sql("UPDATE sources SET status='Queued' WHERE id=?",(old,))
+            worker=m.initial_scan.InitialScan(m.sql,m.lock,lambda sid: self.fail('Started during a manual batch'),lambda:False)
+            self.assertFalse(worker.run_next())
+            self.assertEqual(m.sql('SELECT status FROM sources WHERE id=?',(new,),True)['status'],'Queued')
+
     def test_grouping(self):
         a=m.issue(None,'Test Magazine','Issue 1','2024-01','https://example.com/one.pdf'); b=m.issue(None,'test magazine','Issue 2','2024-02','https://example.com/two.pdf'); self.assertEqual(m.sql('SELECT publication_id FROM issues WHERE id=?',(a,),True),m.sql('SELECT publication_id FROM issues WHERE id=?',(b,),True))
     def test_routes(self):
         with signed_in() as c:
-            for path in ['/','/discover','/discover/1','/library','/library/1','/downloads','/downloads/1','/admin','/admin/sources','/admin/sources/new','/admin/sources/1','/admin/settings','/issues/new','/issues/1','/issues/1/read','/issues/1/pdf']:
+            for path in ['/','/discover','/discover/1','/library','/library/1','/downloads','/downloads/1','/admin','/admin/sources','/admin/sources/new','/admin/sources/catalog','/admin/sources/1','/admin/settings','/issues/new','/issues/1','/issues/1/read','/issues/1/pdf']:
                 r=c.get(path); self.assertEqual(r.status_code,200,path); self.assertIn('Reading Discovery Manager',r.text)
             state=c.get('/api/state').json(); self.assertTrue(state['publications']); self.assertGreaterEqual(len(state['sources']),19)
     def test_publisher_cards(self):

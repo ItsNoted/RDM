@@ -18,6 +18,7 @@ import farm_publishers
 import auto_downloads
 import storage_layout
 import daily_scan
+import initial_scan
 from auth import Auth
 import source_categories
 from contextlib import asynccontextmanager, contextmanager
@@ -32,6 +33,7 @@ def connect(path, timeout=30):
 BASE=Path(__file__).resolve().parent
 SOURCE_PACK = tuple(json.loads((BASE / 'source_catalog.json').read_text(encoding='utf-8')))
 SOURCE_PACK_URLS = frozenset(source['url'] for source in SOURCE_PACK)
+SOURCE_PACK_BY_KEY = {sha256(x['url'].encode()).hexdigest()[:24]: x for x in SOURCE_PACK}
 PUBLICATION_DESCRIPTIONS={unicodedata.normalize('NFKC', ' '.join(name.split())).casefold(): desc for name, desc in json.loads((BASE/'publication_descriptions.json').read_text(encoding='utf-8')).items()}
 DATA=Path(os.environ.get('MDM_DATA', BASE/'data')).resolve(); DATA.mkdir(parents=True,exist_ok=True)
 COVERS=DATA/'covers'; COVERS.mkdir(exist_ok=True)
@@ -58,8 +60,9 @@ def sql(q,p=(),one=False):
 def clean(s):
     return re.sub(r'\s+',' ',re.sub(r'[^\w .()-]',' ',s,flags=re.UNICODE)).strip(' .')[:100] or 'Untitled'
 
-def source(name,url,kind,category=None):
-    return sql('INSERT INTO sources(name,url,kind,category) VALUES(?,?,?,?)',(name,url,kind,source_categories.for_source(name,category)))
+def source(name,url,kind,category=None,queue_initial=False):
+    return sql('INSERT INTO sources(name,url,kind,category,status,initial_scan_pending) VALUES(?,?,?,?,?,?)',
+               (name,url,kind,source_categories.for_source(name,category),'Queued' if queue_initial else 'Ready',int(queue_initial)))
 
 def publication_id(name, conn):
     name=' '.join(name.split()) or 'Untitled'
@@ -84,15 +87,20 @@ def issue(sid,publication,title,date,url,cover='',page='',description='',catalog
         if rights: c.execute('UPDATE issues SET rights=?,free=1 WHERE url=?',(rights,url))
         return c.execute('SELECT id FROM issues WHERE url=?',(url,)).fetchone()[0]
 
-def add_pack_entries(c, starter_only=False):
-    before = c.total_changes
-    c.executemany(
-        '''INSERT INTO sources(name,url,kind,category,enabled) VALUES (?,?,?,?,?)
-           ON CONFLICT(url) DO NOTHING''',
-        [(x['name'], x['url'], x['kind'], x['category'], int(x['enabled']))
-         for x in SOURCE_PACK if x['starter'] or not starter_only],
-    )
-    return c.total_changes - before
+def add_pack_entries(c, starter_only=False, queue_initial=False, entries=None):
+    added = queued = 0
+    for x in SOURCE_PACK if entries is None else entries:
+        if starter_only and not x['starter']:
+            continue
+        pending = queue_initial and x['enabled'] and x['kind'] not in initial_scan.SKIP_KINDS
+        row = c.execute(
+            '''INSERT INTO sources(name,url,kind,category,enabled,status,initial_scan_pending) VALUES(?,?,?,?,?,?,?)
+               ON CONFLICT(url) DO NOTHING''',
+            (x['name'],x['url'],x['kind'],x['category'],int(x['enabled']),'Queued' if pending else 'Ready',int(pending)),
+        )
+        added += row.rowcount
+        queued += row.rowcount * int(pending)
+    return added, queued
 
 def init():
     with connect(DB) as c:
@@ -100,6 +108,8 @@ def init():
         source_categories.migrate(c)
         if "enabled" not in {col[1] for col in c.execute("PRAGMA table_info(sources)")}:
             c.execute("ALTER TABLE sources ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1))")
+        if 'initial_scan_pending' not in {col[1] for col in c.execute('PRAGMA table_info(sources)')}:
+            c.execute('ALTER TABLE sources ADD COLUMN initial_scan_pending INTEGER NOT NULL DEFAULT 0')
         auto_downloads.migrate(c)
         if 'history_hidden' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
             c.execute('ALTER TABLE jobs ADD COLUMN history_hidden INTEGER NOT NULL DEFAULT 0')
@@ -119,7 +129,9 @@ def init():
         c.execute("UPDATE issues SET free=1 WHERE catalog_only=0 AND (rights<>'' OR source_id IN (SELECT id FROM sources WHERE url IN ("+','.join('?' for _ in FREE_URLS)+'))) ',tuple(sorted(FREE_URLS)))
         c.execute('CREATE INDEX IF NOT EXISTS idx_issues_publication ON issues(publication_id)')
         c.execute('UPDATE jobs SET status="interrupted",speed=0 WHERE status IN ("queued","downloading","processing")')
-        c.execute('UPDATE sources SET status="Scan interrupted; scan again" WHERE status IN ("Scanning","Queued")')
+        c.execute("UPDATE sources SET status='Scan interrupted; scan again' WHERE initial_scan_pending=0 AND status IN ('Scanning','Queued')")
+        c.execute("UPDATE sources SET status='Queued' WHERE initial_scan_pending=1 AND enabled=1 AND status IN ('Scanning','Queued')")
+        c.execute("UPDATE sources SET initial_scan_pending=0 WHERE initial_scan_pending=1 AND (enabled=0 OR status<>'Queued')")
         c.execute('INSERT OR IGNORE INTO settings VALUES("folder",?)',(str(ROOT),))
     seeded = False
     with connect(DB) as c:
@@ -589,13 +601,16 @@ def scan(sid):
 
 auth = Auth(DATA / "auth.sqlite3")
 daily_scanner=daily_scan.DailyScan(sql,lock,scan)
+initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: daily_scanner.running)
 @asynccontextmanager
 async def mdm_lifespan(_app):
     auth.initialize()
+    initial_scanner.start()
     daily_scanner.start()
     try:
         yield
     finally:
+        initial_scanner.close()
         daily_scanner.close()
 
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
@@ -638,6 +653,7 @@ def old_publication_link(legacy_id: str):
 @app.get('/admin')
 @app.get('/admin/sources')
 @app.get('/admin/sources/new')
+@app.get('/admin/sources/catalog')
 @app.get('/admin/sources/{sid:int}')
 @app.get('/admin/settings')
 @app.get('/issues/new')
@@ -704,16 +720,44 @@ def add_source(x:SourceIn):
         if kind=='pdfmagaz' and urlparse(x.url).hostname not in ('pdfmagaz.in','www.pdfmagaz.in'): raise ValueError('Use a PDFMagaz URL for this adapter')
         if kind=='public_archive': archives.collection(x.url)
         if kind=='modernist' and (urlparse(x.url).hostname!='modjourn.org' or not re.fullmatch(r'/journal/(?:[^/]+/?)?',urlparse(x.url).path)): raise ValueError('Use a Modernist Journals journal archive URL')
-        sid=source(x.name.strip(),x.url,kind,category)
+        queued=kind not in initial_scan.SKIP_KINDS
+        sid=source(x.name.strip(),x.url,kind,category,queue_initial=queued)
     except Exception as e: raise HTTPException(400,str(e))
     if kind=='direct': issue(sid,x.name,x.name,'',x.url)
-    return {'id':sid}
+    if queued: initial_scanner.notify()
+    return {'id':sid,'queued':queued}
+@app.get('/api/sources/catalog')
+def source_catalog():
+    configured = {row['url']:row['id'] for row in sql('SELECT id,url FROM sources')}
+    items = []
+    for key,x in SOURCE_PACK_BY_KEY.items():
+        titles = [dict(**t, description=PUBLICATION_DESCRIPTIONS.get(unicodedata.normalize('NFKC',' '.join(t['name'].split())).casefold(),''))
+                  for t in x.get('titles', ())]
+        description = x.get('description') or (titles[0]['description'] if len(titles)==1 else '')
+        items.append(dict(key=key,name=x['name'],url=x['url'],category=x['category'],kind=x['kind'],
+                          configured_id=configured.get(x['url']),issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
+                          added_on=x.get('added_on'),description=description,titles=titles))
+    return {'items':items}
+
+@app.post('/api/sources/catalog/{key}')
+def add_catalog_source(key:str):
+    entry = SOURCE_PACK_BY_KEY.get(key)
+    if entry is None:
+        raise HTTPException(404,'Source not in the bundled pack')
+    with connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        added,queued = add_pack_entries(c,queue_initial=True,entries=(entry,))
+        sid = c.execute('SELECT id FROM sources WHERE url=?',(entry['url'],)).fetchone()[0]
+    if queued: initial_scanner.notify()
+    return {'id':sid,'added':bool(added),'queued':bool(queued)}
+
 @app.post('/api/sources/pack')
 def add_source_pack():
     with connect(DB) as c:
         c.execute('BEGIN IMMEDIATE')
-        added = add_pack_entries(c)
-    return {'added': added, 'total': len(SOURCE_PACK)}
+        added, queued = add_pack_entries(c, queue_initial=True)
+    if queued: initial_scanner.notify()
+    return {'added': added, 'queued': queued, 'total': len(SOURCE_PACK)}
 
 @app.post('/api/sources/scan-all')
 def scan_all():
@@ -751,7 +795,8 @@ def set_source_enabled(sid:int,x:SourceEnabled):
         if not s: raise HTTPException(404,'Source not found')
         # Drop scans queued but not yet started. Leave a running scan and all jobs alone.
         status='Ready' if not x.enabled and s['status']=='Queued' else s['status']
-        sql('UPDATE sources SET enabled=?,status=? WHERE id=?',(int(x.enabled),status,sid))
+        sql("UPDATE sources SET enabled=?,status=?,initial_scan_pending=CASE WHEN ?=0 AND ?='Ready' THEN 0 ELSE initial_scan_pending END WHERE id=?",
+            (int(x.enabled),status,int(x.enabled),status,sid))
     return {'id':sid,'enabled':x.enabled}
 
 @app.delete('/api/sources/{sid}')
