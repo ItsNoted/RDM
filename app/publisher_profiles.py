@@ -74,6 +74,8 @@ def entries(doc,base,profile):
 
 def name_and_date(p,path,label,context,date_fn,hint=''):
     name=Path(path).stem
+    if override := p.get('title_overrides',{}).get(Path(path).name.casefold()):
+        return override,date_fn(override)
     if p.get('unwrap_publisher_file'):
         if name=='Winter - A natter about bats':
             return 'Winter 2023 | Habitats','2023'

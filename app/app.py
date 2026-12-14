@@ -736,7 +736,7 @@ def source_catalog():
         description = x.get('description') or (titles[0]['description'] if len(titles)==1 else '')
         items.append(dict(key=key,name=x['name'],url=x['url'],category=x['category'],kind=x['kind'],
                           configured_id=configured.get(x['url']),issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
-                          added_on=x.get('added_on'),description=description,titles=titles))
+                          added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles))
     return {'items':items}
 
 @app.post('/api/sources/catalog/{key}')
