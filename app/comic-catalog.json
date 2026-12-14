@@ -1132,6 +1132,101 @@
           "title": "Starwatch"
         }
       ]
+    },
+    {
+      "slug": "brothers-keeper",
+      "title": "Brothers' Keeper",
+      "run_year": 2026,
+      "source": "https://northbridgelandmark.com/library/#comics",
+      "description": "The King sends a company to find out why people are disappearing from Ashbrook in this comic tie-in to the tactics game. Includes the prologue and all four published acts. The sixth part is not out yet.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/brothers-keeper.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "The Last Walls",
+          "pages": 9,
+          "url": "https://northbridgelandmark.com/library/comics/prologue/prologue_reading_copy.pdf",
+          "edition": "Prologue"
+        },
+        {
+          "issue_number": 2,
+          "title": "Somewhere Else to Be",
+          "pages": 13,
+          "url": "https://northbridgelandmark.com/library/comics/act1/act1_reading_copy.pdf",
+          "edition": "Act 1"
+        },
+        {
+          "issue_number": 3,
+          "title": "The Cost of the Wall",
+          "pages": 12,
+          "url": "https://northbridgelandmark.com/library/comics/act2/act2_reading_copy.pdf",
+          "edition": "Act 2"
+        },
+        {
+          "issue_number": 4,
+          "title": "The Road East",
+          "pages": 12,
+          "url": "https://northbridgelandmark.com/library/comics/act3/act3_reading_copy.pdf",
+          "edition": "Act 3"
+        },
+        {
+          "issue_number": 5,
+          "title": "The Hollow Road",
+          "pages": 12,
+          "url": "https://northbridgelandmark.com/library/comics/act4/act4_reading_copy.pdf",
+          "edition": "Act 4"
+        }
+      ],
+      "catalog_id": 39,
+      "hosts": [
+        "northbridgelandmark.com"
+      ]
+    },
+    {
+      "slug": "futures-guardian-negation",
+      "title": "Future's Guardian: Negation",
+      "run_year": 2023,
+      "source": "https://battlerockcomics.com/comic-series/futures-guardian/",
+      "description": "An unofficial City of Heroes fan comic. This is the complete four-part Negation storyline, originally published as Future's Guardian issues 25 through 28.",
+      "license": "Creator-hosted fan comic; unofficial",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/futures-guardian-negation.webp",
+      "issues": [
+        {
+          "issue_number": 25,
+          "title": "The Weapon",
+          "pages": 32,
+          "url": "https://battlerockcomics.com/wp-content/uploads/2023/09/futures-guardian-25.pdf"
+        },
+        {
+          "issue_number": 26,
+          "title": "Negative",
+          "pages": 28,
+          "url": "https://battlerockcomics.com/wp-content/uploads/2023/12/futures-guardian-26.pdf"
+        },
+        {
+          "issue_number": 27,
+          "title": "Confrontation",
+          "pages": 30,
+          "url": "https://battlerockcomics.com/wp-content/uploads/2024/05/futures-guardian-27.pdf"
+        },
+        {
+          "issue_number": 28,
+          "title": "Thine Own Self Be True",
+          "pages": 50,
+          "url": "https://battlerockcomics.com/wp-content/uploads/2024/09/futures-guardian-28.pdf"
+        }
+      ],
+      "catalog_id": 40,
+      "hosts": [
+        "battlerockcomics.com"
+      ]
     }
   ]
 }
