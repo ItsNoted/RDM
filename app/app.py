@@ -14,6 +14,7 @@ from sources import PRESETS
 import archives
 import catalog_previews
 import catalog_feed
+import nintendo_power
 import verified_publishers
 import publisher_profiles
 import farm_publishers
@@ -216,11 +217,13 @@ def validate_url(url):
     for a in socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),type=socket.SOCK_STREAM):
         if not ipaddress.ip_address(a[4][0]).is_global: raise ValueError('Private or reserved addresses are blocked.')
 
-def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False):
+def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False, allowed_url=None):
     s=requests.Session(); s.trust_env=False
     origin=(urlparse(url).scheme,urlparse(url).netloc)
     try:
         for _ in range(7):
+            if allowed_url is not None and not allowed_url(url):
+                raise ValueError('Unexpected archive redirect')
             validate_url(url)
             r=s.get(url,stream=True,timeout=timeout,allow_redirects=False,headers={'User-Agent':'MDM/0.1 personal magazine manager','Accept-Encoding':'identity'})
             if r.is_redirect:
@@ -303,7 +306,16 @@ def download(jid, iid, dest, event):
                 raise ValueError('This issue is no longer available for direct download in the curated catalog')
         elif strict and catalog_feed.document_url(src['url'],item['url'])!=item['url']:
             raise ValueError('This catalog file is no longer an eligible publisher PDF')
-        r=fetch(item['url'],no_redirects=True) if strict else fetch(item['url'])
+        if src and src['url']==nintendo_power.URL and src['kind']==nintendo_power.KIND:
+            if automatic or item['url']!=item['page']:
+                raise ValueError('Nintendo Power only supports manually requested archive downloads')
+            target=nintendo_power.download_url(fetch,item['page'],MAX)
+            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            if 'html' in r.headers.get('Content-Type','').lower():
+                r.close()
+                raise ValueError('Archive did not return a direct PDF')
+        else:
+            r=fetch(item['url'],no_redirects=True) if strict else fetch(item['url'])
         if strict and r.url!=item['url']:
             r.close(); raise ValueError('Unexpected publisher redirect')
         if 'html' in r.headers.get('Content-Type','').lower():
@@ -614,6 +626,18 @@ def sync_curated_index(s):
 def scan(sid):
     s=sql('SELECT * FROM sources WHERE id=?',(sid,),True)
     try:
+        if s['kind']==nintendo_power.KIND and s['url']==nintendo_power.URL:
+            with connect(DB) as db:
+                pid=publication_id(nintendo_power.NAME,db)
+                db.executemany(
+                    '''INSERT OR IGNORE INTO issues(source_id,publication,publication_id,title,date,url,page,description,free)
+                       VALUES(?,?,?,?,?,?,?,?,0)''',
+                    ((sid,nintendo_power.NAME,pid,f'Issue #{number}',stamp,
+                      'https://archive.org/details/'+identifiers[0],'https://archive.org/details/'+identifiers[0],
+                      nintendo_power.DESCRIPTION) for number,stamp,identifiers in nintendo_power.ROWS))
+                db.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
+                           (f'{len(nintendo_power.ROWS)} unverified archive listings',sid))
+            return
         if s['kind']==catalog_feed.KIND_V2:
             sync_curated_index(s)
             return
@@ -685,6 +709,11 @@ def feed_catalog_items():
 
 def catalog_entries():
     entries=dict(SOURCE_PACK_BY_KEY)
+    entries[sha256(nintendo_power.URL.encode()).hexdigest()[:24]]=dict(
+        name=nintendo_power.NAME,url=nintendo_power.URL,category='Computing & Gaming',kind=nintendo_power.KIND,
+        description=nintendo_power.DESCRIPTION,issue_count=len(nintendo_power.ROWS),
+        latest_issue_year=2012,added_on='2026-12-14',checked_on='2026-12-14',
+        catalog_batch='2026-12-14T02:35:00Z',starter=False,enabled=True)
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in feed_catalog_items())
     return entries
 
@@ -781,6 +810,8 @@ def state(compact:bool=False, about:int=0):
     publications=sql('SELECT id,name,name_key FROM publications ORDER BY name COLLATE NOCASE')
     live_descriptions={catalog_feed.name_key(x['name']):x['description']
                        for x in feed_catalog_items()} if about else {}
+    if about:
+        live_descriptions[catalog_feed.name_key(nintendo_power.NAME)]=nintendo_power.DESCRIPTION
     for publication in publications:
         key=publication.pop('name_key')
         if publication['id']==about and (description:=PUBLICATION_DESCRIPTIONS.get(key,live_descriptions.get(key))):
