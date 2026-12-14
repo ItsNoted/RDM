@@ -8,7 +8,7 @@ const titleSorts=publicOverview?['issues','az','new','old']:['issues','added','n
 const titleDefaultSort=titleSorts.includes(requestedTitleSort)?requestedTitleSort:(publicOverview?'issues':'added');
 let data={issues:[],publications:[],sources:[],jobs:[],folder:'',root:''},query='',sort=discoveryOverview||publicOverview?titleDefaultSort:'new',matches=null,searchToken=0,timer,ready=false,decade='',remotePage=1,remoteResults=null,remoteBusy=false;
 const link=(url,label,cls='')=>`<a class="btn ${cls}" href="${e(url)}">${label}</a>`;
-const kinds={web:'Website',rss:'RSS feed',direct:'Direct PDF',raspberrypi:'Raspberry Pi archive',nested:'Nested archive',pdfmagaz:'PDFMagaz (catalog only)',freemagazinespdf:'Free Magazines PDF (catalog only)',publisher:'Publisher archive',publisher_nested:'Publisher issue pages',catalog_publisher:'Publisher archive',catalog_issue_index:'Curated issue index',nintendo_power_archive:'Unverified archive',unverified_archive_index:'Unverified archive',public_archive:'Public-domain archive',modernist:'Modernist Journals'};
+const kinds={web:'Website',rss:'RSS feed',direct:'Direct PDF',raspberrypi:'Raspberry Pi archive',nested:'Nested archive',pdfmagaz:'PDFMagaz (catalog only)',freemagazinespdf:'Free Magazines PDF (catalog only)',publisher:'Publisher archive',publisher_nested:'Publisher issue pages',catalog_publisher:'Publisher archive',catalog_issue_index:'Curated issue index',nintendo_power_archive:'Unverified archive',unverified_archive_index:'Unverified archive',archive_metadata_only:'Archive metadata only',public_archive:'Public-domain archive',modernist:'Modernist Journals'};
 let signingIn=false;
 async function api(url,method='GET',body,signal){const r=await fetch('/api'+url,{method,signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(r.status===401){if(!signingIn){signingIn=true;location.assign('/login')}throw Error('Sign in required')}if(!r.ok){const j=await r.json();throw Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail))}return r.json()}
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('show'),4500)}
@@ -388,7 +388,7 @@ function sourcesList(){
  const sourceCount=data.sources.length;
  const issueCount=data.sources.reduce((total,source)=>total+(counts.get(source.id)||0),0);
  const summary='<strong>'+issueCount.toLocaleString()+'</strong> cataloged '+(issueCount===1?'issue':'issues')+' across <strong>'+sourceCount.toLocaleString()+'</strong> configured '+(sourceCount===1?'source':'sources');
- const enabled=data.sources.some(s=>s.enabled!==0&&!['direct','freemagazinespdf','pdfmagaz'].includes(s.kind)&&!['Queued','Scanning'].includes(s.status));
+ const enabled=data.sources.some(s=>s.enabled!==0&&!['direct','freemagazinespdf','pdfmagaz','archive_metadata_only'].includes(s.kind)&&!['Queued','Scanning'].includes(s.status));
  const rows=[...data.sources].sort((a,b)=>b.id-a.id).map(s=>{
   const busy=['Queued','Scanning'].includes(s.status), failed=/^(?:Error:|No matching|Scan interrupted)/i.test(s.status);
   let host='';try{host=new URL(s.url).hostname}catch{}
@@ -397,7 +397,7 @@ function sourcesList(){
   const searchable=[s.name,s.url,s.category,kinds[s.kind]||s.kind].join(' ').normalize('NFKD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   return '<li data-source-search="'+e(searchable)+'" data-source-category="'+e(s.category)+'"><div class="source-list-name"><a href="/admin/sources/'+s.id+'">'+e(s.name)+'</a><small>'+e(s.category||kinds[s.kind]||s.kind)+(host?' · '+e(host):'')+'</small></div><div class="source-list-count">'+n+' '+(n===1?'issue':'issues')+'</div><div class="source-list-status"><span class="'+(s.enabled===0?'source-disabled':failed?'source-failed':busy?'source-busy':'')+'">'+e(s.enabled===0?(busy?'Disabled · finishing scan':'Disabled'):s.status)+'</span>'+(s.last_scan?'<small>Last scan '+e(s.last_scan)+'</small>':'')+'</div><div class="source-list-actions">'+manual+sourceEnabledAction(s)+'<a class="source-text source-detail-link" aria-label="'+e('Details for '+s.name)+'" href="/admin/sources/'+s.id+'">'+sourceIcon('details')+'<span>Details</span></a></div></li>';
  }).join('');
- return '<div class="source-list-page"><div class="source-list-header"><div><h1>Sources</h1><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><button type="button" class="source-text" '+(enabled?'':'disabled ')+' onclick="act(async()=>{const r=await api(\'/sources/scan-all\',\'POST\');toast(r.count+\' sources queued\')})">'+sourceIcon('scan')+'<span>Scan all</span></button><a class="source-text" href="/admin/sources/new">'+sourceIcon('add')+'<span>Add source</span></a><a class="source-text" href="/admin/sources/catalog">Browse source catalog</a></div></div><div class="source-filter-row"><input class="search" id="source-filter" type="search" aria-label="Search sources" placeholder="Search sources…" autocomplete="off" value="'+e(sourceFilter)+'"><select id="source-category-filter" aria-label="Filter by category"><option value="">All categories</option>'+sourceCategoryOptions()+'</select><span id="source-filter-count" role="status"></span></div><p class="source-list-note">Scans look for issues without downloading them. Scan all skips disabled and catalog-only sources.</p><ul class="source-list" aria-label="Configured sources">'+(rows||'<li>No sources configured.</li>')+'</ul><p id="source-filter-empty" class="source-list-note" hidden>No sources match this search or category.</p></div>';
+ return '<div class="source-list-page"><div class="source-list-header"><div><h1>Sources</h1><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><button type="button" class="source-text" '+(enabled?'':'disabled ')+' onclick="act(async()=>{const r=await api(\'/sources/scan-all\',\'POST\');toast(r.count+\' sources queued\')})">'+sourceIcon('scan')+'<span>Scan all</span></button><a class="source-text" href="/admin/sources/new">'+sourceIcon('add')+'<span>Add source</span></a><a class="source-text" href="/admin/sources/catalog">Browse source catalog</a></div></div><div class="source-filter-row"><input class="search" id="source-filter" type="search" aria-label="Search sources" placeholder="Search sources…" autocomplete="off" value="'+e(sourceFilter)+'"><select id="source-category-filter" aria-label="Filter by category"><option value="">All categories</option>'+sourceCategoryOptions()+'</select><span id="source-filter-count" role="status"></span></div><p class="source-list-note">Scans look for issues without downloading them. Scan all skips disabled and catalog-only sources. Use Scan on an Archive metadata source to refresh it individually.</p><ul class="source-list" aria-label="Configured sources">'+(rows||'<li>No sources configured.</li>')+'</ul><p id="source-filter-empty" class="source-list-note" hidden>No sources match this search or category.</p></div>';
 }
 async function renderSourceCatalog(c,restore={}){
  if(c.querySelector('.source-pack-page'))return;
@@ -601,7 +601,7 @@ function sourceDetail(s){
   <section class="source-detail-titles" aria-labelledby="source-detail-titles"><h2 id="source-detail-titles">Publications</h2>${rows?'<ul>'+rows+'</ul>':'<p>No publications cataloged from this source yet.</p>'}</section>
  </article>`;
 }
-function sourceForm(){return heading('MANAGEMENT','Add source','Add an authorized magazine archive, feed or PDF.')+`<div class="panel settings"><form id="sourceForm"><label>Name</label><input name="name" required placeholder="Publication name"><label>Source URL</label><input name="url" type="url" required placeholder="https://publisher.example/issues"><label for="source-category">Category</label><select id="source-category" name="category" required><option value="">Choose a category</option>${sourceCategoryOptions()}</select><label>Source type</label><select name="kind">${Object.entries(kinds).filter(([k])=>!['catalog_publisher','catalog_issue_index','nintendo_power_archive','unverified_archive_index'].includes(k)).map(([k,v])=>`<option value="${k}">${e(v)}</option>`).join('')}</select><p class="small">New archives and feeds are scanned when saved. Direct PDFs are listed without downloading. Catalog-only sites still require a manual scan.</p><div class="formactions">${link('/admin/sources','Cancel')}<button class="primary">Save source</button></div></form></div>`}
+function sourceForm(){return heading('MANAGEMENT','Add source','Add an authorized magazine archive, feed or PDF.')+`<div class="panel settings"><form id="sourceForm"><label>Name</label><input name="name" required placeholder="Publication name"><label>Source URL</label><input name="url" type="url" required placeholder="https://publisher.example/issues"><label for="source-category">Category</label><select id="source-category" name="category" required><option value="">Choose a category</option>${sourceCategoryOptions()}</select><label>Source type</label><select name="kind">${Object.entries(kinds).filter(([k])=>!['catalog_publisher','catalog_issue_index','nintendo_power_archive','unverified_archive_index','archive_metadata_only'].includes(k)).map(([k,v])=>`<option value="${k}">${e(v)}</option>`).join('')}</select><p class="small">New archives and feeds are scanned when saved. Direct PDFs are listed without downloading. Catalog-only sites still require a manual scan.</p><div class="formactions">${link('/admin/sources','Cancel')}<button class="primary">Save source</button></div></form></div>`}
 function filesView(){
   const folder=new URLSearchParams(location.search).get('folder')||'';
   const prefix=folder?folder+'/':'';
@@ -864,8 +864,9 @@ async function loadMagazineSearch(){
   const rows=result.items.map(item=>{
    const labels=[item.kind,item.year,...(item.languages||[]),'Access not checked'].filter(Boolean);
    const configured=item.source_id?'<a class="archive-source-match" href="/admin/sources/'+Number(item.source_id)+'">Already in Sources</a>':'';
+   const check=item.source_id?'':'<button class="archive-check-action" type="button" data-archive-item="'+e(item.url.split('/').at(-1))+'" onclick="checkArchiveSource(this)">'+pubIcon('check')+'<span>Check &amp; Add</span></button>';
    return '<li><div><a class="indexTitle" href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer">'+e(item.title)+'</a>'+
-    '<small class="archive-result-meta">'+labels.map(label=>'<span>'+e(label)+'</span>').join('')+configured+'</small></div><a href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+e('Open '+item.title+' on Internet Archive')+'">Open ↗</a></li>';
+    '<small class="archive-result-meta">'+labels.map(label=>'<span>'+e(label)+'</span>').join('')+configured+'</small></div><div class="archive-listing-actions">'+check+'<a href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+e('Open '+item.title+' on Internet Archive')+'">Open ↗</a></div></li>';
   }).join('');
   const shown=result.items.length, total=result.total;
   const summary='<div class="archive-result-summary"><h2>Results</h2><p><strong>'+e(total.toLocaleString())+'</strong> '+(total===1?'match':'matches')+' · '+e(shown.toLocaleString())+' shown · Page '+e(result.page)+'</p></div>';
@@ -873,6 +874,45 @@ async function loadMagazineSearch(){
     (page>1||result.more?pager(page,result.more,'Page '+page):'')+fallback;
  }catch(err){host.innerHTML='<h2>Results</h2>'+empty(err.message)+'<div class="actions"><button type="button" id="archiveMagazineRetry">Retry</button>'+fallback+'</div>';
   $('#archiveMagazineRetry').onclick=loadMagazineSearch;
+ }
+}
+async function checkArchiveSource(button){
+ const dialog=$('#modal'),body=$('#modalBody'),controller=new AbortController();
+ const close=`<button type="button" onclick="this.closest('dialog').close()">Close</button>`;
+ const header='<div class="dialoghead"><h2 id="archiveReviewHeading">Check &amp; Add</h2>'+close+'</div>';
+ dialog.setAttribute('aria-labelledby','archiveReviewHeading');
+ body.innerHTML=header+'<p class="archive-waiting" role="status">Checking this listing for distinct issues…</p>';
+ dialog.addEventListener('close',()=>{controller.abort();dialog.removeAttribute('aria-labelledby');button.focus()},{once:true});
+ dialog.showModal();
+ try{
+  const review=await api('/indexer/find/'+encodeURIComponent(button.dataset.archiveItem)+'/check','GET',undefined,controller.signal);
+  if(!dialog.open||controller.signal.aborted)return;
+  if(review.source_id){
+   body.innerHTML=header+'<p>This listing is already in Sources.</p>'+link('/admin/sources/'+Number(review.source_id),'Open source');
+   return;
+  }
+  if(!review.token){
+   body.innerHTML=header+'<p>'+(review.count===1?'Only one numbered issue was found.':'No distinct numbered issues could be verified.')+' A source needs at least two.</p>'+link(review.url,'Open Archive listing');
+   return;
+  }
+  const sample=review.sample.map(row=>'<li>'+e(row.title)+(row.date?' · '+e(row.date):'')+'</li>').join('');
+  body.innerHTML=header+'<p class="archive-review-summary"><strong>'+e(review.count)+' distinct numbered issues found</strong> · Archive metadata only</p><ul class="archive-review-sample" aria-label="Example issues">'+sample+'</ul>'+
+   '<form id="archiveReviewForm"><label for="archiveReviewName">Magazine title</label><input id="archiveReviewName" name="name" required maxlength="100" value="'+e(review.title)+'"><label for="archiveReviewURL">Source URL</label><input id="archiveReviewURL" value="'+e(review.url)+'" readonly><label for="archiveReviewCategory">Category</label><select id="archiveReviewCategory" name="category" required><option value="">Choose a category</option>'+sourceCategoryOptions()+'</select>'+
+   '<p>No PDFs will be downloaded. Access and rights remain unverified. You can refresh this source individually.</p><p id="archiveReviewStatus" role="status"></p><div class="formactions"><button type="submit" class="primary">Save source</button></div></form>';
+  const form=$('#archiveReviewForm');
+  $('#archiveReviewName').focus();
+  form.onsubmit=async ev=>{
+   ev.preventDefault();
+   const save=form.querySelector('button[type=submit]'),status=$('#archiveReviewStatus');
+   save.disabled=true;status.textContent='Saving…';
+   try{
+    const fields=Object.fromEntries(new FormData(form));
+    const r=await api('/sources/archive-review','POST',{...fields,token:review.token});
+    location.href='/admin/sources/'+Number(r.id);
+   }catch(err){status.textContent=err.message;save.disabled=false}
+  };
+ }catch(err){
+  if(err.name!=='AbortError'&&dialog.open)body.innerHTML=header+'<p role="status">'+e(err.message)+'</p>';
  }
 }
 function indexView(){

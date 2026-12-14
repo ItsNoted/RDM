@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
 import archive_catalog
+import archive_source_review
 import magazine_search
 import catalog_previews
 import catalog_feed
@@ -666,9 +667,36 @@ def sync_curated_index(s):
                   (f'{count} curated PDF links found',s['id']))
 
 
+def store_archive_review(c, sid, name, review):
+    """Index metadata without enabling downloads or overwriting existing issues."""
+    pid=publication_id(name,c)
+    name=c.execute('SELECT name FROM publications WHERE id=?',(pid,)).fetchone()[0]
+    known={url for (url,) in c.execute('SELECT page FROM issues WHERE source_id=?',(sid,))}
+    c.executemany("""INSERT OR IGNORE INTO issues(source_id,publication,publication_id,title,date,url,page,
+                    description,free,rights,catalog_only,catalog_index_source)
+                    VALUES(?,?,?,?,?,?,?,'Internet Archive listing. PDF access and rights have not been verified.',0,'',1,?)""",
+                  ((sid,name,pid,row.title,row.date,row.url,row.url,review.url)
+                   for row in review.records if row.url not in known))
+    indexed=c.execute('SELECT count(*) FROM issues WHERE source_id=?',(sid,)).fetchone()[0]
+    c.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
+              (f'{indexed} archive issue listings · metadata only',sid))
+    return indexed
+
+
 def scan(sid):
     s=sql('SELECT * FROM sources WHERE id=?',(sid,),True)
     try:
+        if s['kind']==archive_source_review.KIND:
+            try:
+                review=archive_source_review.inspect(magazine_search.item_key(s['url']))
+            except magazine_search.ArchiveUnavailable as exc:
+                raise ValueError('Internet Archive did not finish the check; the previous catalog was kept') from exc
+            if not review.records:
+                raise ValueError('No numbered issues found; the previous catalog was kept')
+            with connect(DB) as c:
+                c.execute('BEGIN IMMEDIATE')
+                store_archive_review(c,sid,s['name'],review)
+            return
         if s['kind']==archive_catalog.KIND:
             entry=archive_catalog.ENTRIES.get(s['url'])
             if not entry:
@@ -1061,6 +1089,64 @@ def find_magazines(q: str = Query(min_length=1,max_length=120),
     return results
 
 
+def configured_archive_source(c, key):
+    return next((sid for sid,url in c.execute('SELECT id,url FROM sources ORDER BY id')
+                 if key==magazine_search.item_key(url)),None)
+
+
+@app.get('/api/indexer/find/{item}/check')
+def check_magazine_source(item:str):
+    if not magazine_search.IDENTIFIER.fullmatch(item):
+        raise HTTPException(400,'Invalid Internet Archive listing.')
+    with connect(DB) as c:
+        sid=configured_archive_source(c,item)
+    if sid:
+        return {'source_id':sid}
+    try:
+        review=archive_source_review.inspect(item)
+    except ValueError as err:
+        raise HTTPException(400,str(err)) from err
+    except magazine_search.ArchiveUnavailable as err:
+        raise HTTPException(503,'Internet Archive did not finish this check. Try again.') from err
+    count=len(review.records)
+    return dict(title=review.title,url=review.url,count=count,
+                token=archive_source_review.checks.remember(review) if count>=2 else None,
+                sample=[dict(title=row.title,date=row.date) for row in review.records[:3]])
+
+
+class ReviewedArchiveIn(BaseModel):
+    token:str=Field(min_length=20,max_length=60)
+    name:str=Field(min_length=1,max_length=100)
+    category:str=Field(min_length=1,max_length=50)
+
+
+@app.post('/api/sources/archive-review')
+def save_reviewed_archive(x:ReviewedArchiveIn):
+    review=archive_source_review.checks.get(x.token)
+    if not review or len(review.records)<2:
+        raise HTTPException(409,'Check the archive again before saving it as a source.')
+    name=' '.join(x.name.split())
+    if not name:
+        raise HTTPException(422,'Enter a source title.')
+    try:
+        category=source_categories.for_source(name,x.category)
+    except ValueError as err:
+        raise HTTPException(422,str(err)) from err
+    with connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        sid=configured_archive_source(c,magazine_search.item_key(review.url))
+        if sid:
+            return {'id':sid,'added':False}
+        sid=c.execute('INSERT INTO sources(name,url,kind,category) VALUES(?,?,?,?)',
+                      (name,review.url,archive_source_review.KIND,category)).lastrowid
+        count=store_archive_review(c,sid,name,review)
+        if count<2:
+            raise HTTPException(409,'Fewer than two new issues can be cataloged. Matching issues are already indexed.')
+    return dict(id=sid,added=True,issues=count)
+
+
+
+
 @app.get('/api/indexer')
 def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999):
     if tag not in ('all','free','public-domain','unknown') or sort not in ('new','old','az') or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
@@ -1252,7 +1338,7 @@ def scan_all():
         if daily_scanner.running: raise HTTPException(409,'The daily source scan is running. Try again when it finishes.')
         if sql("SELECT 1 FROM sources WHERE initial_scan_pending=1 AND status='Scanning' LIMIT 1",one=True):
             raise HTTPException(409,'An initial source scan is running. Try again after it finishes.')
-        rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf") AND status NOT IN ("Scanning","Queued")')
+        rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf","archive_metadata_only") AND status NOT IN ("Scanning","Queued")')
         for row in rows: sql('UPDATE sources SET status="Queued" WHERE id=?',(row['id'],))
         def run():
             for row in rows:
