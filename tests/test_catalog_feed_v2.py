@@ -200,7 +200,7 @@ class CuratedTests(unittest.TestCase):
                 with TestClient(m.app,base_url=HOST,follow_redirects=False) as c:
                     self.assertEqual(c.post('/api/sources/catalog/check',headers=ORIGIN).status_code,401)
                     self.assertEqual(c.post('/login',headers=ORIGIN,data={'username':'admin','password':PASS}).status_code,303)
-                    self.assertEqual(len(c.get('/api/sources/catalog').json()['items']),201)
+                    self.assertEqual(len(c.get('/api/sources/catalog').json()['items']),201+len(m.archive_catalog.ENTRIES))
                     checked=c.post('/api/sources/catalog/check',headers=ORIGIN).json()
                     self.assertEqual(checked['result'],'updated')
                     self.assertEqual([x[0] for x in links],[feed.URL_V2,feed.URL])
