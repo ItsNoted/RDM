@@ -1498,6 +1498,42 @@
       "hosts": [
         "dl.dropboxusercontent.com"
       ]
+    },
+    {
+      "slug": "max-payne-3",
+      "title": "Max Payne 3: The Original Comic",
+      "run_year": 2012,
+      "source": "https://www.rockstargames.com/newswire/article/398a455258k3ao/original-max-payne-3-comics-series-produced-by-marvel-coming-soo.html",
+      "description": "All three issues of the official Rockstar and Marvel tie-in by Dan Houser and Sam Lake: After the Fall, Hoboken Blues, and Fight and Flight. These PDF links are archival captures of Rockstar’s own free downloads.",
+      "license": "Publisher-released; archived original files",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/max-payne-3.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "After the Fall",
+          "pages": 14,
+          "url": "https://web.archive.org/web/20201112030049id_/https://www.rockstargames.com/maxpayne3/img/global/maxpayne-after-the-fall.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Hoboken Blues",
+          "pages": 14,
+          "url": "https://web.archive.org/web/20220313045115id_/https://www.rockstargames.com/maxpayne3/img/global/maxpayne-hoboken-blues.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Fight and Flight",
+          "pages": 14,
+          "url": "https://web.archive.org/web/20220313045340id_/https://www.rockstargames.com/maxpayne3/img/global/maxpayne-fight-and-flight.pdf"
+        }
+      ],
+      "catalog_id": 49,
+      "hosts": [
+        "web.archive.org"
+      ]
     }
   ]
 }
