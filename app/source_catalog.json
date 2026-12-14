@@ -2207,7 +2207,10 @@
         "name": "Libre Graphics Magazine",
         "issue_count": 8
       }
-    ]
+    ],
+    "cover_url": "https://libregraphicsmag.com/wp-content/uploads/2015/12/vol2issue4_cover.png",
+    "cover_credit": "Manufactura Independente · CC BY-SA",
+    "cover_link": "https://archive.libregraphicsmag.com/2.4/masthead-24/"
   },
   {
     "name": "ARRL Roanoke Division Newsletter",
@@ -2420,6 +2423,366 @@
       {
         "name": "Ottawa PC Users’ Group Newsletter",
         "issue_count": 84
+      }
+    ]
+  },
+  {
+    "name": "MUSE",
+    "url": "https://www.sydney.edu.au/museum/news/muse-magazine-and-other-publications.html",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 28,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "MUSE",
+        "issue_count": 28
+      }
+    ]
+  },
+  {
+    "name": "Friends of the Petrie Museum Magazine",
+    "url": "https://www.friendsofpetrie.org.uk/wp/friends-of-the-petrie-museum-magazine/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 12,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Friends of the Petrie Museum Magazine",
+        "issue_count": 12
+      }
+    ]
+  },
+  {
+    "name": "Weald & Downland Living Museum Magazine",
+    "url": "https://www.wealddown.co.uk/resources/museum-magazine/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 40,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Weald & Downland Living Museum Magazine",
+        "issue_count": 40
+      }
+    ]
+  },
+  {
+    "name": "Licensed Architect",
+    "url": "https://licensedarchitect.org/magazine/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 18,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Licensed Architect",
+        "issue_count": 18
+      }
+    ]
+  },
+  {
+    "name": "Engineering Momentum",
+    "url": "https://engineering.washu.edu/news/magazine/archive.html",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 25,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Engineering Momentum",
+        "issue_count": 25
+      }
+    ]
+  },
+  {
+    "name": "Milwaukee Art Museum Member Magazine",
+    "url": "https://mam.org/membership/magazine/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 15,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Milwaukee Art Museum Member Magazine",
+        "issue_count": 15
+      }
+    ]
+  },
+  {
+    "name": "Carnegie Mellon College of Fine Arts Magazine",
+    "url": "https://cfa.cmu.edu/magazine/archive",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 11,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Carnegie Mellon College of Fine Arts Magazine",
+        "issue_count": 11
+      }
+    ]
+  },
+  {
+    "name": "Free Car Mag",
+    "url": "https://www.freecarmag.com/digital-magazine-archive",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 158,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Free Car Mag",
+        "issue_count": 158
+      }
+    ]
+  },
+  {
+    "name": "PCA Club Racer",
+    "url": "https://pcaclubracing.org/clubracer/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 111,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "PCA Club Racer",
+        "issue_count": 111
+      }
+    ]
+  },
+  {
+    "name": "First Coast Miata Club Newsletter",
+    "url": "https://firstcoastmiataclub.org/newsletters/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 90,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "First Coast Miata Club Newsletter",
+        "issue_count": 90
+      }
+    ]
+  },
+  {
+    "name": "The Liggie",
+    "url": "https://www.lvrra.org/liggies.php",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 56,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "The Liggie",
+        "issue_count": 56
+      }
+    ]
+  },
+  {
+    "name": "Narrow Gauge Journal / The Hotbox",
+    "url": "https://spcrr.org/newsletters",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 89,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Narrow Gauge Journal / The Hotbox",
+        "issue_count": 89
+      }
+    ]
+  },
+  {
+    "name": "Aviation Safety Letter",
+    "url": "https://tc.canada.ca/en/aviation/publications/aviation-safety-letter",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 59,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Aviation Safety Letter",
+        "issue_count": 59
+      }
+    ]
+  },
+  {
+    "name": "The Turning Point",
+    "url": "https://www.novawoodturnersguild.com/newsletter-archive.php",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 205,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "The Turning Point",
+        "issue_count": 205
+      }
+    ]
+  },
+  {
+    "name": "Current Conservation",
+    "url": "https://www.currentconservation.org/issues/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 45,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Current Conservation",
+        "issue_count": 45
+      }
+    ]
+  },
+  {
+    "name": "Wheat Life",
+    "url": "https://wheatlife.org/issues/",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 86,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Wheat Life",
+        "issue_count": 86
+      }
+    ]
+  },
+  {
+    "name": "Visions",
+    "url": "https://extension.rutgers.edu/visions",
+    "kind": "publisher",
+    "category": "Health",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 23,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Visions",
+        "issue_count": 23
+      }
+    ]
+  },
+  {
+    "name": "Mizizi Mag",
+    "url": "https://khsa.online/mizizi-mag/",
+    "kind": "publisher",
+    "category": "Gardening & Farming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 16,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Mizizi Mag",
+        "issue_count": 16
+      }
+    ]
+  },
+  {
+    "name": "Keene Amateur Astronomers Newsletter",
+    "url": "https://keeneastronomy.org/newsletter.html",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 32,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "Keene Amateur Astronomers Newsletter",
+        "issue_count": 32
+      }
+    ]
+  },
+  {
+    "name": "ORNL Reporter",
+    "url": "https://web.ornl.gov/info/reporter/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 33,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:21:50Z",
+    "titles": [
+      {
+        "name": "ORNL Reporter",
+        "issue_count": 33
       }
     ]
   }
