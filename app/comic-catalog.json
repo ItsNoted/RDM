@@ -1227,6 +1227,54 @@
       "hosts": [
         "battlerockcomics.com"
       ]
+    },
+    {
+      "slug": "bestiary-chronicles",
+      "title": "The Bestiary Chronicles",
+      "run_year": 2022,
+      "source": "https://campfirenyc.com/comics/",
+      "description": "A Scottish island mystery opens this monster-horror anthology from Steve Coulson. All five English issues are included. Campfire identifies the artwork as AI-generated or AI-assisted.",
+      "license": "CC BY-NC 4.0",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/bestiary-chronicles.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Summer Island",
+          "pages": 40,
+          "url": "https://dl.dropboxusercontent.com/s/b31kb3vhl60c2ra/The_Bestiary_Chronicles_001.pdf?dl=1"
+        },
+        {
+          "issue_number": 2,
+          "title": "Exodus",
+          "pages": 40,
+          "url": "https://dl.dropboxusercontent.com/s/69wnzzsft35zmnt/The_Bestiary_Chronicles_002.pdf?dl=1"
+        },
+        {
+          "issue_number": 3,
+          "title": "The Lesson",
+          "pages": 52,
+          "url": "https://dl.dropboxusercontent.com/s/06npgc7htez2hyh/The_Bestiary_Chronicles_003.pdf?dl=1"
+        },
+        {
+          "issue_number": 4,
+          "title": "The Letter Home",
+          "pages": 34,
+          "url": "https://dl.dropboxusercontent.com/s/eebtfm8oaquuo0a/The_Bestiary_Chronicles_004.pdf?dl=1"
+        },
+        {
+          "issue_number": 5,
+          "title": "The Museum",
+          "pages": 78,
+          "url": "https://dl.dropboxusercontent.com/s/yhely775lx5svwa/The_Bestiary_Chronicles_005.pdf?dl=1"
+        }
+      ],
+      "catalog_id": 41,
+      "hosts": [
+        "dl.dropboxusercontent.com"
+      ]
     }
   ]
 }

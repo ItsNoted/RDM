@@ -31,3 +31,5 @@ The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning)
 
 - **Brothers' Keeper:** [Northbridge Landmark's prologue artwork](https://northbridgelandmark.com/library/#comics), *The Last Walls*.
 - **Future's Guardian: Negation:** [Battlerock Comics' issue 25 cover](https://battlerockcomics.com/comic-series/futures-guardian/), *The Weapon*. An unofficial fan comic.
+
+- **The Bestiary Chronicles:** [Campfire's issue 4 cover](https://campfirenyc.com/comics/), *The Letter Home*, Steve Coulson. CC BY-NC 4.0; downscaled to a thumbnail. The publisher identifies the artwork as AI-assisted.
