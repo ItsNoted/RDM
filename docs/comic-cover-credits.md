@@ -18,3 +18,9 @@ These are small catalog thumbnails of published cover art. They do not change th
 | Space Ranger Fred | [Stories From His Little Red Rocket, Issue 1](https://www.spacerangerfred.com/freebies/space-ranger-fred-comic-books/), creator’s comic archive. |
 
 The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning) catalog entry uses the supplied Wildfire cover by David Hahn (Dark Horse Comics).
+
+## Game comic covers
+
+- **Left 4 Dead: The Sacrifice:** Valve’s [Bill artwork and comic logo](https://www.l4d.com/comic/downloads.html), composed for a portrait thumbnail.
+- **World of Warcraft: Recent Digital Comics:** the English *Singularity* cover from [Blizzard’s media library](https://worldofwarcraft.blizzard.com/en-us/media).
+- **Overwatch: Recent Digital Comics:** the English *Vengeance Comes* cover from [Blizzard’s media library](https://overwatch.blizzard.com/en-us/media/).

@@ -17,10 +17,25 @@ import comics
 class OptionalComicCatalogTests(TestCase):
     def test_thumbnails_and_counts(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)
-        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(15,86))
+        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(18,134))
         for s in catalog:
             self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
             self.assertEqual(comic_catalog.cover_for(s),s['cover'])
+
+    def test_game_runs_are_complete_and_do_not_repeat_existing_pdf_urls(self):
+        catalog=comic_catalog.read(comic_catalog.BUNDLE)
+        expected={'left-4-dead-the-sacrifice': (36,4),
+                  'world-of-warcraft-recent-digital-comics': (37,4),
+                  'overwatch-recent-digital-comics': (38,40)}
+        old_urls={i['url'] for s in catalog if s['slug'] not in expected for i in s['issues']}
+        runs={s['slug']:s for s in catalog if s['slug'] in expected}
+        self.assertEqual(set(runs),set(expected))
+        for slug, (catalog_id, count) in expected.items():
+            series=runs[slug]
+            self.assertEqual(series['catalog_id'],catalog_id)
+            self.assertTrue(series['optional'])
+            self.assertEqual([i['issue_number'] for i in series['issues']],list(range(1,count+1)))
+            self.assertFalse(any(i['url'] in old_urls for i in series['issues']))
 
     def test_every_starter_has_real_local_cover_art(self):
         self.assertEqual(len(comic_catalog.RESERVED),12)
@@ -71,7 +86,7 @@ class OptionalComicCatalogTests(TestCase):
                 self.assertEqual(kwargs['no_redirects'],True)
                 return Response()
             updater=comic_catalog.Updates(tmp,fetch);updater.lock.acquire();updater.refresh()
-            self.assertEqual(len(comic_catalog.rows(tmp)),16)
+            self.assertEqual(len(comic_catalog.rows(tmp)),len(current)+1)
             cache=(tmp/'comic-catalog-cache.json').read_bytes()
             first['issues'][0]['url']='https://127.0.0.1/private.pdf'
             data=json.dumps({'version':1,'series':[first]}).encode()
