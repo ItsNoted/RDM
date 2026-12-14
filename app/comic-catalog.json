@@ -1,0 +1,795 @@
+{
+  "version": 1,
+  "series": [
+    {
+      "slug": "eve-capsuleer-chronicles",
+      "title": "EVE: The Capsuleer Chronicles",
+      "run_year": 2021,
+      "source": "https://www.eveonline.com/capsuleer-chronicles",
+      "description": "Four pilots experience the invasion of Raravoss from opposing sides in this EVE Online miniseries.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/eve-capsuleer-chronicles.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 22,
+          "url": "https://web.ccpgamescdn.com/aws/eveonline/files/EVEONCC.pdf",
+          "title": "Issue #1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 22,
+          "url": "https://web.ccpgamescdn.com/aws/eveonline/files/capsuleer-chronicles-issue-2.pdf",
+          "title": "Issue #2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 20,
+          "url": "https://web.ccpgamescdn.com/aws/eveonline/files/capsuleer-chronicles-issue-3.pdf",
+          "title": "Issue #3"
+        },
+        {
+          "issue_number": 4,
+          "pages": 22,
+          "url": "https://web.ccpgamescdn.com/aws/eveonline/files/eve-online-capsuleer-chronicles-issue-4.pdf",
+          "title": "Issue #4"
+        }
+      ],
+      "catalog_id": 21,
+      "hosts": [
+        "web.ccpgamescdn.com"
+      ]
+    },
+    {
+      "slug": "hearthstone-frozen-throne",
+      "title": "Hearthstone: Knights of the Frozen Throne",
+      "run_year": 2017,
+      "source": "https://news.blizzard.com/en-gb/article/21902178/blizzard-comics-hub#Hearthstone",
+      "description": "Three tales from Icecrown follow the heroes and creatures caught in the Lich King’s schemes.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/hearthstone-frozen-throne.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://comic.playhearthstone.com/issues/hearthstone/1/en-us/pdf/hearthstone-comic-undeath-conquers-all.pdf",
+          "title": "Undeath Conquers All"
+        },
+        {
+          "issue_number": 2,
+          "pages": 10,
+          "url": "https://comic.playhearthstone.com/issues/hearthstone/2/en-us/pdf/hearthstone-comic-forest-for-the-weary.pdf",
+          "title": "Forest For The Weary"
+        },
+        {
+          "issue_number": 3,
+          "pages": 10,
+          "url": "https://comic.playhearthstone.com/issues/hearthstone/3/en-us/pdf/hearthstone-comic-freedom.pdf",
+          "title": "Freedom"
+        }
+      ],
+      "catalog_id": 22,
+      "hosts": [
+        "comic.playhearthstone.com"
+      ]
+    },
+    {
+      "slug": "hearthstone-boomsday",
+      "title": "Hearthstone: The Boomsday Project",
+      "run_year": 2018,
+      "source": "https://news.blizzard.com/en-gb/article/21902178/blizzard-comics-hub#Hearthstone",
+      "description": "Dr. Boom’s experiments spiral out of control in a three-part Hearthstone comic.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/hearthstone-boomsday.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/MKPAZT6TYCGZ1532128382845.pdf",
+          "title": "Lowering the Boom"
+        },
+        {
+          "issue_number": 2,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/WBVHELOZ9ATE1534235163748.pdf",
+          "title": "Beside Himself"
+        },
+        {
+          "issue_number": 3,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/RS2LSRP9H3SP1535391471237.pdf",
+          "title": "Your Own Worst Enemy"
+        }
+      ],
+      "catalog_id": 23,
+      "hosts": [
+        "bnetcmsus-a.akamaihd.net"
+      ]
+    },
+    {
+      "slug": "heroes-of-the-storm",
+      "title": "Heroes of the Storm",
+      "run_year": 2018,
+      "source": "https://news.blizzard.com/en-gb/article/21902178/blizzard-comics-hub#Heroes",
+      "description": "Blizzard’s four Nexus comics follow the Raven Lord’s rise and introduce his daughter Orphea.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/heroes-of-the-storm.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/page_media/YA7XKU7CSOO71525100886094.pdf",
+          "title": "Rise of the Raven Lord"
+        },
+        {
+          "issue_number": 2,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/C91AM2CUEVRF1529943219636.pdf",
+          "title": "Secrets of the Storm"
+        },
+        {
+          "issue_number": 3,
+          "pages": 14,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/X4SV16SAU2KI1537806296438.pdf",
+          "title": "Fall of King's Crest"
+        },
+        {
+          "issue_number": 4,
+          "pages": 14,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/UDH0Y90CBD6G1542044225626.pdf",
+          "title": "Orphea"
+        }
+      ],
+      "catalog_id": 24,
+      "hosts": [
+        "bnetcmsus-a.akamaihd.net"
+      ]
+    },
+    {
+      "slug": "overwatch-digital-comics",
+      "title": "Overwatch (original digital run)",
+      "run_year": 2016,
+      "source": "https://overwatch.blizzard.com/en-us/media/",
+      "description": "The original Overwatch digital comics spotlight the game’s heroes, with two seasonal specials.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/overwatch-digital-comics.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt46ce6d6e4643f9b0/5d02e58da812cef40914a52e/comic-overwatch-train-hopper_en-us.pdf",
+          "title": "Train Hopper"
+        },
+        {
+          "issue_number": 2,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltbe5f9564d8d79e2a/5d02d202486d1c3d0af73230/comic-overwatch-dragon-slayer_en-us.pdf",
+          "title": "Dragon Slayer"
+        },
+        {
+          "issue_number": 3,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt482b049a54133d11/5d02d2becf7aa6330ac672e8/comic-overwatch-going-legit_en-us.pdf",
+          "title": "Going Legit"
+        },
+        {
+          "issue_number": 4,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltd93d424d2d00043b/5d02d05ccf7aa6330ac672b6/comic-overwatch-a-better-world_en-us.pdf",
+          "title": "A Better World"
+        },
+        {
+          "issue_number": 5,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltd61a7c0fa6827b4d/5d02e273cf7aa6330ac67308/comic-overwatch-mission-statement_en-us.pdf",
+          "title": "Mission Statement"
+        },
+        {
+          "issue_number": 6,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt0b9872d6857ba358/5d02d18aa812cef40914a4a6/comic-overwatch-destroyer_en-us.pdf",
+          "title": "Destroyer"
+        },
+        {
+          "issue_number": 7,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltd99d4c924ac7e63d/5d02e19a4e4776020a334e08/comic-overwatch-legacy_en-us.pdf",
+          "title": "Legacy"
+        },
+        {
+          "issue_number": 8,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt5d511b5298932950/5d02e2dd425980470abcb446/comic-overwatch-old-soldiers_en-us.pdf",
+          "title": "Old Soldiers"
+        },
+        {
+          "issue_number": 9,
+          "pages": 8,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt86ee32ed71e347c3/5d02d33f7b48be290a7f9611/comic-overwatch-junkenstein_en-us.pdf",
+          "title": "Junkenstein"
+        },
+        {
+          "issue_number": 10,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt26451d9115028b05/5d02e33f7b48be290a7f964d/comic-overwatch-reflections_en-us.pdf",
+          "title": "Reflections"
+        },
+        {
+          "issue_number": 11,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt39f14b7a80be5780/5d02d10aa812cef40914a494/comic-overwatch-binary_en-us.pdf",
+          "title": "Binary"
+        },
+        {
+          "issue_number": 12,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blte6a30de40374547c/5d02e6024e4776020a334e62/comic-overwatch-uprising_en-us.pdf",
+          "title": "Uprising"
+        },
+        {
+          "issue_number": 13,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt193f89e1010ef25b/5d02e207a812cef40914a4dc/comic-overwatch-masquerade_en-us.pdf",
+          "title": "Masquerade"
+        },
+        {
+          "issue_number": 14,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt6503516b8ab2835e/5d02e6a3cf7aa6330ac67344/comic-overwatch-wasted-land_en-us.pdf",
+          "title": "Wasted Land"
+        },
+        {
+          "issue_number": 15,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltd13218194c4736a5/5d02e4d5486d1c3d0af73280/comic-overwatch-searching_en-us.pdf",
+          "title": "Searching"
+        },
+        {
+          "issue_number": 16,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt4887c701b3d2ad4a/5d03c5d2578308e409458356/overwatch-comic-retribution_en-us.pdf",
+          "title": "Retribution"
+        },
+        {
+          "issue_number": 17,
+          "pages": 6,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt8a80947200d7ff93/5d02e5377b48be290a7f965b/comic-overwatch-the-return-of-junkenstein_en-us.pdf",
+          "title": "Halloween Terror",
+          "edition": "Special 01"
+        },
+        {
+          "issue_number": 18,
+          "pages": 6,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltb73cd44679b21857/5d02e704578308e409458318/comic-overwatch-yeti-hunt_en-us.pdf",
+          "title": "Yeti Hunt",
+          "edition": "Special 02"
+        }
+      ],
+      "catalog_id": 25,
+      "hosts": [
+        "blz-contentstack-assets.akamaized.net"
+      ]
+    },
+    {
+      "slug": "overwatch-new-blood",
+      "title": "Overwatch: New Blood",
+      "run_year": 2021,
+      "source": "https://overwatch.blizzard.com/en-us/media/comic/new-blood-1/",
+      "description": "Cole Cassidy sets out to recruit a new team in this official five-issue Overwatch miniseries.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/overwatch-new-blood.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt990e1c8270ab0a55/618487f3edbd82202b552c06/OW_new-blood-1_EN.pdf",
+          "title": "Issue #1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt461c645442341e70/61afd28c9081800dd2472da3/OW_2.2_EN_Final.pdf",
+          "title": "Issue #2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt696432fe3af2dc73/61d8981ede959148b4b2eac0/OW_2.3_EN_FINAL.pdf",
+          "title": "Issue #3"
+        },
+        {
+          "issue_number": 4,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltd491d56e1606d412/61fdc39da6bb9250d3e44a53/OW_2.4_Final_EN.pdf",
+          "title": "Issue #4"
+        },
+        {
+          "issue_number": 5,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltafcb62fe756a3879/622fa71cda5a7125ed751adf/OW_2.5_Final_EN.pdf",
+          "title": "Issue #5"
+        }
+      ],
+      "catalog_id": 26,
+      "hosts": [
+        "blz-contentstack-assets.akamaized.net"
+      ]
+    },
+    {
+      "slug": "overwatch-london-calling",
+      "title": "Overwatch: Tracer London Calling",
+      "run_year": 2020,
+      "source": "https://overwatch.blizzard.com/en-gb/media/stories/tracer-london-calling-1/",
+      "description": "Tracer returns to London and strikes up a friendship in the middle of rising human–omnic tensions.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/overwatch-london-calling.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 24,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt92403a23118788bd/5f5fc3d0b24c984f27fbd231/OVRWTR_i1_DHDP_ENG-L-min.pdf",
+          "title": "Issue #1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blta4fe7d836404538f/5f84cabdebec920d7046f8a5/OVRWTR_i2_ENG.pdf",
+          "title": "Issue #2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/blt822f4d55a12d0f8d/5fbea5330b0a825636796005/OVRWTR_i3_ENG.pdf",
+          "title": "Issue #3"
+        },
+        {
+          "issue_number": 4,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltc142f40bf366beb6/5ffcecfaf5dbf40edb11d4da/OVRWTR_i4_ENG.pdf",
+          "title": "Issue #4"
+        },
+        {
+          "issue_number": 5,
+          "pages": 23,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt2477dcaf4ebd440c/bltd82c477868b17b7d/602ed9f3c484333be943defb/OW_1.5_ENG.pdf",
+          "title": "Issue #5"
+        }
+      ],
+      "catalog_id": 27,
+      "hosts": [
+        "blz-contentstack-assets.akamaized.net"
+      ]
+    },
+    {
+      "slug": "starcraft-nature-of-the-beast",
+      "title": "StarCraft: Nature of the Beast",
+      "run_year": 2020,
+      "source": "https://news.blizzard.com/en-gb/article/21902178/blizzard-comics-hub#Starcraft",
+      "description": "An official three-part comic released with StarCraft II’s War Chest.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/starcraft-nature-of-the-beast.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/6m/6MPLAMQOZM1C1591136352331.pdf",
+          "title": "Issue #1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/gu/GUXVCIQW7NBS1591137512216.pdf",
+          "title": "Issue #2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/mj/MJKGQ1VGSCIF1591141307980.pdf",
+          "title": "Issue #3"
+        }
+      ],
+      "catalog_id": 28,
+      "hosts": [
+        "bnetcmsus-a.akamaihd.net"
+      ]
+    },
+    {
+      "slug": "starcraft-shadow-wars",
+      "title": "StarCraft: Shadow Wars",
+      "run_year": 2017,
+      "source": "https://comic.starcraft2.com/en-gb/shadow-wars-part-1",
+      "description": "The complete twelve-part StarCraft II War Chest story.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/starcraft-shadow-wars.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 6,
+          "url": "https://comic.starcraft2.com/issues/starcraft/2/en-us/pdf/Shadow_Wars_Part_1.pdf",
+          "title": "Issue #1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 6,
+          "url": "https://comic.starcraft2.com/issues/starcraft/3/en-us/pdf/Shadow_Wars_Part_2.pdf",
+          "title": "Issue #2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 6,
+          "url": "https://comic.starcraft2.com/issues/starcraft/4/en-us/pdf/Shadow_Wars_Part_3.pdf",
+          "title": "Issue #3"
+        },
+        {
+          "issue_number": 4,
+          "pages": 10,
+          "url": "https://comic.starcraft2.com/issues/starcraft/5/en-us/pdf/Shadow_Wars_Part_4.pdf",
+          "title": "Issue #4"
+        },
+        {
+          "issue_number": 5,
+          "pages": 10,
+          "url": "https://comic.starcraft2.com/issues/starcraft/6/en-us/pdf/Shadow_Wars_Part_5.pdf",
+          "title": "Issue #5"
+        },
+        {
+          "issue_number": 6,
+          "pages": 10,
+          "url": "https://comic.starcraft2.com/issues/starcraft/7/en-us/pdf/Shadow_Wars_Part_6.pdf",
+          "title": "Issue #6"
+        },
+        {
+          "issue_number": 7,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/template_resource/D4DD8LJLZE0O1532987910345.pdf",
+          "title": "Issue #7"
+        },
+        {
+          "issue_number": 8,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/page_media/KQ8L7HULANIC1536104814457.pdf",
+          "title": "Issue #8"
+        },
+        {
+          "issue_number": 9,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/page_media/EGKDEADGIS861537399010225.pdf",
+          "title": "Issue #9"
+        },
+        {
+          "issue_number": 10,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/page_media/2F5ILKLWDY8L1544554736844.pdf",
+          "title": "Issue #10"
+        },
+        {
+          "issue_number": 11,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/page_media/I4QYW26WT2PX1546904115930.pdf",
+          "title": "Issue #11"
+        },
+        {
+          "issue_number": 12,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/template_resource/EG5Z1OXEWCCD1549326144064.pdf",
+          "title": "Issue #12"
+        }
+      ],
+      "catalog_id": 29,
+      "hosts": [
+        "bnetcmsus-a.akamaihd.net",
+        "comic.starcraft2.com"
+      ]
+    },
+    {
+      "slug": "starcraft-this-sacred-land",
+      "title": "StarCraft: This Sacred Land",
+      "run_year": 2019,
+      "source": "https://news.blizzard.com/en-gb/article/21902178/blizzard-comics-hub#Starcraft",
+      "description": "An official three-part StarCraft II War Chest story set after Shadow Wars.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/starcraft-this-sacred-land.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/6M0DSBNWK7G31565054521043.pdf",
+          "title": "Issue #1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/0NMJ0N4ZO6SJ1567709961449.pdf",
+          "title": "Issue #2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 10,
+          "url": "https://bnetcmsus-a.akamaihd.net/cms/gallery/IR632P7S1O0K1570126351804.pdf",
+          "title": "Issue #3"
+        }
+      ],
+      "catalog_id": 30,
+      "hosts": [
+        "bnetcmsus-a.akamaihd.net"
+      ]
+    },
+    {
+      "slug": "spiral-accord-book-one",
+      "title": "The Spiral Accord: Book One",
+      "run_year": 2026,
+      "source": "https://www.thespiralaccord.com/comic-books",
+      "description": "Twelve full-color issues from the first book of the independent science-fiction comic The Spiral Accord.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/spiral-accord-book-one.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 57,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-001.pdf",
+          "title": "Issue #1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 83,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-002.pdf",
+          "title": "Issue #2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 87,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-003.pdf",
+          "title": "Issue #3"
+        },
+        {
+          "issue_number": 4,
+          "pages": 95,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-004.pdf",
+          "title": "Issue #4"
+        },
+        {
+          "issue_number": 5,
+          "pages": 86,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-005.pdf",
+          "title": "Issue #5"
+        },
+        {
+          "issue_number": 6,
+          "pages": 60,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-006.pdf",
+          "title": "Issue #6"
+        },
+        {
+          "issue_number": 7,
+          "pages": 50,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-007.pdf",
+          "title": "Issue #7"
+        },
+        {
+          "issue_number": 8,
+          "pages": 54,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-008.pdf",
+          "title": "Issue #8"
+        },
+        {
+          "issue_number": 9,
+          "pages": 49,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-009.pdf",
+          "title": "Issue #9"
+        },
+        {
+          "issue_number": 10,
+          "pages": 89,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-010.pdf",
+          "title": "Issue #10"
+        },
+        {
+          "issue_number": 11,
+          "pages": 89,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-011.pdf",
+          "title": "Issue #11"
+        },
+        {
+          "issue_number": 12,
+          "pages": 89,
+          "url": "https://www.thespiralaccord.com/comic-downloads/book-01/issue-012.pdf",
+          "title": "Issue #12"
+        }
+      ],
+      "catalog_id": 31,
+      "hosts": [
+        "www.thespiralaccord.com"
+      ]
+    },
+    {
+      "slug": "without-warning",
+      "title": "Without Warning",
+      "run_year": 2014,
+      "source": "https://digital.darkhorse.com/series/566/without-warning",
+      "description": "Three illustrated survival stories from Dark Horse and Oregon emergency management cover earthquakes, tsunamis, and wildfires.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/without-warning.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 16,
+          "url": "https://www.oregon.gov/oem/Documents/WithoutWarningEarthquake_english.pdf",
+          "title": "Earthquake"
+        },
+        {
+          "issue_number": 2,
+          "pages": 16,
+          "url": "https://www.oregon.gov/OEM/Documents/WithoutWarningTsunami_english.pdf",
+          "title": "Tsunami"
+        },
+        {
+          "issue_number": 3,
+          "pages": 16,
+          "url": "https://des.mt.gov/Preparedness/Without_Warning_Wildfire_EN.pdf",
+          "title": "Wildfire"
+        }
+      ],
+      "catalog_id": 32,
+      "hosts": [
+        "des.mt.gov",
+        "www.oregon.gov"
+      ]
+    },
+    {
+      "slug": "warcraft-battle-for-azeroth",
+      "title": "World of Warcraft: Battle for Azeroth",
+      "run_year": 2018,
+      "source": "https://news.blizzard.com/en-gb/article/21902178/blizzard-comics-hub#WoW",
+      "description": "Four official World of Warcraft comics follow Jaina, Magni, the Windrunner sisters, and the story of Mechagon.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/warcraft-battle-for-azeroth.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/bltd8cce1d18822bcfe/6760a2638292fc773dd27d7d/YXSGTG8RQU6W1526926114194.pdf",
+          "title": "Reunion"
+        },
+        {
+          "issue_number": 2,
+          "pages": 12,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt807be56cf28e2d27/6760a159a429a36a61ab9640/ILEQWF6X5TWN1527610169674.pdf",
+          "title": "The Speaker"
+        },
+        {
+          "issue_number": 3,
+          "pages": 24,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt21bb48acebfa25d5/6760a002f00855f9a63cd77f/WoW_003_ThreeSisters_enUS.pdf",
+          "title": "Three Sisters"
+        },
+        {
+          "issue_number": 4,
+          "pages": 13,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt4a29ddaeb0b8687d/6760aaff4d91c87de6b2e5e0/GJSL63BGMBMN1561047511570.pdf",
+          "title": "Mechagon"
+        }
+      ],
+      "catalog_id": 33,
+      "hosts": [
+        "blz-contentstack-assets.akamaized.net"
+      ]
+    },
+    {
+      "slug": "warcraft-legion",
+      "title": "World of Warcraft: Legion",
+      "run_year": 2016,
+      "source": "https://news.blizzard.com/en-gb/article/21902178/blizzard-comics-hub#WoW",
+      "description": "Four comics from the Legion era, including stories about Magni, the Nightborne, and Anduin.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/warcraft-legion.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt1bae92fc8b596351/67609e9b4fdea3ae1e0c052a/N54CE3GAR7TM1467065744237.pdf",
+          "title": "Fault Lines"
+        },
+        {
+          "issue_number": 2,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blte321ed94871e4e9f/67609bd441c79526167ddbb0/7IORA5F6Q3331467840324890.pdf",
+          "title": "Twilight of Suramar"
+        },
+        {
+          "issue_number": 3,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt849b4ab017b05a70/67609b638737f9bb6a63fda9/3RVHS5WC7OYI1468444871129.pdf",
+          "title": "A Mountain Divided"
+        },
+        {
+          "issue_number": 4,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt4b204d8190130615/67609b151789795e0e4ebdf3/ZUSD91OZ1TQJ1469139780092.pdf",
+          "title": "Son of the Wolf"
+        }
+      ],
+      "catalog_id": 34,
+      "hosts": [
+        "blz-contentstack-assets.akamaized.net"
+      ]
+    },
+    {
+      "slug": "warcraft-warlords-of-draenor",
+      "title": "World of Warcraft: Warlords of Draenor",
+      "run_year": 2014,
+      "source": "https://news.blizzard.com/en-gb/article/21902178/blizzard-comics-hub#WoW",
+      "description": "Three stories from Draenor featuring Gul’dan, Blackhand, and the world of the orc clans.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/warcraft-warlords-of-draenor.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt24d51f91d2f930d1/676099af571aee9efe4c1c75/Z5EDRREGHRLM1406310705908.pdf",
+          "title": "Gul’dan and the Stranger"
+        },
+        {
+          "issue_number": 2,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt0187c018079e37ce/676097f017897918c64ebde9/O0YJSSDNAZW31412099425685.pdf",
+          "title": "Blackhand"
+        },
+        {
+          "issue_number": 3,
+          "pages": 10,
+          "url": "https://blz-contentstack-assets.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt2bd083a7672633de/6760979d8d37b7edb207e4fe/F0NUX9CIKEY31424200903205.pdf",
+          "title": "Blood and Thunder"
+        }
+      ],
+      "catalog_id": 35,
+      "hosts": [
+        "blz-contentstack-assets.akamaized.net"
+      ]
+    }
+  ]
+}

@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, Response
 import storage_layout
 import comic_transfers
 import comic_pdf
+import comic_catalog
 
 ORIGIN = 'https://www.peppercarrot.com'
 FEED = ORIGIN + '/0_sources/episodes.json'
@@ -78,6 +79,7 @@ def register(app, data, fetch, *, paused, auto_clear):
     root.mkdir(parents=True,exist_ok=True)
     manifest = data/'comics-index.json'
     work = threading.Lock()
+    catalog_updates = comic_catalog.Updates(data,fetch)
     tracker = comic_transfers.register(app,data,paused=paused,auto_clear=auto_clear)
     def bytes_from(url, limit):
         out = bytearray()
@@ -122,13 +124,13 @@ def register(app, data, fetch, *, paused, auto_clear):
         return comic_pdf.collection(root,data)
 
     def pdf_issue(number, *, require_saved=False):
-        issue=next((i for s in pdf_series() for i in s['issues'] if i['number']==number),None)
+        issue=next((i for s in pdf_series() if s['added'] for i in s['issues'] if i['number']==number),None)
         if issue is None or (require_saved and not issue['saved']):
             raise HTTPException(404,'Comic issue not found or not saved')
         return issue
 
     def public_pdf(issue):
-        return {k:v for k,v in issue.items() if k not in ('dest','url')}
+        return {k:v for k,v in issue.items() if k not in ('dest','url','hosts')}
 
     def saved_count():
         try:
@@ -160,10 +162,18 @@ def register(app, data, fetch, *, paused, auto_clear):
         return result
 
     @app.get('/api/comics')
-    def comic_catalog():
+    def comics_catalog(catalog: bool=False):
+        refreshing=catalog_updates.kick() if catalog else False
         result=series(True)
+        result['catalog_refreshing']=refreshing
         result['series_list']=[dict(s,issues=[public_pdf(i) for i in s['issues']]) for s in pdf_series()]
         return result
+
+    @app.post('/api/comics/catalog/{slug}/add')
+    def add_comic_source(slug: str):
+        entry=comic_catalog.enable(data,slug)
+        if entry is None:raise HTTPException(404,'Comic source not found')
+        return {'count':len(entry['issues']),'slug':slug}
 
     @app.post('/api/comics/scan')
     def scan_comics():
@@ -299,9 +309,8 @@ def register(app, data, fetch, *, paused, auto_clear):
         return FileResponse(path, filename=path.name, media_type='application/vnd.comicbook+zip')
 
     def transfer_labels():
-        return {comic_pdf.KNOWN[s['slug']][0]*1000+i['issue_number']:dict(
-                series=s['title'],slug=s['slug'],issue_number=i['issue_number'],format='PDF')
-                for s in comic_pdf.rows(data) for i in s['issues']}
+        return {i['number']:dict(series=s['title'],slug=s['slug'],issue_number=i['issue_number'],format='PDF')
+                for s in pdf_series() if s['added'] for i in s['issues']}
 
     tracker.labels=transfer_labels
     return saved_count

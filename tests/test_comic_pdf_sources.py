@@ -18,9 +18,10 @@ class ComicPdfSources(TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             series = comic_pdf.collection(root / 'comics', root / 'data')
-            self.assertEqual(len(series), 11)  # Plus Pepper & Carrot.
-            self.assertEqual(sum(s['count'] for s in series), 138)
-            self.assertTrue(all(s['free'] and s['verified'] and s['added'] for s in series))
+            self.assertEqual(len(series), 26)  # Plus Pepper & Carrot.
+            self.assertEqual(sum(s['count'] for s in series), 224)
+            self.assertTrue(all(s['free'] and s['verified'] for s in series))
+            self.assertEqual(sum(s['added'] for s in series), 11)
             issues = [i for s in series for i in s['issues']]
             self.assertEqual(len(issues), len({i['number'] for i in issues}))
             self.assertTrue(all(not i['saved'] for i in issues))
@@ -58,7 +59,7 @@ class ComicPdfSources(TestCase):
                     pdf.save(issue['dest'])
             client = TestClient(app)
             public = client.get('/api/comics').json()
-            self.assertEqual(len(public['series_list']) + 1, 12)
+            self.assertEqual(len(public['series_list']) + 1, 27)
             self.assertEqual((public['added'], public['count']), (True, 39))
             library = client.get('/api/comics/library').json()
             self.assertEqual(library['count'], 2)

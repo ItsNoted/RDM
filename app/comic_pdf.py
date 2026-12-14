@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse, Response
 
 import storage_layout
+import comic_catalog
 
 MANIFEST = 'comic-pdf-sources.json'
 MAX_BYTES = 320 * 1024 * 1024
@@ -32,14 +33,14 @@ KNOWN = {
     'space-ranger-fred': (20, ('spacerangerfred.com','www.spacerangerfred.com')),
 }
 
-def allowed(url, slug, *, mediafire=False):
+def allowed(url, slug, *, mediafire=False, hosts=None):
     u=urlsplit(url)
     if u.scheme!='https' or u.username or u.password or u.port not in (None,443):
         return False
     host=u.hostname or ''
     if mediafire:
         return bool(re.fullmatch(r'download[0-9]+\.mediafire\.com',host))
-    if host in KNOWN[slug][1]:
+    if host in (hosts if hosts is not None else KNOWN[slug][1]):
         return True
     if slug=='wolfs-head':
         return bool(re.fullmatch(r'(?:ia|dn)[0-9]{3,}\.(?:us|ca)\.archive\.org',host))
@@ -81,20 +82,20 @@ def collection(root, data):
         series=dict(series)
         folder=re.sub(r'[^\w &’\x27.()-]', '',series['title'])+' ('+str(series['run_year'])+')'
         def issue_row(issue):
-            n=issue['issue_number']; uid=KNOWN[series['slug']][0]*1000+n
+            n=issue['issue_number']; uid=(series['catalog_id'] if series.get('optional') else KNOWN[series['slug']][0])*1000+n
             edition=issue.get('edition') or f'#{n:03d}'
             if not re.fullmatch(r'[\w #.-]{1,32}',edition): raise ValueError('Invalid comic edition')
             filename=f'{folder} {edition}.pdf'
             dest=storage_layout.ensure_within(root/folder/filename,root)
             try: size=dest.stat().st_size if dest.is_file() else 0
             except OSError: size=0
-            return {**issue,'number':uid,'series':series['title'],'slug':series['slug'],'format':'PDF','filename':filename,
+            return {**issue,'hosts':series.get('hosts'),'number':uid,'series':series['title'],'slug':series['slug'],'format':'PDF','filename':filename,
                     'cover':f'/api/comics/issues/{uid}/pages/1' if size else '', 'saved':bool(size),'size_bytes':size,'dest':dest}
         series['issues']=[issue_row(issue) for issue in series['issues']]
-        series.update(count=len(series['issues']),added=True,format='PDF',saved=sum(i['saved'] for i in series['issues']),
-                    cover=next((row['cover'] for row in series['issues'] if row['cover']), ''))
+        series.update(count=len(series['issues']),added=comic_catalog.enabled(data,series),format='PDF',saved=sum(i['saved'] for i in series['issues']),
+                    cover=comic_catalog.cover_for(series) if series.get('optional') else next((row['cover'] for row in series['issues'] if row['cover']), ''))
         return series
-    return [public(series) for series in rows(data)]
+    return [public(series) for series in [*comic_catalog.rows(data),*rows(data)]]
 
 def downloadable(issue, fetch):
     url=issue['url']; slug=issue['slug']; p=urlsplit(url)
@@ -113,7 +114,7 @@ def downloadable(issue, fetch):
         if not file_id or not allowed(href,slug,mediafire=True) or '/'+file_id[1]+'/' not in urlsplit(href).path:
             raise ValueError('The publisher link no longer offers a PDF download')
         return fetch(href,allowed_url=lambda u:allowed(u,slug,mediafire=True),timeout=(7,18))
-    return fetch(url,allowed_url=lambda u:allowed(u,slug),timeout=(7,18))
+    return fetch(url,allowed_url=lambda u:allowed(u,slug,hosts=issue.get('hosts')),timeout=(7,18))
 
 @contextmanager
 def verified_document(path, expected=None):
@@ -137,16 +138,17 @@ def save(issue,fetch,progress):
     dest.parent.mkdir(parents=True,exist_ok=True)
     temp=dest.parent/('.comic-pdf-'+secrets.token_hex(12))
     try:
-        deadline=time.monotonic()+180
+        limit=380*1024*1024 if issue['slug']=='spiral-accord-book-one' else MAX_BYTES
+        deadline=time.monotonic()+240
         with downloadable(issue,fetch) as response,temp.open('xb') as out:
             total=response.headers.get('Content-Length') or ''
             total=int(total) if total.isdigit() else 0
-            if total>MAX_BYTES:
+            if total>limit:
                 raise ValueError('Comic PDF exceeds the size limit')
             n=0; last=0
             for chunk in response.iter_content(128*1024):
                 n+=len(chunk)
-                if n>MAX_BYTES or time.monotonic()>deadline:
+                if n>limit or time.monotonic()>deadline:
                     raise ValueError('Comic PDF exceeded its limits')
                 if n==len(chunk) and not chunk.startswith(b'%PDF-'):
                     raise ValueError('Comic source did not return a PDF')

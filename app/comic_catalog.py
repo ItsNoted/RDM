@@ -1,0 +1,181 @@
+"""Optional, data-only comic sources from the project's published catalog."""
+import json
+import os
+import re
+import tempfile
+import threading
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+
+BUNDLE = Path(__file__).with_name('comic-catalog.json')
+URL = 'https://raw.githubusercontent.com/ItsNoted/RDM/main/app/comic-catalog.json'
+ART = URL.rsplit('/', 1)[0]
+LIMIT = 1024 * 1024
+INTERVAL = 6 * 60 * 60
+RESERVED = {'pepper-and-carrot','amoeba-adventures','prometheus-the-protoplasm','nier',
+            'premier-pulp-comics','astrobiology-graphic-histories','fodongo','wolfs-head',
+            'gotb-infrastructure-comics','wintermoot','veefriends','space-ranger-fred'}
+SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
+HOST = re.compile(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}')
+
+def host_for(url, *, document=False):
+    if not isinstance(url,str) or len(url)>750 or '\\' in url or any(c.isspace() for c in url):
+        raise ValueError('Invalid comic URL')
+    p=urlsplit(url)
+    if p.scheme!='https' or not p.hostname or p.netloc!=p.hostname or not HOST.fullmatch(p.hostname):
+        raise ValueError('Only public HTTPS publisher URLs are allowed')
+    if document and (not p.path.lower().endswith('.pdf') or p.fragment):
+        raise ValueError('Invalid direct comic PDF')
+    return p.hostname
+
+def parse(raw):
+    obj=json.loads(raw)
+    if not isinstance(obj,dict) or set(obj)!={'version','series'} or obj['version']!=1:
+        raise ValueError('Unsupported comic catalog version')
+    series=obj['series']
+    if not isinstance(series,list) or len(series)>300:
+        raise ValueError('Invalid comic catalog')
+    seen_slugs=set()
+    seen_ids=set()
+    for s in series:
+        if not isinstance(s,dict) or set(s)!={'slug','catalog_id','title','run_year','source','description','license','free','verified','optional','cover','hosts','issues'}:
+            raise ValueError('Invalid comic catalog entry')
+        slug=s['slug']; sid=s['catalog_id']
+        if not isinstance(slug,str) or len(slug)>80 or not SLUG.fullmatch(slug) or slug in seen_slugs or slug in RESERVED:
+            raise ValueError('Invalid comic catalog slug')
+        if type(sid) is not int or not 21<=sid<=999 or sid in seen_ids:
+            raise ValueError('Invalid comic catalog ID')
+        seen_slugs.add(slug);seen_ids.add(sid)
+        if not isinstance(s['title'],str) or not re.fullmatch(r"[\w &’'.:()-]{1,95}",s['title']):
+            raise ValueError('Invalid comic catalog title')
+        if type(s['run_year']) is not int or not 1900<=s['run_year']<=2100:
+            raise ValueError('Invalid comic catalog year')
+        if any(not isinstance(s[k],str) or not 1<=len(s[k])<=500 for k in ('description','license')):
+            raise ValueError('Missing comic catalog description or license')
+        if not all(s[k] is True for k in ('free','verified','optional')):
+            raise ValueError('Not a verified optional source')
+        host_for(s['source'])
+        if s['cover']!='/static/comic-catalog-covers/'+slug+'.webp':
+            raise ValueError('Invalid comic thumbnail path')
+        hosts=s['hosts'];issues=s['issues']
+        if not isinstance(hosts,list) or not 1<=len(hosts)<=8 or any(not isinstance(h,str) or not HOST.fullmatch(h) for h in hosts):
+            raise ValueError('Invalid comic document hosts')
+        if not isinstance(issues,list) or not 3<=len(issues)<=100:
+            raise ValueError('A comic source must include at least three complete issues')
+        nums=set();urls=set()
+        for i in issues:
+            if not isinstance(i,dict) or not {'issue_number','pages','url','title'}<=set(i)<= {'issue_number','pages','url','title','edition'}:
+                raise ValueError('Invalid comic issue metadata')
+            n=i['issue_number'];p=i['pages']
+            if type(n) is not int or not 1<=n<1000 or n in nums or type(p) is not int or not 2<=p<=300:
+                raise ValueError('Invalid comic issue numbering')
+            if host_for(i['url'],document=True) not in hosts or i['url'] in urls:
+                raise ValueError('Duplicate or unexpected comic PDF')
+            if not isinstance(i['title'],str) or not 1<=len(i['title'])<=160:
+                raise ValueError('Invalid comic issue title')
+            if 'edition' in i and (not isinstance(i['edition'],str) or not re.fullmatch(r'[\w #.-]{1,32}',i['edition'])):
+                raise ValueError('Invalid comic issue edition')
+            nums.add(n);urls.add(i['url'])
+    return series
+
+def read(path):
+    with path.open('rb') as f:
+        raw=f.read(LIMIT+1)
+    if len(raw)>LIMIT:
+        raise ValueError('Comic catalog is too large')
+    return parse(raw)
+
+def merge(base, incoming):
+    by_slug={s['slug']:s for s in base}
+    by_id={s['catalog_id']:s['slug'] for s in base}
+    for s in incoming:
+        slug=s['slug'];num=s['catalog_id']
+        if (slug in by_slug and by_slug[slug]['catalog_id']!=num) or (num in by_id and by_id[num]!=slug):
+            raise ValueError('Comic catalog cannot reassign existing IDs')
+        # Keep older issues selectable if a feed is temporarily incomplete.
+        if slug in by_slug:
+            earlier={i['issue_number']:i for i in by_slug[slug]['issues']}
+            for issue in s['issues']:
+                n=issue['issue_number']
+                if n in earlier and issue.get('edition')!=earlier[n].get('edition'):
+                    raise ValueError('Comic catalog cannot rename an existing issue file')
+                earlier[n]=issue
+            prior=by_slug[slug]
+            if (s['title'],s['run_year'])!=(prior['title'],prior['run_year']):
+                raise ValueError('Comic catalog cannot rename an existing series folder')
+            s={**s,'issues':list(earlier.values()),'hosts':sorted(set(prior['hosts'])|set(s['hosts']))}
+        by_slug[slug]=s;by_id[num]=slug
+    return list(by_slug.values())
+
+def rows(data):
+    base=read(BUNDLE)
+    try:
+        return list(reversed(merge(base, read(data/'comic-catalog-cache.json'))))
+    except (OSError,ValueError,TypeError,KeyError):
+        return list(reversed(base))
+
+def atomic(path,raw):
+    fd,f=tempfile.mkstemp(dir=path.parent,prefix='.comic-catalog-')
+    try:
+        with os.fdopen(fd,'wb') as out:out.write(raw)
+        os.replace(f,path)
+    finally:
+        Path(f).unlink(missing_ok=True)
+
+def enabled(data, series):
+    if not series.get('optional'):return True
+    path=data/f"comic-catalog-enabled-{series['catalog_id']}.txt"
+    try:return path.read_text()==series['slug']
+    except OSError:return False
+
+def enable(data,slug):
+    s=next((s for s in rows(data) if s['slug']==slug),None)
+    if s is None:return None
+    atomic(data/f"comic-catalog-enabled-{s['catalog_id']}.txt",slug.encode())
+    return s
+
+def cover_for(series):
+    cover=series['cover']
+    path=BUNDLE.parent/cover.lstrip('/')
+    return cover if path.is_file() else ART+cover
+
+class Updates:
+    def __init__(self,data,fetch):
+        self.data=data
+        self.fetch=fetch
+        self.lock=threading.Lock()
+        self.next=0
+        cache=data/'comic-catalog-cache.json'
+        if cache.exists():
+            try:self.next=time.monotonic()+max(0,INTERVAL-(time.time()-cache.stat().st_mtime))
+            except OSError:pass
+
+    def kick(self):
+        if os.getenv('RDM_CATALOG_AUTO_CHECK','1')=='0':return False
+        if not self.lock.acquire(blocking=False):return True
+        if time.monotonic()<self.next:
+            self.lock.release()
+            return False
+        self.next=time.monotonic()+INTERVAL
+        threading.Thread(target=self.refresh,daemon=True,name='comic-catalog-refresh').start()
+        return True
+
+    def refresh(self):
+        try:
+            out=bytearray()
+            with self.fetch(URL,timeout=(4,5),no_redirects=True,same_origin=True) as resp:
+                if resp.url!=URL or resp.status_code!=200:return
+                for block in resp.iter_content(65536):
+                    out.extend(block)
+                    if len(out)>LIMIT:return
+            combined=merge(list(reversed(rows(self.data))),parse(out))
+            encoded=json.dumps(dict(version=1,series=combined),ensure_ascii=False).encode()
+            if len(encoded)>LIMIT:return
+            parse(encoded)
+            atomic(self.data/'comic-catalog-cache.json',encoded)
+        except (OSError,ValueError,TypeError,KeyError):
+            # Leave the bundled and last good catalog available offline.
+            pass
+        finally:
+            self.lock.release()
