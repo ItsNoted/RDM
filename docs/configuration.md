@@ -22,6 +22,10 @@ Publisher cover URLs are preferred. A saved PDF can supply its first page as a c
 - The password is stored as a salted hash in `auth.sqlite3` in the persistent `/data` volume. Back up that volume. Password changes sign out all other sessions. Go to **Settings → Account** to change your password or sign out.
 - Use HTTPS for remote access, preserve the original Host header at the proxy, and enable `RDM_SECURE_COOKIE=on` if the proxy terminates HTTPS. Plain HTTP on untrusted networks does not protect your password in transit.
 
+## Download concurrency
+
+In **Settings → Downloads**, choose **Simultaneous downloads** and save the limit. RDM starts with one transfer at a time and supports up to three. New jobs enter the queue in the same order; several can finish in a different order. Pausing the queue or lowering the limit does not cancel downloads already under way. The limit is saved and applies without a restart.
+
 ## Bind a host folder for PDFs
 
 Create the destination folder on the machine running Docker. Confirm any NAS mount is actually mounted before you start RDM. Docker will refuse a missing folder instead of silently creating one. On Linux, grant the app’s container user (UID and GID `1000:1000`) write access via ownership or permissions on the host or NAS.

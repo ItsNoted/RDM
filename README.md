@@ -27,7 +27,7 @@ docker compose up -d --build
 2. Go to **Admin → Sources** and click **Scan all**. This checks your enabled sources for issues without downloading any PDFs.
 3. Return to **Discover** to see titles as the scan finds them. Open a title to browse its issues.
 
-You don’t have to wait for every source to finish. Automatic PDF downloads are off by default.
+You don’t have to wait for every source to finish. Automatic PDF downloads are off by default. In **Settings → Downloads**, you can choose one, two, or three simultaneous downloads. The default is one.
 
 **Keep RDM private.** The login protects the library and settings. Compose listens on localhost by default, and the default password only works at a loopback address. For a LAN or remote installation, [set a strong first-run password before opening access](docs/configuration.md#sign-in-and-passwords), and use HTTPS or a private tunnel. Add only sources you trust.
 
