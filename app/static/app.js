@@ -583,14 +583,15 @@ function sourceDetail(s){
   if(['http:','https:'].includes(url.protocol))website='<a class="source-detail-website" href="'+e(url.href)+'" target="_blank" rel="noopener noreferrer">'+sourceIcon('link')+'<span>'+e(url.hostname)+'</span></a>';
  }catch{}
  const scan=s.kind==='direct'||disabled?'':'<button type="button" class="source-text source-detail-scan" '+(busy?'disabled ':'')+'onclick="act(()=>api(\'/sources/'+s.id+'/scan\',\'POST\'))">'+sourceIcon('scan')+'<span>'+e(busy?s.status+'…':'Scan source')+'</span></button>';
+ const description=data.source_description;
  const rows=publications.map(p=>{
   const n=p.n;
-  return '<li><a href="'+(p.public?'/public-domain/':'/discover/')+p.id+'"><span>'+e(p.name)+'</span><small>'+n.toLocaleString()+' '+(n===1?'issue':'issues')+'</small>'+sourceIcon('details')+'</a></li>';
+  return '<li><a href="'+(p.public?'/public-domain/':'/discover/')+p.id+'"><span>'+e(p.name)+'</span><small>'+n.toLocaleString()+' '+(n===1?'issue':'issues')+'</small>'+sourceIcon('details')+'</a>'+(!description&&p.description?'<p class="source-title-description">'+e(p.description)+'</p>':'')+'</li>';
  }).join('');
  return `<article class="source-detail" aria-labelledby="source-detail-title">
   <a class="source-detail-back" href="/admin/sources">← All sources</a>
   <div class="source-detail-heading"><h1 id="source-detail-title">${e(s.name)}</h1>
-  <div class="source-detail-meta"><span class="pill">${e(kinds[s.kind]||s.kind)}</span>${s.category?'<span>'+e(s.category)+'</span>':''}${website}</div></div>
+  <div class="source-detail-meta"><span class="pill">${e(kinds[s.kind]||s.kind)}</span>${s.category?'<span>'+e(s.category)+'</span>':''}${website}</div>${description?'<p class="source-title-description">'+e(description)+'</p>':''}</div>
   <dl class="source-detail-summary">
    <div><dt>Cataloged issues</dt><dd><strong>${issueCount.toLocaleString()}</strong></dd></div>
    <div><dt>Last scan</dt><dd>${e(s.last_scan||'Not yet scanned')}</dd></div>
