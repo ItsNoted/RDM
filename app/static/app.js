@@ -698,7 +698,7 @@ function submit(sel,fn){$(sel).onsubmit=ev=>{ev.preventDefault();const x=Object.
 function queue(id){act(async()=>{const j=await api('/download/'+id,'POST');toast('Download queued');location.href='/downloads/'+j.id})}
 function removeSource(id){if(confirm('Remove this source? Existing issues and files are kept.'))act(async()=>{await api('/sources/'+id,'DELETE');location.href='/admin/sources'})}
 const scope=section==='sources'?(id?'source':parts[2]?'meta':'sources'):
- root==='indexer'||(root==='public-domain'&&!isGroup)?'index':
+ root==='indexer'&&parts[1]==='find'?'meta':root==='indexer'||(root==='public-domain'&&!isGroup)?'index':
  root==='downloads'?'downloads':root==='whats-new'?'updates':
  root==='files'?'files':root==='issues'&&id?'issue':
  root==='library'?'library':discoveryOverview?'meta':isGroup?(id?'publication':publicOverview?'public':'discover'):'meta';
@@ -740,7 +740,7 @@ function refresh(){
    data=next;lastSnapshot=Date.now();
    updateBadges(next);
    if(!ready){ready=true;render();if(discoveryOverview)lookupIssues(++searchToken)}
-   else if(root==='indexer'){if(parts[1]!=='remote')loadIndex()}
+   else if(root==='indexer'){if(!parts[1])loadIndex()}
    else if(isGroup&&$('#cards')){
     // Keep filter controls and their focus; refresh the public-domain decade choices.
     const filter=$('#decade');
@@ -801,7 +801,7 @@ async function poll(){
     if(before!==after){
      if(isGroup&&id)renderCards();
      else if(scope==='issue'&&!mode)render();
-     else if(root==='indexer'&&parts[1]!=='remote')loadIndex();
+     else if(root==='indexer'&&!parts[1])loadIndex();
     }
    }
    if(section==='settings')scanStatus();
@@ -823,10 +823,39 @@ if(root==='about'){
 const indexParams=new URLSearchParams(location.search);
 const ix=(k,d='')=>indexParams.get(k)??d;
 function opt(value,label,selected){return `<option value="${e(value)}" ${String(value)===String(selected)?'selected':''}>${e(label)}</option>`}
+function indexTabs(current){
+ return '<div class="indexTabs" role="navigation" aria-label="Indexer search modes">'+
+  [['local','/indexer','Local catalog'],['remote','/indexer/remote','Remote archives'],['find','/indexer/find','Find magazines']]
+  .map(([key,url,label])=>'<a href="'+url+'"'+(current===key?' class="current" aria-current="page"':'')+'>'+label+'</a>').join('')+'</div>';
+}
+function findMagazineView(){
+ const q=ix('q'),host=$('#content');
+ host.innerHTML=heading('CATALOG','Find magazines','Search Internet Archive for magazine titles, even if you haven’t added a source for them.')+
+  indexTabs('find')+
+  '<form class="indexFilters" action="/indexer/find"><input class="search" type="search" name="q" aria-label="Magazine title" placeholder="Magazine title, e.g. Edge" maxlength="120" required value="'+e(q)+'"><button class="primary">Search</button></form>'+
+  '<p class="small">Listings are unverified. Access, downloads, and public-domain status haven’t been checked.</p><div id="archiveMagazineResults" aria-live="polite"></div>';
+ if(q.trim())loadMagazineSearch();
+}
+async function loadMagazineSearch(){
+ const host=$('#archiveMagazineResults'),q=ix('q').trim();
+ const page=Math.max(1,Math.min(50,Number.parseInt(ix('page','1'),10)||1));
+ const fallback='<a class="btn" href="https://archive.org/search?query='+e(encodeURIComponent(q))+'" target="_blank" rel="noopener noreferrer">Search on Internet Archive ↗</a>';
+ host.innerHTML='<p class="small archive-waiting" role="status">Searching Internet Archive…</p>';
+ try{
+  const result=await api('/indexer/find?'+new URLSearchParams({q,page}));
+  const rows=result.items.map(item=>'<li><div><a class="indexTitle" href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer">'+e(item.title)+'</a>'+
+    '<small>'+e(item.date?item.date+' · ':'')+'Access not checked</small></div><a href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+e('Open '+item.title+' on Internet Archive')+'">Open ↗</a></li>').join('');
+  host.innerHTML=(rows?'<ul class="archive-magazines">'+rows+'</ul>':empty('No magazine matches were returned. Try a different title.'))+
+    (page>1||result.more?pager(page,result.more,'Page '+page):'')+fallback;
+ }catch(err){host.innerHTML=empty(err.message)+'<div class="actions"><button type="button" id="archiveMagazineRetry">Retry</button>'+fallback+'</div>';
+  $('#archiveMagazineRetry').onclick=loadMagazineSearch;
+ }
+}
 function indexView(){
+ if(parts[1]==='find'){findMagazineView();return}
  const remote=parts[1]==='remote', selected=ix('source_id','0'), q=ix('q'),lo=ix('lo',remote?'1700':'0'),hi=ix('hi',remote?String(data.public_domain_cutoff):'9999');
  const sourceOptions=data.sources.filter(s=>!remote||(s.enabled!==0&&s.kind==='public_archive')).map(s=>opt(s.id,s.name,selected)).join('');
- $('#content').innerHTML=heading('CATALOG',remote?'Remote archive index':'Indexer',remote?'Find public-domain issue candidates by title across the configured Internet Archive collections.':'Search and browse every cataloged issue across all sources, including extracted PDF text.')+`<div class="indexTabs"><a class="${!remote?'current':''}" href="/indexer">Local catalog</a><a class="${remote?'current':''}" href="/indexer/remote">Remote archives</a></div><form class="indexFilters" action="${remote?'/indexer/remote':'/indexer'}" method="get"><input class="search" name="q" placeholder="${remote?'Magazine title or title keywords…':'Magazine title, issue or keyword…'}" value="${e(q)}" maxlength="${remote?120:300}"><select name="source_id">${opt('0','All sources',selected)}${sourceOptions}</select>${remote?'':`<select name="tag">${[['all','All rights'],['free','Free'],['public-domain','Public Domain'],['unknown','Unverified']].map(([v,l])=>opt(v,l,ix('tag','all'))).join('')}</select><select name="sort">${[['new','Newest first'],['old','Oldest first'],['az','Title A–Z']].map(([v,l])=>opt(v,l,ix('sort','new'))).join('')}</select>`}<label>From <input name="lo" type="number" min="0" max="9999" value="${e(lo)}"></label><label>To <input name="hi" type="number" min="0" max="9999" value="${e(hi)}"></label><button class="primary">Search</button>${link(remote?'/indexer/remote':'/indexer','Clear')}</form><p class="small">${remote?'Remote search checks Internet Archive title metadata, not the full text or current magazines. RDM confirms public-domain rights and file access before adding an issue. Other sources appear in Local catalog after you scan them.':'Free means a PDF is offered by a configured free publisher or a public-domain archive. Public Domain identifies archive rights metadata. Unverified items have no established free status.'}</p><div id="indexResults"${remote?'':' aria-live="polite"'}>${remote?'':empty('Loading results…')}</div>`;
+ $('#content').innerHTML=heading('CATALOG',remote?'Remote archive index':'Indexer',remote?'Find public-domain issue candidates by title across the configured Internet Archive collections.':'Search and browse every cataloged issue across all sources, including extracted PDF text.')+indexTabs(remote?'remote':'local')+`<form class="indexFilters" action="${remote?'/indexer/remote':'/indexer'}" method="get"><input class="search" name="q" placeholder="${remote?'Magazine title or title keywords…':'Magazine title, issue or keyword…'}" value="${e(q)}" maxlength="${remote?120:300}"><select name="source_id">${opt('0','All sources',selected)}${sourceOptions}</select>${remote?'':`<select name="tag">${[['all','All rights'],['free','Free'],['public-domain','Public Domain'],['unknown','Unverified']].map(([v,l])=>opt(v,l,ix('tag','all'))).join('')}</select><select name="sort">${[['new','Newest first'],['old','Oldest first'],['az','Title A–Z']].map(([v,l])=>opt(v,l,ix('sort','new'))).join('')}</select>`}<label>From <input name="lo" type="number" min="0" max="9999" value="${e(lo)}"></label><label>To <input name="hi" type="number" min="0" max="9999" value="${e(hi)}"></label><button class="primary">Search</button>${link(remote?'/indexer/remote':'/indexer','Clear')}</form><p class="small">${remote?'Remote search checks Internet Archive title metadata, not the full text or current magazines. RDM confirms public-domain rights and file access before adding an issue. Other sources appear in Local catalog after you scan them.':'Free means a PDF is offered by a configured free publisher or a public-domain archive. Public Domain identifies archive rights metadata. Unverified items have no established free status.'}</p><div id="indexResults"${remote?'':' aria-live="polite"'}>${remote?'':empty('Loading results…')}</div>`;
  if(remote)loadRemoteIndex();else loadIndex();
 }
 function indexPage(page){const p=new URLSearchParams(location.search);p.set('page',page);return location.pathname+'?'+p.toString()}

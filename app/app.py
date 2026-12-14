@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
 import archive_catalog
+import magazine_search
 import catalog_previews
 import catalog_feed
 import nintendo_power
@@ -834,6 +835,7 @@ def old_publication_link(legacy_id: str):
 @app.get('/about')
 @app.get('/indexer')
 @app.get('/indexer/remote')
+@app.get('/indexer/find')
 @app.get('/discover')
 @app.get('/discover/{pid:int}')
 @app.get('/public-domain')
@@ -1037,6 +1039,17 @@ def discover_titles(q: str = Query(default='', max_length=300)):
     for pid,t in titles.items():
         t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
     return dict(titles=list(titles.values()),total=len(title_ids),saved=saved,saved_bytes=saved_bytes)
+
+
+@app.get('/api/indexer/find')
+def find_magazines(q: str = Query(min_length=1,max_length=120),
+                   page: int = Query(default=1,ge=1,le=magazine_search.MAX_PAGE)):
+    try:
+        return magazine_search.search(q,page)
+    except ValueError as err:
+        raise HTTPException(400,str(err)) from err
+    except magazine_search.ArchiveUnavailable as err:
+        raise HTTPException(503,'Internet Archive search is unavailable right now. Try again or search directly on Internet Archive.') from err
 
 
 @app.get('/api/indexer')
