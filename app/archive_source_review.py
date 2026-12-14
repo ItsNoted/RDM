@@ -1,0 +1,218 @@
+"""On-demand review of public Archive magazine metadata; no issue files are fetched."""
+from collections import OrderedDict
+from dataclasses import dataclass
+import json
+from pathlib import PurePosixPath
+import re
+import secrets
+import threading
+import time
+
+import requests
+
+from magazine_search import ArchiveUnavailable, ENDPOINT, IDENTIFIER
+
+KIND = 'archive_metadata_only'
+MAX_ISSUES = 650
+MAX_BYTES = 4 * 1024 * 1024
+TTL = 600
+MONTHS = {name: i for i, name in enumerate(
+    'january february march april may june july august september october november december'.split(), 1)}
+SKIP = re.compile(r'\b(?:supplements?|specials?|samplers?|previews?|covers?|index)\b', re.I)
+EXPLICIT = re.compile(r'\b(?:issue|number|no)\.?\s*#?\s*(\d{1,5})(?!\d)|#\s*(\d{1,5})(?!\d)', re.I)
+VOLUME = re.compile(r'\b(?:vol(?:ume)?)\.?\s*(\d{1,4})\b', re.I)
+TIMEBOUND = threading.BoundedSemaphore(2)
+
+
+def item_url(item):
+    if not isinstance(item, str) or not IDENTIFIER.fullmatch(item):
+        raise ValueError('Invalid Internet Archive listing.')
+    return 'https://archive.org/details/' + item
+
+
+def read_json(url, *, get, params=None):
+    deadline = time.monotonic() + 20
+    try:
+        with get(url, params=params, timeout=(3, 16), stream=True, allow_redirects=False) as r:
+            if r.status_code != 200:
+                raise ArchiveUnavailable
+            buffer = bytearray()
+            for chunk in r.iter_content(16384):
+                buffer.extend(chunk)
+                if len(buffer) > MAX_BYTES or time.monotonic() > deadline:
+                    raise ArchiveUnavailable
+        result = json.loads(buffer)
+        if not isinstance(result, dict):
+            raise ArchiveUnavailable
+        return result
+    except (requests.RequestException, ValueError, TypeError) as exc:
+        raise ArchiveUnavailable from exc
+
+
+def scalar(value):
+    if isinstance(value, list):
+        value = next((part for part in value if isinstance(part, str) and part), '')
+    return value if isinstance(value, str) else ''
+
+
+def words(text):
+    return ' '.join(re.findall(r'[^\W_]+', text.casefold()))
+
+
+def series_label(title):
+    extras = {'uk', 'us', 'usa', 'australian', 'australia', 'magazine', 'collection', 'archive', 'pack'}
+    return ' '.join(word for word in words(title).split() if word not in extras)
+
+
+def issue_number(title, series):
+    if not title or SKIP.search(title):
+        return None
+    norm = words(title)
+    if series and (norm == series or norm.startswith(series + ' ')):
+        rest = norm[len(series):].strip()
+    elif re.match(r'^(issue|number|no)\b', norm):
+        rest = norm
+    else:
+        return None
+    match = EXPLICIT.search(title)
+    if match:
+        number = int(match[1] or match[2])
+    else:
+        match = re.match(r'^(?:magazine\s+)?n?(\d{1,5})(?:\s|$)', rest)
+        if not match:
+            return None
+        number = int(match[1])
+        if 1700 <= number <= 2200:
+            return None
+    vol = VOLUME.search(title)
+    return (int(vol[1]) if vol else 0, number) if number else None
+
+
+def issue_date(date, title):
+    stamp = re.match(r'^((?:18|19|20)\d{2})(?:-(0[1-9]|1[0-2]))?(?:-|T|$)', scalar(date))
+    if stamp:
+        return stamp[1]+('-'+stamp[2] if stamp[2] else '')
+    for name, month in MONTHS.items():
+        if match := re.search(r'\b'+name+r'\s+((?:18|19|20)\d{2})\b', title, re.I):
+            return f'{match[1]}-{month:02d}'
+    return ''
+
+
+@dataclass(frozen=True)
+class Issue:
+    title: str
+    date: str
+    url: str
+    page: str
+
+
+@dataclass(frozen=True)
+class Review:
+    title: str
+    url: str
+    records: tuple[Issue, ...]
+
+
+def inspect(item, get=requests.get):
+    page = item_url(item)
+    if not TIMEBOUND.acquire(blocking=False):
+        raise ArchiveUnavailable
+    try:
+        return _inspect(item, page, get)
+    finally:
+        TIMEBOUND.release()
+
+
+def _inspect(item, page, get):
+    payload = read_json('https://archive.org/metadata/'+item, get=get)
+    md = payload.get('metadata')
+    if not isinstance(md, dict) or scalar(md.get('identifier')) != item:
+        raise ValueError('Internet Archive did not return public metadata for this listing.')
+    title = ' '.join(scalar(md.get('title')).split())[:100] or item
+    kind = scalar(md.get('mediatype'))
+    series = series_label(title)
+    if kind not in ('texts', 'collection'):
+        raise ValueError('Only public magazine listings and collections can be checked.')
+    records = {}
+
+    def remember(key, date, url, archive_page):
+        vol, number = key
+        label = f'Volume {vol}, Issue #{number}' if vol else f'Issue #{number}'
+        old = records.get(key)
+        if not old or (not old.date and date):
+            records[key] = Issue(label, date, url, archive_page)
+
+    if kind == 'collection':
+        envelope = read_json(ENDPOINT, get=get, params={
+            'q': f'collection:"{item}" AND mediatype:texts', 'rows':MAX_ISSUES, 'page':1,
+            'output':'json', 'fl[]':['identifier','title','date'], 'sort[]':['identifier asc'],
+        }).get('response', {})
+        if not isinstance(envelope, dict):
+            raise ArchiveUnavailable
+        total, docs = envelope.get('numFound'), envelope.get('docs')
+        if type(total) is not int or total < 0 or not isinstance(docs, list):
+            raise ArchiveUnavailable
+        if total > MAX_ISSUES or len(docs) < total:
+            raise ValueError('This collection is too broad to check at once. Try a smaller magazine collection.')
+        for row in docs[:MAX_ISSUES]:
+            if not isinstance(row, dict):
+                continue
+            child, label = scalar(row.get('identifier')), scalar(row.get('title'))
+            if not IDENTIFIER.fullmatch(child) or not (key := issue_number(label, series)):
+                continue
+            dest = item_url(child)
+            remember(key, issue_date(row.get('date'), label), dest, dest)
+    else:
+        files = payload.get('files', [])
+        if not isinstance(files, list):
+            raise ArchiveUnavailable
+        if len(files) > 8000:
+            raise ValueError('This pack is too large to check at once.')
+        for row in files:
+            if not isinstance(row, dict) or row.get('source')!='original' or row.get('private') in ('true', True, '1'):
+                continue
+            filename = scalar(row.get('name'))
+            if not filename.lower().endswith('.pdf') or len(filename)>420:
+                continue
+            basename = PurePosixPath(filename).stem
+            if not (key := issue_number(basename, series)):
+                continue
+            remember(key, issue_date('', basename), f'{page}#rdm-issue-{key[0]}-{key[1]}', page)
+        if not records and (key := EXPLICIT.search(title)):
+            number = int(key[1] or key[2])
+            if number:
+                remember((0,number),issue_date(md.get('date'),title),page,page)
+        if not records and re.search(r'\b0\d{1,4}\b', title):
+            # One expressly numbered standalone listing is not a series.
+            number = int(re.search(r'\b0\d{1,4}\b', title)[0])
+            if number:
+                remember((0,number),issue_date(md.get('date'),title),page,page)
+    if len(records)>MAX_ISSUES:
+        raise ValueError('This pack contains too many issues to check at once.')
+    return Review(title, page, tuple(records[key] for key in sorted(records)))
+
+
+class CheckCache:
+    """Short-lived, server-owned review snapshots; Save never trusts client rows."""
+    def __init__(self):
+        self.items = OrderedDict()
+        self.lock = threading.Lock()
+
+    def remember(self, review):
+        token=secrets.token_urlsafe(24)
+        with self.lock:
+            self.items[token]=(time.monotonic()+TTL,review)
+            while len(self.items)>24:
+                self.items.popitem(last=False)
+        return token
+
+    def get(self, token):
+        with self.lock:
+            expires, review=self.items.get(token,(0,None))
+            if expires>time.monotonic():
+                return review
+            self.items.pop(token,None)
+        return None
+
+
+checks=CheckCache()
