@@ -47,10 +47,10 @@ function coverInitials(title){
  const words=title.match(/[\p{L}\p{N}]+/gu)||[];
  return (words.length>1?words.slice(0,2).map(w=>Array.from(w)[0]).join(''):Array.from(words[0]||'R').slice(0,2).join('')).toUpperCase();
 }
-function discoverArt(items,mini=false){
- const title=items[0]?.publication||'Untitled';
+function discoverArt(items,mini=false,summary=null){
+ const title=summary?.name||items[0]?.publication||'Untitled';
  const tint=Math.abs(Array.from(title).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))|0,0))%4;
- const img=tileImage(issueCoverChoices(items),title+' issue cover');
+ const img=tileImage(summary?.covers||issueCoverChoices(items),title+' issue cover');
  return '<div class="discover-cover'+(mini?' discover-cover-mini':'')+'">'+img+'<div class="discover-cover-default tone-'+tint+'"'+(img?' hidden':'')+'><span class="rdm-cover-kicker">RDM / INDEX</span><b class="rdm-cover-mark" aria-hidden="true">'+e(coverInitials(title))+'</b><div class="rdm-cover-caption"><strong>'+e(title)+'</strong><small>No cover available</small></div></div></div>';
 }
 function discoverTitleCategories(issues,sources){
@@ -164,7 +164,7 @@ function discoverTitleOrder(groups,mode){
  }
  return rows.sort(byAdded);
 }
-function renderCards(){if(!$('#cards'))return;if(root==='library'||recentOnly)libraryUpdates=MdmUpdates.find(data.issues);syncTitleBulk();const list=visibleIssues(),groups=new Map();for(const i of list){if(!groups.has(i.publication_id))groups.set(i.publication_id,[]);groups.get(i.publication_id).push(i)}if(root==='library'){
+function renderCards(){if(!$('#cards'))return;if(discoveryOverview){renderDiscoverSummaries();return;}if(root==='library'||recentOnly)libraryUpdates=MdmUpdates.find(data.issues);syncTitleBulk();const list=visibleIssues(),groups=new Map();for(const i of list){if(!groups.has(i.publication_id))groups.set(i.publication_id,[]);groups.get(i.publication_id).push(i)}if(root==='library'){
  const n=id?list.length:groups.size;
  const all=data.issues.filter(x=>x.downloaded&&(!id||x.publication_id===id));
  $('#resultTitle').textContent=n+' '+(id?(n===1?'issue':'issues'):(n===1?'publication':'publications'));
@@ -258,7 +258,39 @@ function discoverTitleRow(items,category){
  return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+discoverArt(items,true)+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(first.publication)+'</a><span>'+(publicOverview?'':'<span class="discover-category">'+e(category||'General Collections')+'</span> · ')+items.length+' '+(items.length===1?'issue':'issues')+(saved?' · '+saved+' saved':'')+'</span></div><a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+first.publication)+'">'+pubIcon('read')+'<span>Browse</span></a></article>';
 }
 function discoverOverview(){
- return `<div class="discover-overview"><section class="discover-head"><div class="discover-kicker"><span class="eyebrow">The reading room</span><a class="discover-manage" href="/admin/sources">${sourceIcon('scan')}<span>Manage sources</span></a></div><h1>Discover magazines</h1><p>Pick a magazine to browse its issues.</p></section><dl class="discover-insights" id="stats" aria-label="Catalog and library totals"></dl><div class="toolbar discover-toolbar"><input type="search" class="search" id="search" aria-label="Search magazines and issues" placeholder="Search magazines or issues…" value="${e(query)}"><select id="sort" aria-label="Sort magazines"><option value="added">Recently added</option><option value="issues">Most issues</option><option value="new">Latest issue</option><option value="old">Earliest issue</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option><option value="az">Title A–Z</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Magazines</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`
+ return `<div class="discover-overview"><section class="discover-head"><div class="discover-kicker"><span class="eyebrow">The reading room</span><a class="discover-manage" href="/admin/sources">${sourceIcon('scan')}<span>Manage sources</span></a></div><h1>Discover magazines</h1><p>Pick a magazine to browse its issues.</p></section><dl class="discover-insights" id="stats" aria-label="Catalog and library totals"></dl><div class="toolbar discover-toolbar"><input type="search" class="search" id="search" aria-label="Search magazines and issues" placeholder="Search magazines or issues…" maxlength="300" value="${e(query)}"><select id="sort" aria-label="Sort magazines"><option value="added">Recently added</option><option value="issues">Most issues</option><option value="new">Latest issue</option><option value="old">Earliest issue</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option><option value="az">Title A–Z</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Magazines</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`
+}
+let discoverSummaries=null;
+function renderDiscoverSummaries(){
+ const cards=$('#cards');
+ if(!cards)return;
+ const list=discoverMode==='list';
+ cards.classList.toggle('grid',!list);
+ cards.classList.toggle('discover-title-list',list);
+ if(list)cards.setAttribute('role','list');else cards.removeAttribute('role');
+ if(!discoverSummaries){cards.innerHTML=empty('Loading magazines…');return}
+ const rows=[...discoverSummaries.titles], added=(a,b)=>b.id-a.id;
+ const title=(a,b)=>a.name.localeCompare(b.name)||added(a,b);
+ rows.sort((a,b)=>{
+  if(sort==='issues')return b.count-a.count||title(a,b);
+  if(sort==='az')return title(a,b);
+  if(sort.startsWith('year-'))return compareYears(a.year,b.year,sort)||title(a,b);
+  if(sort==='new'||sort==='old'){
+   const x=sort==='new'?a.newest:a.oldest,y=sort==='new'?b.newest:b.oldest;
+   return x&&y?(sort==='new'?y.localeCompare(x):x.localeCompare(y))||added(a,b):x?-1:y?1:added(a,b);
+  }
+  return added(a,b);
+ });
+ $('#resultTitle').textContent=query.trim()?rows.length+' matching '+(rows.length===1?'title':'titles'):'Magazines';
+ const metrics=[['Titles',discoverSummaries.total],['Downloaded',discoverSummaries.saved],['Library size',fmt(discoverSummaries.saved_bytes)]];
+ $('#stats').innerHTML=metrics.map(([label,value])=>'<div><dt>'+e(label)+'</dt><dd>'+e(value.toLocaleString())+'</dd></div>').join('');
+ cards.innerHTML=rows.map(t=>{
+  const dest='/discover/'+t.id, count=t.count+' '+(t.count===1?'issue':'issues');
+  const art=discoverArt([],list,t);
+  const browse='<a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+t.name)+'">'+pubIcon('read')+'<span>'+(list?'Browse':'Browse issues')+'</span></a>';
+  if(list)return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+art+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(t.name)+'</a><span><span class="discover-category">'+e(t.category)+'</span> · '+count+(t.saved?' · '+t.saved+' saved':'')+'</span></div>'+browse+'</article>';
+  return '<article class="mag publication"><a class="coverlink" href="'+dest+'">'+art+'<span class="issuecount">'+count+'</span></a><h3><a href="'+dest+'">'+e(t.name)+'</a></h3><p>'+discoverMeta(t.category,t.saved)+'</p>'+tags(t,true)+browse+'</article>';
+ }).join('')||empty(query?'No matching magazines.':'Scan a source to discover magazines.');
 }
 function discoverTotals(){
  const titles=new Set(), saved=data.issues.filter(i=>i.downloaded);
@@ -615,7 +647,7 @@ function render(){const c=$('#content');$('#crumb').textContent=({indexer:'Index
  const token=++searchToken;
  clearTimeout(searchDelay);searchRequest?.abort();
  renderCards();
- if(query.trim())searchDelay=setTimeout(()=>lookupIssues(token),250);
+ if(discoveryOverview||query.trim())searchDelay=setTimeout(()=>lookupIssues(token),250);
 };renderCards()}return}
 if(section==='downloads'){downloadsView(c);return}
 if(section==='sources'){if(parts[2]==='catalog'){renderSourceCatalog(c);return}if(parts[2]==='new'){c.innerHTML=sourceForm();submit('#sourceForm',async x=>{const r=await api('/sources','POST',x);location.href='/admin/sources/'+r.id});return}if(id){const s=data.sources.find(x=>x.id===id);c.innerHTML=s?sourceDetail(s):'<p><a href="/admin/sources">← All sources</a></p>'+empty('Source not found.');return}renderSourceList(c);return}
@@ -668,9 +700,9 @@ const scope=section==='sources'?(id?'source':parts[2]?'meta':'sources'):
  root==='indexer'||(root==='public-domain'&&!isGroup)?'index':
  root==='downloads'?'downloads':root==='whats-new'?'updates':
  root==='files'?'files':root==='issues'&&id?'issue':
- root==='library'?'library':isGroup?(id?'publication':publicOverview?'public':'discover'):'meta';
+ root==='library'?'library':discoveryOverview?'meta':isGroup?(id?'publication':publicOverview?'public':'discover'):'meta';
 const stateParams=new URLSearchParams({scope,item:id||0});
-const isLarge=['discover','public','library','updates'].includes(scope);
+const isLarge=discoveryOverview||['public','library','updates'].includes(scope);
 const dependencies={
  sources:['sources','issues'],source:['sources','issues','publications'],
  discover:['issues','sources','covers'],public:['issues','covers'],
@@ -683,6 +715,11 @@ async function lookupIssues(token){
  const controller=new AbortController();
  searchRequest=controller;
  try{
+  if(discoveryOverview){
+   const summary=await api('/discover-titles?'+new URLSearchParams({q:query.trim()}),'GET',undefined,controller.signal);
+   if(token===searchToken){discoverSummaries=summary;renderCards()}
+   return;
+  }
   const ids=await api('/search?'+new URLSearchParams({...Object.fromEntries(stateParams),q:query.trim()}),
     'GET',undefined,controller.signal);
   if(token===searchToken){matches=new Set(ids);renderCards()}
@@ -701,7 +738,7 @@ function refresh(){
    const next=await api('/state?'+stateParams);
    data=next;lastSnapshot=Date.now();
    updateBadges(next);
-   if(!ready){ready=true;render()}
+   if(!ready){ready=true;render();if(discoveryOverview)lookupIssues(++searchToken)}
    else if(root==='indexer'){if(parts[1]!=='remote')loadIndex()}
    else if(isGroup&&$('#cards')){
     // Keep filter controls and their focus; refresh the public-domain decade choices.
@@ -714,7 +751,7 @@ function refresh(){
      if(!filter.value)decade='';
     }
     renderCards();
-    if(query.trim()){clearTimeout(searchDelay);searchRequest?.abort();lookupIssues(++searchToken)}
+    if(discoveryOverview||query.trim()){clearTimeout(searchDelay);searchRequest?.abort();lookupIssues(++searchToken)}
    }
    else if(section==='settings')scanStatus();
    else if(['sources','source','downloads','updates','files'].includes(scope)||(scope==='issue'&&!mode)||(isGroup&&!$('#cards')))render();
@@ -743,7 +780,7 @@ async function poll(){
   const snapshot=await api('/activity'+(section==='settings'?'?scan=true':''));
   if(refreshing||data!==current)return;
   updateBadges(snapshot);
-  const stale=(dependencies[scope]||[]).some(key=>snapshot.revisions[key]!==data.revisions[key]);
+  const stale=(dependencies[discoveryOverview?'discover':scope]||[]).some(key=>snapshot.revisions[key]!==data.revisions[key]);
   if(stale&&(!isLarge||Date.now()-lastSnapshot>=30000)){
    await refresh();
   }else{

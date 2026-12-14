@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import requests, fitz
 from bs4 import BeautifulSoup
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -967,6 +967,55 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
                 download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
                 issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,
                 source_categories=source_categories.LABELS,jobs=jobs,root=str(ROOT),public_domain_cutoff=archives.cutoff())
+
+
+@app.get('/api/discover-titles')
+def discover_titles(q: str = Query(default='', max_length=300)):
+    # Fetch searchable issue IDs only for a search, and never export issue rows.
+    match = set(search(q, 'discover')) if q.strip() else None
+    sql_query = """SELECT i.id,i.publication_id,i.publication,i.date,i.cover,i.local_path,i.size,
+                   i.free,i.catalog_only,i.rights,i.source_id,s.category
+                   FROM issues i LEFT JOIN sources s ON s.id=i.source_id
+                   WHERE i.rights='' OR i.local_path<>'' ORDER BY i.date DESC,i.id DESC"""
+    files=cover_files()
+    titles, category_ranks = {}, {}
+    title_ids=set()
+    saved, saved_bytes = 0, 0
+    for row in sql(sql_query):
+        downloaded=bool(row['local_path'] and Path(row['local_path']).is_file())
+        if downloaded:
+            saved+=1
+            saved_bytes+=row['size'] or 0
+        if row['rights']:
+            continue
+        pid=row['publication_id']
+        title_ids.add(pid)
+        if row['category']:
+            rank=(row['category']=='General Collections',row['source_id'],row['category'])
+            if pid not in category_ranks or rank<category_ranks[pid]:
+                category_ranks[pid]=rank
+        if match is not None and row['id'] not in match:
+            continue
+        date=row['date'] or ''
+        t=titles.setdefault(pid,dict(id=pid,name=row['publication'],count=0,saved=0,
+            oldest=date,newest=date,year=0,free=False,catalog_only=True,covers=[]))
+        t['count']+=1
+        t['saved']+=downloaded
+        if date:
+            t['oldest']=date
+        year=re.match(r'^(\d{4})(?:$|-)',date)
+        if year:
+            t['year']=max(t['year'],int(year[1]))
+        t['free'] |= bool(row['free'])
+        t['catalog_only'] &= bool(row['catalog_only'])
+        if len(t['covers'])<6:
+            apply_cover(row,files)
+            for url in (row['image'],row['cover_backup']):
+                if re.match(r'(?i)^(https?://|/api/cover/\d+$)', url) and url not in t['covers'] and len(t['covers'])<6:
+                    t['covers'].append(url)
+    for pid,t in titles.items():
+        t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
+    return dict(titles=list(titles.values()),total=len(title_ids),saved=saved,saved_bytes=saved_bytes)
 
 
 @app.get('/api/indexer')
