@@ -17,6 +17,9 @@ INTERVAL = 2 * 60 * 60
 RESERVED = {'pepper-and-carrot','amoeba-adventures','prometheus-the-protoplasm','nier',
             'premier-pulp-comics','astrobiology-graphic-histories','fodongo','wolfs-head',
             'gotb-infrastructure-comics','wintermoot','veefriends','space-ranger-fred'}
+# Retired IDs must not be reused: older installations may still have
+# these releases in their additive cache or have saved files under them.
+WITHHELD_IDS = frozenset({50, 51, 52, 53, 54, 55})
 SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 HOST = re.compile(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}')
 
@@ -88,10 +91,13 @@ def read(path, *, cbr=False):
     return parse(raw,cbr=cbr)
 
 def merge(base, incoming):
+    base=[s for s in base if s['catalog_id'] not in WITHHELD_IDS]
     by_slug={s['slug']:s for s in base}
     by_id={s['catalog_id']:s['slug'] for s in base}
     for s in incoming:
         slug=s['slug'];num=s['catalog_id']
+        if num in WITHHELD_IDS:
+            continue
         if (slug in by_slug and by_slug[slug]['catalog_id']!=num) or (num in by_id and by_id[num]!=slug):
             raise ValueError('Comic catalog cannot reassign existing IDs')
         # Keep older issues selectable if a feed is temporarily incomplete.
@@ -121,7 +127,7 @@ def rows(data):
     return sorted(combined,key=added_order,reverse=True)
 
 def feed_rows(data):
-    base=read(BUNDLE)
+    base=merge(read(BUNDLE), ())
     try:
         return list(reversed(merge(base, read(data/'comic-catalog-cache.json'))))
     except (OSError,ValueError,TypeError,KeyError):

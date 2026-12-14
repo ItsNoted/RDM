@@ -17,7 +17,7 @@ import comics
 class OptionalComicCatalogTests(TestCase):
     def test_thumbnails_and_counts(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)
-        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(32,238))
+        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(27,180))
         for s in catalog:
             self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
             self.assertEqual(comic_catalog.cover_for(s),s['cover'])
@@ -97,6 +97,32 @@ class OptionalComicCatalogTests(TestCase):
             self.assertEqual(sum(s['optional'] and s['added'] for s in rows if 'optional' in s),1)
             self.assertEqual(client.get('/api/comics/transfers').json(),[])
             self.assertFalse(any((path/'comics').iterdir()))
+
+    def test_withheld_sources_do_not_reappear_from_a_cached_feed(self):
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)
+            example=comic_catalog.read(comic_catalog.BUNDLE)[0]
+            old=deepcopy(example)
+            old.update(slug='withheld-example',catalog_id=50,
+                       cover='/static/comic-catalog-covers/withheld-example.webp')
+            keep=deepcopy(example)
+            keep.update(slug='keep-example',catalog_id=250,
+                        cover='/static/comic-catalog-covers/keep-example.webp')
+            cache=path/'comic-catalog-cache.json'
+            cache.write_text(json.dumps({'version':1,'series':[old,keep]}))
+            ids={s['catalog_id'] for s in comic_catalog.rows(path)}
+            self.assertNotIn(50,ids)
+            self.assertIn(250,ids)
+            self.assertIsNone(comic_catalog.enable(path,'withheld-example'))
+            self.assertEqual(comic_catalog.merge([old],[old]),[])
+            self.assertIn('withheld-example',cache.read_text())
+
+    def test_luxplorations_has_all_four_original_english_volumes(self):
+        row=next(s for s in comic_catalog.read(comic_catalog.BUNDLE)
+                 if s['slug']=='luxplorations-a-universe-of-research')
+        self.assertEqual([i['issue_number'] for i in row['issues']],[1,2,3,4])
+        self.assertEqual([i['pages'] for i in row['issues']],[27,28,28,28])
+        self.assertEqual(row['hosts'],['sciencecomics.uni.lu'])
 
     def test_recent_catalog_additions_rank_above_the_historical_mixed_batch(self):
         with TemporaryDirectory() as tmp:
