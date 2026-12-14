@@ -104,3 +104,22 @@ class ViewState(TestCase):
         item=next(row for row in m.source_catalog()['items'] if row['configured_id']==sid)
         self.assertEqual(len(item['issue_covers']),6)
         self.assertEqual(item['issue_covers'][:2],['https://example.com/9.png',f'/api/cover/{iid}'])
+
+    def test_source_descriptions_reuse_vetted_title_copy(self):
+        entry=next(x for x in m.archive_catalog.ENTRIES.values() if x['name']=='Maximum PC')
+        sid=m.source(entry['name'],entry['url'],entry['kind'],entry['category'])
+        with signed_in() as client:
+            state=lambda:client.get('/api/state',params={'scope':'source','item':sid}).json()
+            self.assertEqual(state()['source_description'],entry['description'])
+            self.add(sid,'Maximum PC',7,'2001')
+            result=state()
+            self.assertEqual(result['source_description'],entry['description'])
+            title=result['source_titles'][0]
+            self.assertEqual(title['description'],entry['description'])
+            detail=client.get('/api/state',params={'scope':'publication','item':title['id']}).json()
+            self.assertEqual(detail['publications'][0]['description'],title['description'])
+            self.add(sid,'Fixture with no vetted description',8,'2000')
+            result=state()
+            self.assertFalse(result['source_description'])
+            self.assertNotIn('description',result['source_titles'][0])
+            self.assertEqual(result['source_titles'][1]['description'],entry['description'])

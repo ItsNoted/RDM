@@ -936,15 +936,17 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     publication_id=about or (item if scope in ('library','publication') else 0)
     publications=sql('SELECT id,name,name_key FROM publications ORDER BY name COLLATE NOCASE') if legacy else (
         sql('SELECT id,name,name_key FROM publications WHERE id=?',(publication_id,)) if publication_id else [])
-    live_descriptions={catalog_feed.name_key(x['name']):x['description']
-                       for x in feed_catalog_items()} if publication_id else {}
-    if publication_id:
-        live_descriptions[catalog_feed.name_key(nintendo_power.NAME)]=nintendo_power.DESCRIPTION
-        live_descriptions.update((catalog_feed.name_key(x['name']),x['description'])
-                                 for x in archive_catalog.ENTRIES.values())
+    entries=tuple(catalog_entries().values()) if publication_id or scope=='source' else ()
+    descriptions={catalog_feed.name_key(entry['name']):entry['description']
+                  for entry in entries if entry.get('description')}
+    if entries:
+        descriptions[catalog_feed.name_key(nintendo_power.NAME)]=nintendo_power.DESCRIPTION
+        descriptions.update((catalog_feed.name_key(x['name']),x['description'])
+                            for x in archive_catalog.ENTRIES.values())
+        descriptions.update(PUBLICATION_DESCRIPTIONS)
     for publication in publications:
         key=publication.pop('name_key')
-        if publication['id']==publication_id and (description:=PUBLICATION_DESCRIPTIONS.get(key,live_descriptions.get(key))):
+        if publication['id']==publication_id and (description:=descriptions.get(key)):
             publication['description']=description
     sources=(sql('SELECT * FROM sources WHERE id=?',(item,)) if scope=='source' else
              sql('SELECT id,category FROM sources') if scope=='discover' else
@@ -954,6 +956,25 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
                         SELECT 1 FROM issues other WHERE other.publication_id=p.id AND other.rights<>'') AS public
                         FROM issues i JOIN publications p ON p.id=i.publication_id
                         WHERE i.source_id=? GROUP BY p.id ORDER BY p.name COLLATE NOCASE""",(item,)) if scope=='source' else []
+    source_description=''
+    if scope=='source' and sources:
+        source=sources[0]
+        name=catalog_feed.name_key(source['name'])
+        for title in source_titles:
+            if description:=descriptions.get(catalog_feed.name_key(title['name'])):
+                title['description']=description
+        if len(source_titles)==1 and catalog_feed.name_key(source_titles[0]['name'])==name:
+            source_description=source_titles[0].get('description','')
+        elif not source_titles and not source.get('last_scan'):
+            # Without scans, only exact known single-title catalog entries qualify.
+            source_url=catalog_feed.url_key(source['url'])
+            for entry in entries:
+                titles=entry.get('titles',())
+                if (catalog_feed.name_key(entry['name'])==name and catalog_feed.url_key(entry['url'])==source_url
+                    and (entry.get('kind') in (archive_catalog.KIND,nintendo_power.KIND)
+                         or (len(titles)==1 and catalog_feed.name_key(titles[0]['name'])==name))):
+                    source_description=descriptions.get(name,'')
+                    break
     missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources}) if legacy else 0
     if legacy or scope=='downloads':
         job_filter,job_args=(' AND jobs.id=?',(item,)) if scope=='downloads' and item else ('',())
@@ -965,7 +986,7 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
         jobs=header['active_jobs']
     return dict(**header,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
                 download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
-                issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,
+                issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,source_description=source_description,
                 source_categories=source_categories.LABELS,jobs=jobs,root=str(ROOT),public_domain_cutoff=archives.cutoff())
 
 
