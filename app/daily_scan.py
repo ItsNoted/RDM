@@ -86,7 +86,7 @@ ACTIVE_URLS = frozenset([
   "https://i4is.org/publications/principium/",
   "https://www.obsmag.org/issues/published/"
 ])
-EXCLUDED_KINDS = {'direct', 'pdfmagaz', 'freemagazinespdf', 'public_archive', 'modernist'}
+EXCLUDED_KINDS = {'direct', 'pdfmagaz', 'freemagazinespdf', 'public_archive', 'modernist', 'archive_metadata_only'}
 BUSY = ('Scanning', 'Queued')
 
 def slots(now):

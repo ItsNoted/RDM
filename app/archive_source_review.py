@@ -7,12 +7,16 @@ import re
 import secrets
 import threading
 import time
+from urllib.parse import quote
 
 import requests
 
-from magazine_search import ArchiveUnavailable, ENDPOINT, IDENTIFIER
+from magazine_search import ArchiveUnavailable, ENDPOINT, IDENTIFIER, item_key
 
-KIND = 'archive_metadata_only'
+KIND = 'archive_metadata_only'  # Stable storage identifier for older installations.
+MIN_ISSUES = 5
+MAX_PDF = 500 * 1024 * 1024
+PACK_KEY = re.compile(r'#rdm-issue-(\d{1,4})-(\d{1,5})\Z')
 MAX_ISSUES = 650
 MAX_BYTES = 4 * 1024 * 1024
 TTL = 600
@@ -104,6 +108,7 @@ class Issue:
     date: str
     url: str
     page: str
+    downloadable: bool = False
 
 
 @dataclass(frozen=True)
@@ -112,6 +117,62 @@ class Review:
     url: str
     records: tuple[Issue, ...]
 
+
+def pdf_files(payload, *, originals=False):
+    files = payload.get('files')
+    if not isinstance(files, list) or len(files)>8000:
+        return
+    for row in files:
+        if not isinstance(row, dict) or row.get('private') or (originals and row.get('source')!='original'):
+            continue
+        name, size = scalar(row.get('name')), str(row.get('size',''))
+        if (not name.lower().endswith('.pdf') or len(name)>420
+                or any(not part or part in ('.','..') for part in name.split('/'))
+                or re.search(r'[\\%<>?#\x00-\x1f\x7f]',name)
+                or not re.fullmatch(r'[0-9]{1,10}',size)
+                or not 1 <= int(size) <= MAX_PDF):
+            continue
+        yield name, int(size), row.get('source')=='original'
+
+
+def public_metadata(item,get):
+    payload = read_json('https://archive.org/metadata/'+item, get=get)
+    md = payload.get('metadata')
+    if (not isinstance(md,dict) or scalar(md.get('identifier'))!=item
+            or md.get('access-restricted-item') or md.get('is_dark') or payload.get('is_dark')
+            or payload.get('access-restricted-item')):
+        raise ValueError('This Archive item is unavailable or restricted.')
+    return payload,md
+
+
+def download_target(source_url, ref, get=requests.get):
+    """Resolve just the queued issue using fresh public Archive metadata."""
+    source = item_key(source_url)
+    if not source or source_url != item_url(source):
+        raise ValueError('Invalid Archive source.')
+    pack = PACK_KEY.fullmatch(ref[len(source_url):]) if ref.startswith(source_url) else None
+    item = source if pack else item_key(ref)
+    if not item or (not pack and (item==source or ref!=item_url(item))):
+        raise ValueError('Invalid Archive issue reference.')
+    try:
+        payload, md = public_metadata(item,get)
+    except ArchiveUnavailable as exc:
+        raise ValueError('Internet Archive is unavailable. Try this download again later.') from exc
+    if md.get('mediatype')!='texts':
+        raise ValueError('This Archive item does not contain an issue PDF.')
+    candidates = list(pdf_files(payload,originals=bool(pack)))
+    if pack:
+        key = tuple(map(int,pack.groups()))
+        series = series_label(scalar(md.get('title')) or item)
+        candidates = [f for f in candidates if issue_number(PurePosixPath(f[0]).stem,series)==key]
+    else:
+        collections = md.get('collection')
+        if source not in (collections if isinstance(collections,list) else [collections]):
+            raise ValueError('This issue is no longer in the selected Archive collection.')
+    if not candidates:
+        raise ValueError('Archive does not list a public PDF for this issue.')
+    name = min(candidates, key=lambda f:(not f[2],f[1],f[0]))[0]
+    return f'https://archive.org/download/{item}/{quote(name,safe="/")}'
 
 def inspect(item, get=requests.get):
     page = item_url(item)
@@ -124,10 +185,7 @@ def inspect(item, get=requests.get):
 
 
 def _inspect(item, page, get):
-    payload = read_json('https://archive.org/metadata/'+item, get=get)
-    md = payload.get('metadata')
-    if not isinstance(md, dict) or scalar(md.get('identifier')) != item:
-        raise ValueError('Internet Archive did not return public metadata for this listing.')
+    payload,md = public_metadata(item,get)
     title = ' '.join(scalar(md.get('title')).split())[:100] or item
     kind = scalar(md.get('mediatype'))
     series = series_label(title)
@@ -135,17 +193,17 @@ def _inspect(item, page, get):
         raise ValueError('Only public magazine listings and collections can be checked.')
     records = {}
 
-    def remember(key, date, url, archive_page):
+    def remember(key, date, url, archive_page, downloadable=False):
         vol, number = key
         label = f'Volume {vol}, Issue #{number}' if vol else f'Issue #{number}'
         old = records.get(key)
-        if not old or (not old.date and date):
-            records[key] = Issue(label, date, url, archive_page)
+        if not old or (downloadable, bool(date)) > (old.downloadable, bool(old.date)):
+            records[key] = Issue(label, date, url, archive_page, downloadable)
 
     if kind == 'collection':
         envelope = read_json(ENDPOINT, get=get, params={
             'q': f'collection:"{item}" AND mediatype:texts', 'rows':MAX_ISSUES, 'page':1,
-            'output':'json', 'fl[]':['identifier','title','date'], 'sort[]':['identifier asc'],
+            'output':'json', 'fl[]':['identifier','title','date','access-restricted-item'], 'sort[]':['identifier asc'],
         }).get('response', {})
         if not isinstance(envelope, dict):
             raise ArchiveUnavailable
@@ -161,23 +219,17 @@ def _inspect(item, page, get):
             if not IDENTIFIER.fullmatch(child) or not (key := issue_number(label, series)):
                 continue
             dest = item_url(child)
-            remember(key, issue_date(row.get('date'), label), dest, dest)
+            remember(key, issue_date(row.get('date'), label), dest, dest, not row.get('access-restricted-item'))
     else:
         files = payload.get('files', [])
         if not isinstance(files, list):
             raise ArchiveUnavailable
         if len(files) > 8000:
             raise ValueError('This pack is too large to check at once.')
-        for row in files:
-            if not isinstance(row, dict) or row.get('source')!='original' or row.get('private') in ('true', True, '1'):
+        for filename, _, _ in pdf_files(payload, originals=True):
+            if not (key := issue_number(PurePosixPath(filename).stem, series)):
                 continue
-            filename = scalar(row.get('name'))
-            if not filename.lower().endswith('.pdf') or len(filename)>420:
-                continue
-            basename = PurePosixPath(filename).stem
-            if not (key := issue_number(basename, series)):
-                continue
-            remember(key, issue_date('', basename), f'{page}#rdm-issue-{key[0]}-{key[1]}', page)
+            remember(key, issue_date('',filename), f'{page}#rdm-issue-{key[0]}-{key[1]}', page, True)
         if not records and (key := EXPLICIT.search(title)):
             number = int(key[1] or key[2])
             if number:
