@@ -29,15 +29,15 @@ class TestMDM(unittest.TestCase):
             original=m.sql('SELECT id,url FROM sources ORDER BY id LIMIT 1',one=True)
             m.sql('UPDATE sources SET enabled=0 WHERE id=?',(original['id'],))
             added=m.add_source_pack()
-            self.assertEqual((added['added'],added['total']),(106,130))
+            self.assertEqual((added['added'],added['total']),(len(m.SOURCE_PACK)-24,len(m.SOURCE_PACK)))
             self.assertGreater(added['queued'],0)
             self.assertEqual(m.sql("SELECT COUNT(*) AS n FROM sources WHERE initial_scan_pending=1 AND status='Queued'",one=True)['n'],added['queued'])
-            self.assertEqual(m.add_source_pack(),dict(added=0,queued=0,total=130))
+            self.assertEqual(m.add_source_pack(),dict(added=0,queued=0,total=len(m.SOURCE_PACK)))
             self.assertEqual(m.sql('SELECT enabled FROM sources WHERE id=?',(original['id'],),True)['enabled'],0)
             self.assertEqual(m.sql('SELECT count(*) AS n FROM issues',one=True)['n'],4)
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             m.init()
-            self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],130)
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],len(m.SOURCE_PACK))
     def test_new_sources_queue_only_eligible_and_resume_after_restart(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'initial.sqlite3'), patch.object(m,'validate_url'):
             m.init()
@@ -77,12 +77,12 @@ class TestMDM(unittest.TestCase):
             items=m.source_catalog()['items']
             self.assertTrue(all(x['description'] and x['checked_on'] and x['issue_count']>0 for x in items))
             available=[x for x in items if not x['configured_id']]
-            self.assertEqual(len(available),106)
+            self.assertEqual(len(available),len(m.SOURCE_PACK)-24)
             candidate=next(x for x in available if x['kind']=='publisher')
             result=m.add_catalog_source(candidate['key'])
             self.assertTrue(result['added'])
             self.assertTrue(result['queued'])
-            self.assertEqual(sum(x['configured_id'] is None for x in m.source_catalog()['items']),105)
+            self.assertEqual(sum(x['configured_id'] is None for x in m.source_catalog()['items']),len(m.SOURCE_PACK)-25)
             self.assertEqual(m.sql("SELECT id FROM sources WHERE status='Queued'"),[{'id':result['id']}])
             m.set_source_enabled(result['id'],m.SourceEnabled(enabled=False))
             repeat=m.add_catalog_source(candidate['key'])
