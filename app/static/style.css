@@ -377,7 +377,7 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 /* Catalog layouts share one set of entries and filters. */
 .source-pack-page{max-width:80rem}
 .source-pack-page .source-list-header{margin:.45rem 0 .65rem;flex-wrap:wrap}
-.source-pack-page .source-filter-row[hidden],.source-pack-results>li[hidden]{display:none}
+.source-pack-page .source-filter-row[hidden],.source-pack-results>li[hidden]{display:none!important}
 .source-catalog-layout{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:8px}
 .source-catalog-layout button{display:inline-flex;align-items:center;gap:.35rem;min-height:35px;padding:.28rem .58rem;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:.8rem}
 .source-catalog-layout button[aria-pressed=true]{background:#263831;color:#c3f5e4}
@@ -436,3 +436,8 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 .source-catalog-content{display:flow-root}
 .source-pack-results[data-layout=list] .source-catalog-art{display:none}
 @media(max-width:480px){.source-catalog-art{width:60px}}
+
+.source-catalog-sortbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.source-catalog-sortbar select{max-width:100%;padding:.38rem .55rem;font-size:.8rem}
+
+.source-catalog-issue-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .32rem}.source-catalog-year{color:var(--muted);font-size:.75rem;white-space:nowrap}

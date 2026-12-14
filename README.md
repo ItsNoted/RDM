@@ -6,7 +6,7 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 
 | Page | What it does |
 | --- | --- |
-| **Discover** | Browse publications in a grid or list. Recently added titles appear first by default; switch the sort or open a title to see its issues. |
+| **Discover** | Browse publications in a grid or list. Recently added titles appear first by default. You can also sort by the latest known issue year. |
 | **Public Domain** | Explore eligible archive issues by title or decade. |
 | **Indexer** | Search the local catalog and text extracted from saved PDFs. Remote search checks public-domain title metadata and shows results as each Internet Archive collection responds. |
 | **My Library** | Read saved PDFs in your browser and find them on disk by publication and year. |
@@ -33,7 +33,7 @@ You don’t have to wait for every source to finish. Automatic PDF downloads are
 
 ## Sources
 
-RDM starts with **24 sources**. The bundled **Source Catalog** lists **170 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. New eligible sources start scanning automatically without downloading PDFs. Sources you already configured stay unchanged.
+RDM starts with **24 sources**. The bundled **Source Catalog** lists **170 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Either year sort uses the latest known issue year and leaves undated entries last. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. New eligible sources start scanning automatically without downloading PDFs. Sources you already configured stay unchanged.
 
 ### Add a source by URL
 

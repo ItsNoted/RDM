@@ -13,7 +13,8 @@
         "name": "The MagPi",
         "issue_count": 172
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "NASA Spinoff",
@@ -29,7 +30,8 @@
         "name": "NASA Spinoff",
         "issue_count": 50
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "HackSpace",
@@ -45,7 +47,8 @@
         "name": "HackSpace",
         "issue_count": 81
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Hello World",
@@ -93,7 +96,8 @@
         "name": "PCLinuxOS Magazine",
         "issue_count": 237
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "FreeBSD Journal",
@@ -109,7 +113,8 @@
         "name": "FreeBSD Journal",
         "issue_count": 29
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Wireframe",
@@ -141,7 +146,8 @@
         "name": "CERN Courier",
         "issue_count": 107
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Earth Is Blue",
@@ -157,7 +163,8 @@
         "name": "Earth Is Blue",
         "issue_count": 6
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "EO Kids",
@@ -173,7 +180,8 @@
         "name": "EO Kids",
         "issue_count": 35
       }
-    ]
+    ],
+    "latest_issue_year": 2021
   },
   {
     "name": "Resolve",
@@ -189,7 +197,8 @@
         "name": "Resolve",
         "issue_count": 43
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Texas Architect",
@@ -205,7 +214,8 @@
         "name": "Texas Architect",
         "issue_count": 502
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "Southwest Utah Health Magazine",
@@ -221,7 +231,8 @@
         "name": "Southwest Utah Health Magazine",
         "issue_count": 32
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Nebraska Workforce Trends",
@@ -237,7 +248,8 @@
         "name": "Nebraska Workforce Trends",
         "issue_count": 12
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Internet Archive Magazine Rack",
@@ -248,7 +260,8 @@
     "starter": true,
     "issue_count": 20,
     "checked_on": "2026-12-14",
-    "description": "A broad collection of historical magazines. This source’s count is from RDM’s limited public-domain scan, not the size of the collection."
+    "description": "A broad collection of historical magazines. This source’s count is from RDM’s limited public-domain scan, not the size of the collection.",
+    "latest_issue_year": 1927
   },
   {
     "name": "Biodiversity Heritage Library",
@@ -259,7 +272,8 @@
     "starter": true,
     "issue_count": 16,
     "checked_on": "2026-12-14",
-    "description": "Historical literature on plants, animals, and the natural world. The count reflects the items found by RDM’s limited public-domain scan."
+    "description": "Historical literature on plants, animals, and the natural world. The count reflects the items found by RDM’s limited public-domain scan.",
+    "latest_issue_year": 1903
   },
   {
     "name": "Media History Digital Library",
@@ -270,7 +284,8 @@
     "starter": true,
     "issue_count": 18,
     "checked_on": "2026-12-14",
-    "description": "Historical publications about cinema, broadcasting, and other media. The count reflects RDM’s limited public-domain scan."
+    "description": "Historical publications about cinema, broadcasting, and other media. The count reflects RDM’s limited public-domain scan.",
+    "latest_issue_year": 1928
   },
   {
     "name": "Modernist Journals Project",
@@ -295,7 +310,8 @@
         "issue_count": 2
       }
     ],
-    "description": "Digitized journals of modernist literature and art, with full issues from the early twentieth century."
+    "description": "Digitized journals of modernist literature and art, with full issues from the early twentieth century.",
+    "latest_issue_year": 1915
   },
   {
     "name": "Kentucky Woodlands Magazine",
@@ -311,7 +327,8 @@
         "name": "Kentucky Woodlands Magazine",
         "issue_count": 32
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Fish & Wildlife News",
@@ -327,7 +344,8 @@
         "name": "Fish & Wildlife News",
         "issue_count": 9
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "NASA Spaceport Magazine",
@@ -343,7 +361,8 @@
         "name": "NASA Spaceport Magazine",
         "issue_count": 68
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "Wild Flower Society Magazine",
@@ -359,7 +378,8 @@
         "name": "Wild Flower Society Magazine",
         "issue_count": 39
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "WIPO Magazine",
@@ -375,7 +395,8 @@
         "name": "WIPO Magazine",
         "issue_count": 144
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "Wildlife Express",
@@ -391,7 +412,8 @@
         "name": "Wildlife Express",
         "issue_count": 43
       }
-    ]
+    ],
+    "latest_issue_year": 2022
   },
   {
     "name": "FAA Safety Briefing",
@@ -407,7 +429,8 @@
         "name": "FAA Safety Briefing",
         "issue_count": 6
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "The Messenger",
@@ -423,7 +446,8 @@
         "name": "The Messenger",
         "issue_count": 20
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "Econ Focus",
@@ -439,7 +463,8 @@
         "name": "Econ Focus",
         "issue_count": 17
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Landscape Management",
@@ -455,7 +480,8 @@
         "name": "Landscape Management",
         "issue_count": 132
       }
-    ]
+    ],
+    "latest_issue_year": 2014
   },
   {
     "name": "Fire Management Today",
@@ -487,7 +513,8 @@
         "name": "Cornell CALS Magazine",
         "issue_count": 6
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "Library of Congress Magazine",
@@ -503,7 +530,8 @@
         "name": "Library of Congress Magazine",
         "issue_count": 81
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "UNCG Magazine",
@@ -519,7 +547,8 @@
         "name": "UNCG Magazine",
         "issue_count": 21
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Universitas",
@@ -535,7 +564,8 @@
         "name": "Universitas",
         "issue_count": 23
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "UCSF Magazine",
@@ -551,7 +581,8 @@
         "name": "UCSF Magazine",
         "issue_count": 10
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Caltech Techer",
@@ -567,7 +598,8 @@
         "name": "Caltech Techer",
         "issue_count": 5
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Washington State Magazine",
@@ -583,7 +615,8 @@
         "name": "Washington State Magazine",
         "issue_count": 41
       }
-    ]
+    ],
+    "latest_issue_year": 2011
   },
   {
     "name": "NIH MedlinePlus Magazine",
@@ -599,7 +632,8 @@
         "name": "NIH MedlinePlus Magazine",
         "issue_count": 38
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Virginia Wildlife",
@@ -615,7 +649,8 @@
         "name": "Virginia Wildlife",
         "issue_count": 10
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "Morris Arboretum Seasons",
@@ -631,7 +666,8 @@
         "name": "Morris Arboretum Seasons",
         "issue_count": 19
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Concordia University Magazine",
@@ -647,7 +683,8 @@
         "name": "Concordia University Magazine",
         "issue_count": 45
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "WashU Engineering Momentum",
@@ -663,7 +700,8 @@
         "name": "WashU Engineering Momentum",
         "issue_count": 25
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Australian Wildlife Matters",
@@ -695,7 +733,8 @@
         "name": "CHM Core",
         "issue_count": 17
       }
-    ]
+    ],
+    "latest_issue_year": 2019
   },
   {
     "name": "Commodore Free",
@@ -727,7 +766,8 @@
         "name": "California Geology",
         "issue_count": 2
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Total Amiga",
@@ -759,7 +799,8 @@
         "name": "Beam Line",
         "issue_count": 22
       }
-    ]
+    ],
+    "latest_issue_year": 2002
   },
   {
     "name": "The Earth Observer",
@@ -775,7 +816,8 @@
         "name": "The Earth Observer",
         "issue_count": 215
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Penn College Magazine",
@@ -791,7 +833,8 @@
         "name": "Penn College Magazine",
         "issue_count": 13
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "USC Health",
@@ -807,7 +850,8 @@
         "name": "USC Health",
         "issue_count": 14
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Notes on Virginia",
@@ -823,7 +867,8 @@
         "name": "Notes on Virginia",
         "issue_count": 51
       }
-    ]
+    ],
+    "latest_issue_year": 2016
   },
   {
     "name": "Yale Canopy",
@@ -839,7 +884,8 @@
         "name": "Yale Canopy",
         "issue_count": 6
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Lewis Ginter Botanical Garden Magazine",
@@ -855,7 +901,8 @@
         "name": "Lewis Ginter Botanical Garden Magazine",
         "issue_count": 11
       }
-    ]
+    ],
+    "latest_issue_year": 2019
   },
   {
     "name": "Missouri S&T Magazine",
@@ -871,7 +918,8 @@
         "name": "Missouri S&T Magazine",
         "issue_count": 25
       }
-    ]
+    ],
+    "latest_issue_year": 2014
   },
   {
     "name": "Missouri Conservationist",
@@ -887,7 +935,8 @@
         "name": "Missouri Conservationist",
         "issue_count": 10
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "The Cactus and Succulent Review",
@@ -903,7 +952,8 @@
         "name": "The Cactus and Succulent Review",
         "issue_count": 28
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Subtropicals",
@@ -935,7 +985,8 @@
         "name": "Epiflora",
         "issue_count": 76
       }
-    ]
+    ],
+    "latest_issue_year": 2011
   },
   {
     "name": "Sandia Research Magazine",
@@ -951,7 +1002,8 @@
         "name": "Sandia Research Magazine",
         "issue_count": 11
       }
-    ]
+    ],
+    "latest_issue_year": 2018
   },
   {
     "name": "Wittenberg Magazine",
@@ -967,7 +1019,8 @@
         "name": "Wittenberg Magazine",
         "issue_count": 20
       }
-    ]
+    ],
+    "latest_issue_year": 2022
   },
   {
     "name": "All Hands Magazine: Fleet Edition",
@@ -983,7 +1036,8 @@
         "name": "All Hands Magazine: Fleet Edition",
         "issue_count": 2
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "RetroMagazine World",
@@ -1015,7 +1069,8 @@
         "name": "Gleanings",
         "issue_count": 196
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Gardenwise",
@@ -1031,7 +1086,8 @@
         "name": "Gardenwise",
         "issue_count": 5
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "NC State Engineering",
@@ -1047,7 +1103,8 @@
         "name": "NC State Engineering",
         "issue_count": 48
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Dartmouth Engineer",
@@ -1063,7 +1120,8 @@
         "name": "Dartmouth Engineer",
         "issue_count": 12
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Texas Engineer",
@@ -1079,7 +1137,8 @@
         "name": "Texas Engineer",
         "issue_count": 4
       }
-    ]
+    ],
+    "latest_issue_year": 2019
   },
   {
     "name": "Paged Out!",
@@ -1111,7 +1170,8 @@
         "name": "Outdoor America",
         "issue_count": 11
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Connecticut Wildlife",
@@ -1127,7 +1187,8 @@
         "name": "Connecticut Wildlife",
         "issue_count": 138
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Andrews FOCUS",
@@ -1143,7 +1204,8 @@
         "name": "Andrews FOCUS",
         "issue_count": 7
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "On Wisconsin Outdoors",
@@ -1159,7 +1221,8 @@
         "name": "On Wisconsin Outdoors",
         "issue_count": 6
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "UVic Torch",
@@ -1175,7 +1238,8 @@
         "name": "UVic Torch",
         "issue_count": 9
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "WC&P",
@@ -1191,7 +1255,8 @@
         "name": "WC&P",
         "issue_count": 26
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "American Culinary Federation National Culinary Review",
@@ -1207,7 +1272,8 @@
         "name": "American Culinary Federation National Culinary Review",
         "issue_count": 132
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "This Is UNBC",
@@ -1223,7 +1289,8 @@
         "name": "This Is UNBC",
         "issue_count": 11
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "Entrepreneur India",
@@ -1239,7 +1306,8 @@
         "name": "Entrepreneur India",
         "issue_count": 10
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Aviation Safety Callback",
@@ -1287,7 +1355,8 @@
         "name": "Wings",
         "issue_count": 12
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Elements of Science",
@@ -1303,7 +1372,8 @@
         "name": "Elements of Science",
         "issue_count": 6
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "X-Ray Mag",
@@ -1383,7 +1453,8 @@
         "name": "Backdirt",
         "issue_count": 8
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "Nature Alberta",
@@ -1415,7 +1486,8 @@
         "name": "Vanderbilt Magazine",
         "issue_count": 4
       }
-    ]
+    ],
+    "latest_issue_year": 2002
   },
   {
     "name": "Kaleidoscope",
@@ -1431,7 +1503,8 @@
         "name": "Kaleidoscope",
         "issue_count": 17
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "MMR Magazine",
@@ -1447,7 +1520,8 @@
         "name": "MMR Magazine",
         "issue_count": 25
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Together Magazine",
@@ -1463,7 +1537,8 @@
         "name": "Together Magazine",
         "issue_count": 2
       }
-    ]
+    ],
+    "latest_issue_year": 2027
   },
   {
     "name": "Aperio",
@@ -1479,7 +1554,8 @@
         "name": "Aperio",
         "issue_count": 5
       }
-    ]
+    ],
+    "latest_issue_year": 2023
   },
   {
     "name": "Seton Magazine",
@@ -1495,7 +1571,8 @@
         "name": "Seton Magazine",
         "issue_count": 62
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Principium",
@@ -1527,7 +1604,8 @@
         "name": "The Observatory",
         "issue_count": 10
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "LA Emergency Management Newsletter",
@@ -1607,7 +1685,8 @@
         "name": "BuildingEnergy Magazine",
         "issue_count": 6
       }
-    ]
+    ],
+    "latest_issue_year": 2019
   },
   {
     "name": "Sprig’s Food Garden",
@@ -1639,7 +1718,8 @@
         "name": "Western Pennsylvania Mushroom Club Newsletter",
         "issue_count": 131
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Spore Print",
@@ -1655,7 +1735,8 @@
         "name": "Spore Print",
         "issue_count": 14
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "North Dakota Outdoors",
@@ -1671,7 +1752,8 @@
         "name": "North Dakota Outdoors",
         "issue_count": 15
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Outdoor Oklahoma",
@@ -1687,7 +1769,8 @@
         "name": "Outdoor Oklahoma",
         "issue_count": 46
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Wetherby Classic Car Club Magazine",
@@ -1703,7 +1786,8 @@
         "name": "Wetherby Classic Car Club Magazine",
         "issue_count": 39
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Mid-Continent Railway Gazette",
@@ -1719,7 +1803,8 @@
         "name": "Mid-Continent Railway Gazette",
         "issue_count": 32
       }
-    ]
+    ],
+    "latest_issue_year": 1999
   },
   {
     "name": "DENA",
@@ -1735,7 +1820,8 @@
         "name": "DENA",
         "issue_count": 11
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Fraunhofer Microelectronics News",
@@ -1783,7 +1869,8 @@
         "name": "Wakefield RISC OS Computer Club Newsletter",
         "issue_count": 16
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "HUB-4",
@@ -1815,7 +1902,8 @@
         "name": "Engineering Subcontractor",
         "issue_count": 6
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "NWS Aware",
@@ -1831,7 +1919,8 @@
         "name": "NWS Aware",
         "issue_count": 177
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Mountain Rescue Magazine",
@@ -1847,7 +1936,8 @@
         "name": "Mountain Rescue Magazine",
         "issue_count": 12
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "SUN Powered",
@@ -1863,7 +1953,8 @@
         "name": "SUN Powered",
         "issue_count": 13
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "NEBLINE",
@@ -1879,7 +1970,8 @@
         "name": "NEBLINE",
         "issue_count": 21
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Cornell Small Farms Quarterly",
@@ -1895,7 +1987,8 @@
         "name": "Cornell Small Farms Quarterly",
         "issue_count": 22
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Organic Broadcaster",
@@ -1911,7 +2004,8 @@
         "name": "Organic Broadcaster",
         "issue_count": 4
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "The Turning Journal",
@@ -1927,7 +2021,8 @@
         "name": "The Turning Journal",
         "issue_count": 12
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Radio Controlled Soaring Digest",
@@ -1943,7 +2038,8 @@
         "name": "Radio Controlled Soaring Digest",
         "issue_count": 412
       }
-    ]
+    ],
+    "latest_issue_year": 2018
   },
   {
     "name": "3D ADEPT MAG",
@@ -1959,7 +2055,8 @@
         "name": "3D ADEPT MAG",
         "issue_count": 5
       }
-    ]
+    ],
+    "latest_issue_year": 2021
   },
   {
     "name": "MIRA Newsletter",
@@ -1975,7 +2072,8 @@
         "name": "MIRA Newsletter",
         "issue_count": 185
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "CLADmag",
@@ -1991,7 +2089,8 @@
         "name": "CLADmag",
         "issue_count": 20
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "SkyNews (RASC Victoria)",
@@ -2007,7 +2106,8 @@
         "name": "SkyNews (RASC Victoria)",
         "issue_count": 78
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "Alderney Wildlife",
@@ -2023,7 +2123,8 @@
         "name": "Alderney Wildlife",
         "issue_count": 21
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "Front Range Woodturners Newsletter",
@@ -2039,7 +2140,8 @@
         "name": "Front Range Woodturners Newsletter",
         "issue_count": 81
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "PAStimes",
@@ -2055,7 +2157,8 @@
         "name": "PAStimes",
         "issue_count": 40
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "AstroNotes (RASC Ottawa)",
@@ -2071,7 +2174,8 @@
         "name": "AstroNotes (RASC Ottawa)",
         "issue_count": 7
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Sempre Ferrari",
@@ -2088,7 +2192,8 @@
         "name": "Sempre Ferrari",
         "issue_count": 154
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "NSSDC News",
@@ -2139,7 +2244,8 @@
         "name": "Windsock",
         "issue_count": 275
       }
-    ]
+    ],
+    "latest_issue_year": 2022
   },
   {
     "name": "Classic MG Club Newsletter",
@@ -2156,7 +2262,8 @@
         "name": "Classic MG Club Newsletter",
         "issue_count": 103
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Post Oak Newsletter",
@@ -2173,7 +2280,8 @@
         "name": "Post Oak Newsletter",
         "issue_count": 232
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "San Francisco Nature Education Newsletter",
@@ -2190,7 +2298,8 @@
         "name": "San Francisco Nature Education Newsletter",
         "issue_count": 181
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Libre Graphics Magazine",
@@ -2210,7 +2319,8 @@
     ],
     "cover_url": "https://libregraphicsmag.com/wp-content/uploads/2015/12/vol2issue4_cover.png",
     "cover_credit": "Manufactura Independente · CC BY-SA",
-    "cover_link": "https://archive.libregraphicsmag.com/2.4/masthead-24/"
+    "cover_link": "https://archive.libregraphicsmag.com/2.4/masthead-24/",
+    "latest_issue_year": 2015
   },
   {
     "name": "ARRL Roanoke Division Newsletter",
@@ -2227,7 +2337,8 @@
         "name": "ARRL Roanoke Division Newsletter",
         "issue_count": 22
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Model Railway Express eMagazine",
@@ -2262,7 +2373,8 @@
         "name": "TRunnion",
         "issue_count": 72
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "Canadian Aviation Historical Society e-Newsletter",
@@ -2280,7 +2392,8 @@
         "name": "Canadian Aviation Historical Society e-Newsletter",
         "issue_count": 43
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "The Alpiner",
@@ -2298,7 +2411,8 @@
         "name": "The Alpiner",
         "issue_count": 233
       }
-    ]
+    ],
+    "latest_issue_year": 2025
   },
   {
     "name": "DropZone",
@@ -2334,7 +2448,8 @@
         "name": "Spalding & East Elloe Classic Car Club Newsletter",
         "issue_count": 38
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Wakefield District Cycle Forum Newsletter",
@@ -2352,7 +2467,8 @@
         "name": "Wakefield District Cycle Forum Newsletter",
         "issue_count": 46
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "Nova",
@@ -2370,7 +2486,8 @@
         "name": "Nova",
         "issue_count": 190
       }
-    ]
+    ],
+    "latest_issue_year": 2011
   },
   {
     "name": "Revolutions",
@@ -2406,7 +2523,8 @@
         "name": "The Ready Room",
         "issue_count": 88
       }
-    ]
+    ],
+    "latest_issue_year": 2014
   },
   {
     "name": "Ottawa PC Users’ Group Newsletter",
@@ -2424,7 +2542,8 @@
         "name": "Ottawa PC Users’ Group Newsletter",
         "issue_count": 84
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "MUSE",
@@ -2442,7 +2561,8 @@
         "name": "MUSE",
         "issue_count": 28
       }
-    ]
+    ],
+    "latest_issue_year": 2022
   },
   {
     "name": "Friends of the Petrie Museum Magazine",
@@ -2478,7 +2598,8 @@
         "name": "Weald & Downland Living Museum Magazine",
         "issue_count": 40
       }
-    ]
+    ],
+    "latest_issue_year": 2020
   },
   {
     "name": "Licensed Architect",
@@ -2496,7 +2617,8 @@
         "name": "Licensed Architect",
         "issue_count": 18
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Engineering Momentum",
@@ -2514,7 +2636,8 @@
         "name": "Engineering Momentum",
         "issue_count": 25
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Milwaukee Art Museum Member Magazine",
@@ -2532,7 +2655,8 @@
         "name": "Milwaukee Art Museum Member Magazine",
         "issue_count": 15
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Carnegie Mellon College of Fine Arts Magazine",
@@ -2550,7 +2674,8 @@
         "name": "Carnegie Mellon College of Fine Arts Magazine",
         "issue_count": 11
       }
-    ]
+    ],
+    "latest_issue_year": 2024
   },
   {
     "name": "Free Car Mag",
@@ -2586,7 +2711,8 @@
         "name": "PCA Club Racer",
         "issue_count": 111
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "First Coast Miata Club Newsletter",
@@ -2604,7 +2730,8 @@
         "name": "First Coast Miata Club Newsletter",
         "issue_count": 90
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "The Liggie",
@@ -2622,7 +2749,8 @@
         "name": "The Liggie",
         "issue_count": 56
       }
-    ]
+    ],
+    "latest_issue_year": 2021
   },
   {
     "name": "Narrow Gauge Journal / The Hotbox",
@@ -2640,7 +2768,8 @@
         "name": "Narrow Gauge Journal / The Hotbox",
         "issue_count": 89
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Aviation Safety Letter",
@@ -2658,7 +2787,8 @@
         "name": "Aviation Safety Letter",
         "issue_count": 59
       }
-    ]
+    ],
+    "latest_issue_year": 2019
   },
   {
     "name": "The Turning Point",
@@ -2676,7 +2806,8 @@
         "name": "The Turning Point",
         "issue_count": 205
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Current Conservation",
@@ -2748,7 +2879,8 @@
         "name": "Mizizi Mag",
         "issue_count": 16
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "Keene Amateur Astronomers Newsletter",
@@ -2766,7 +2898,8 @@
         "name": "Keene Amateur Astronomers Newsletter",
         "issue_count": 32
       }
-    ]
+    ],
+    "latest_issue_year": 2026
   },
   {
     "name": "ORNL Reporter",
@@ -2784,6 +2917,7 @@
         "name": "ORNL Reporter",
         "issue_count": 33
       }
-    ]
+    ],
+    "latest_issue_year": 2016
   }
 ]
