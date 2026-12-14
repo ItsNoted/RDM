@@ -484,3 +484,14 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 .settings-section pre{margin:.65rem 0;overflow:auto;max-width:100%;color:var(--muted)}
 .settings-subsection{margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line);scroll-margin-top:4rem}
 .settings-page .account-settings p{margin:0}
+
+/* Local Indexer: saved status is distinct from rights, and actions read like links. */
+.index-row-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:.12rem .48rem}
+.index-ownership{display:inline-flex;align-items:center;gap:.2rem;padding-inline-start:.48rem;border-inline-start:1px solid var(--line);font-size:.68rem;line-height:1.25;color:var(--muted);white-space:nowrap}
+.index-ownership.is-owned{color:var(--accent);font-weight:625}
+.index-ownership svg{width:.84rem;height:.84rem;flex:none}
+.indexTable .index-action{display:inline-flex;align-items:center;gap:.45rem;min-height:34px;padding:0;border:0;border-radius:0;background:transparent;color:var(--accent);font:inherit;font-size:.79rem;font-weight:650;line-height:1;text-decoration:none;white-space:nowrap}
+.indexTable .index-action svg{width:16px;height:16px;flex:none}
+.indexTable .index-action:hover span{text-decoration:underline;text-underline-offset:3px}
+.indexTable .index-action:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:720px){.indexTable .index-action{min-height:44px}}
