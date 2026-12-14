@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 
 LOG = logging.getLogger(__name__)
 EASTERN = ZoneInfo('America/New_York')
+from catalog_feed import KIND_V2 as LOCAL_INDEX_KIND
+
 SETTING = 'daily_publisher_scan_v1'
 SLOT_HOURS = (3, 9, 15, 21)
 CADENCE = 'six_hour_eastern_v1'
@@ -119,12 +121,15 @@ class DailyScan:
     def _write(self, value):
         self.sql('INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)', (SETTING, json.dumps(value)))
 
+    def _can_scan(self,row):
+        return row['kind']==LOCAL_INDEX_KIND or (row['url'] in self.active_urls and row['kind'] not in EXCLUDED_KINDS)
+
     def _eligible(self):
         return [r for r in self.sql('SELECT id,url,kind,status,last_scan FROM sources WHERE enabled=1 ORDER BY id')
-                if r['url'] in self.active_urls and r['kind'] not in EXCLUDED_KINDS]
+                if self._can_scan(r)]
 
-    def eligible_source_ids(self):
-        return frozenset(row['id'] for row in self._eligible())
+    def eligible_source_ids(self,include_local=True):
+        return frozenset(row['id'] for row in self._eligible() if include_local or row['kind']!=LOCAL_INDEX_KIND)
 
     def _initialize(self):
         record = self._read() or {}
@@ -189,7 +194,7 @@ class DailyScan:
                 with self.lock:
                     # Re-check immediately: a source can have been edited or removed.
                     row = self.sql('SELECT id,url,kind,status,last_scan FROM sources WHERE id=? AND enabled=1', (sid,), True)
-                    if not row or row['url'] not in self.active_urls or row['kind'] in EXCLUDED_KINDS:
+                    if not row or not self._can_scan(row):
                         continue
                     # A manual scan or previous app process already attempted this one in this window.
                     if (row['last_scan'] or '') >= due_utc:
@@ -197,7 +202,7 @@ class DailyScan:
                     if row['status'] in BUSY:
                         return False
                     before = None
-                    if self.after_scan is not None:
+                    if self.after_scan is not None and row['kind']!=LOCAL_INDEX_KIND:
                         before = self.sql('SELECT coalesce(max(id),0) AS id FROM issues', one=True)['id']
                     self.sql('UPDATE sources SET status=? WHERE id=?', ('Scanning', sid))
                 self.scan(sid)

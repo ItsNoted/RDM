@@ -77,6 +77,23 @@ To bootstrap the feed, create the branch from the release that contains the empt
 
 The feed contains metadata only. Don’t include scanner code, custom rules, credentials, query strings, preview files, or cover URLs. An archive requiring another scanner or a redirect must be supported in a new release first. Updating the feed alone does not require a rebuild. The last successful snapshot is saved with your app data. Set `RDM_CATALOG_AUTO_CHECK=0` to turn off scheduled checks while keeping the manual button.
 
+### Publishing a curated issue index
+
+Publish the cumulative v2 snapshot to `app/source_catalog_feed_v2.json` on the same public `catalog-feed` branch. Keep `app/source_catalog_feed.json` readable for older installs; the two feeds have separate revisions and last-good caches. Only the filename and top-level `schema_version: 2` change for existing direct entries. New curated entries use `scanner: "publisher-issue-index-v1"` and add:
+
+```json
+{
+  "pdf_hosts": ["official-cdn.example.com"],
+  "issues": [
+    {"title": "Issue 48", "date": "2025-08", "url": "https://official-cdn.example.com/issues/issue-48.pdf"}
+  ]
+}
+```
+
+This short example shows the shape, not a publishable entry. An entry needs 5–500 distinct complete, publisher-authorized issues, an exact `issue_count`, and a `latest_issue_year` matching the list. Use dates from 2000 onward; accepted precision is `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`. List only public HTTPS PDF URLs that work without redirects, sign-in, credentials, queries, or tokens. A publisher-approved CDN needs its exact host in `pdf_hosts` (at most eight); the archive hostname is allowed by default. The full v2 snapshot is limited to 2 MiB and 10,000 indexed PDFs. No code, selectors, or cover downloads are permitted. The verified Railway Modeller Australia archive alone accepts the explicitly allowlisted, normal public Google Drive download URL in the fixed form `https://drive.usercontent.google.com/download?id=ID&export=download`; all other curated sources still reject query strings. Verify URLs before publishing and increment the v2 revision. For an existing source, leave its original batch stamp intact when extending its issue list.
+
+New listings appear under **New**. Checking for updates or browsing the catalog does not contact publishers, add sources, or download PDFs. **Add** indexes the listed metadata locally; the usual **Scan** and scheduled scans reconcile opted-in, enabled sources from the latest saved list. A curated index does not discover new issues from the publisher automatically. Automatic PDF downloads are not offered for curated sources; use the usual explicit download button. A withdrawn link may no longer be downloaded; existing downloaded files and history are preserved. Turn a source off from **Sources** to pause its scheduled reconciliation. Once a release supports v2, publishing a newer snapshot does not require a rebuild.
+
 ## Storage and upgrades
 
 | Volume | Contents |
