@@ -25,6 +25,16 @@ class TestMDM(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(m, 'DB', Path(tmp)/'fresh.sqlite3'):
             m.init()
             self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],24)
+            configured = m.sql('SELECT name,kind,enabled FROM sources')
+            self.assertEqual({r['kind'] for r in configured},
+                             {'web','raspberrypi','publisher','publisher_nested'})
+            self.assertTrue(all(r['enabled'] for r in configured))
+            self.assertTrue({'Free Car Mag','HispaBrick Magazine','The Flyline','PCA Club Racer'}
+                            <= {r['name'] for r in configured})
+            self.assertEqual({x['name'] for x in m.SOURCE_PACK if x['kind']=='public_archive'},
+                             {'Internet Archive Magazine Rack','Biodiversity Heritage Library',
+                              'Media History Digital Library'})
+            self.assertTrue(all(not x['starter'] for x in m.SOURCE_PACK if x['kind'] in {'public_archive','modernist'}))
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             original=m.sql('SELECT id,url FROM sources ORDER BY id LIMIT 1',one=True)
             m.sql('UPDATE sources SET enabled=0 WHERE id=?',(original['id'],))

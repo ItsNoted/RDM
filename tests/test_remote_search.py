@@ -1,5 +1,7 @@
 import json
 from contextlib import nullcontext
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 from unittest import TestCase
 from unittest.mock import patch
@@ -65,11 +67,16 @@ class RemoteSearch(TestCase):
             self.assertEqual(send.call_count, 3)
 
     def test_http_archive_timeout_and_cached_results(self):
-        sid = m.sql("SELECT id FROM sources WHERE url=?", (SOURCE["url"],), True)["id"]
-        with signed_in() as client, patch.object(m, "fetch", side_effect=[requests.Timeout(), response(RESULT)]) as fetch:
-            path = f"/api/archives/{sid}/search?q=Popular+Mechanics"
-            self.assertEqual(client.get(path).status_code, 504)
-            self.assertEqual(fetch.call_args.kwargs["timeout"], (3, 5))
-            self.assertEqual(client.get(path).status_code, 200)
-            self.assertEqual(client.get(path).json()["total"], 3)
-            self.assertEqual(fetch.call_count, 2)
+        with TemporaryDirectory() as tmp, patch.object(m, 'DB', Path(tmp)/'remote.sqlite3'):
+            m.init()
+            archive = next(x for x in m.SOURCE_PACK if x['url'] == SOURCE['url'])
+            with m.connect(m.DB) as db:
+                self.assertEqual(m.add_pack_entries(db, entries=[archive]), (1, 0))
+            sid = m.sql("SELECT id FROM sources WHERE url=?", (SOURCE["url"],), True)["id"]
+            with signed_in() as client, patch.object(m, "fetch", side_effect=[requests.Timeout(), response(RESULT)]) as fetch:
+                path = f"/api/archives/{sid}/search?q=Popular+Mechanics"
+                self.assertEqual(client.get(path).status_code, 504)
+                self.assertEqual(fetch.call_args.kwargs["timeout"], (3, 5))
+                self.assertEqual(client.get(path).status_code, 200)
+                self.assertEqual(client.get(path).json()["total"], 3)
+                self.assertEqual(fetch.call_count, 2)
