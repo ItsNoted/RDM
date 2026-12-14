@@ -33,7 +33,7 @@ You don’t have to wait for every source to finish. Automatic PDF downloads are
 
 ## Sources
 
-RDM starts with **24 sources**. The repo includes a **133-source pack**. On **Admin → Sources**, choose **Add full source pack** to add the remaining sources. This does not start scans or downloads and does not overwrite a source you already configured.
+RDM starts with **24 sources**. The repo includes a **130-source pack**. On **Admin → Sources**, choose **Add full source pack** to add the remaining sources. This does not start scans or downloads and does not overwrite a source you already configured.
 
 ### Add a source by URL
 

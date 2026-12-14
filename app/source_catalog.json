@@ -408,14 +408,6 @@
     "starter": false
   },
   {
-    "name": "The Black Range Naturalist",
-    "url": "https://blackrange.org/black-range-naturalist/",
-    "kind": "publisher",
-    "category": "Outdoors & Wildlife",
-    "enabled": true,
-    "starter": false
-  },
-  {
     "name": "Notes on Virginia",
     "url": "https://www.dhr.virginia.gov/notes-on-virginia/",
     "kind": "publisher",
@@ -540,14 +532,6 @@
     "url": "https://engineering.dartmouth.edu/magazine/archives",
     "kind": "publisher",
     "category": "Science & Technology",
-    "enabled": true,
-    "starter": false
-  },
-  {
-    "name": "Purdue Alumnus",
-    "url": "https://purduealumnus.org/past-issues/",
-    "kind": "publisher",
-    "category": "Education & Alumni",
     "enabled": true,
     "starter": false
   },
@@ -876,14 +860,6 @@
     "url": "https://museum.midcontinent.org/gazette-archive-home/",
     "kind": "publisher",
     "category": "History & Culture",
-    "enabled": true,
-    "starter": false
-  },
-  {
-    "name": "AeroSafety World",
-    "url": "https://flightsafety.org/aerosafety-world/past-issues/",
-    "kind": "publisher",
-    "category": "Science & Technology",
     "enabled": true,
     "starter": false
   },
