@@ -1,5 +1,7 @@
 """Bounded public archive discovery. Never request borrowed or private files."""
 import re, json, time
+from collections import OrderedDict
+from threading import BoundedSemaphore, Lock
 from datetime import datetime, timezone
 from urllib.parse import urlencode, quote, urlparse, urljoin
 
@@ -38,21 +40,87 @@ def identifier(v):
     if not re.fullmatch(r'[A-Za-z0-9_.-]{1,200}',v): raise ValueError('Invalid archive identifier')
     return v
 
+SEARCH_PAGE_SIZE = 20
+SEARCH_TTL = 120
+MAX_CACHED_SEARCHES = 80
+_search_cache = OrderedDict()
+_search_cache_lock = Lock()
+_search_slots = BoundedSemaphore(3)
+
+
+class SearchBusy(Exception):
+    pass
+
+
+class InvalidSearch(ValueError):
+    pass
+
+
+def search_words(query):
+    # Tokenize rather than passing through user-supplied Solr operators.
+    return re.findall(r"[^\W_]+", query[:120].casefold())[:12]
+
+
+def cached_search(fetch, source, q='', page=1, lo=1700, hi=None):
+    hi = min(hi or cutoff(), cutoff())
+    lo = max(1700, lo)
+    words = search_words(q)
+    if q.strip() and not words:
+        raise InvalidSearch('Enter a magazine title or at least one word.')
+    key = (collection(source['url']), tuple(words), page, lo, hi)
+    with _search_cache_lock:
+        saved = _search_cache.pop(key, None)
+        if saved and saved[0] > time.monotonic():
+            _search_cache[key] = saved
+            return saved[1]
+    if not _search_slots.acquire(blocking=False):
+        raise SearchBusy('Remote search is busy. Try again in a moment.')
+    try:
+        result = search(fetch, source, q, page, lo, hi)
+        with _search_cache_lock:
+            _search_cache[key] = (time.monotonic() + SEARCH_TTL, result)
+            while len(_search_cache) > MAX_CACHED_SEARCHES:
+                _search_cache.popitem(last=False)
+        return result
+    finally:
+        _search_slots.release()
+
+
 def search(fetch,source,q='',page=1,lo=1700,hi=None):
     hi=min(hi or cutoff(),cutoff()); lo=max(1700,lo)
-    if lo>hi: return {'items':[],'total':0,'page':page}
-    # No raw Solr expressions from user input.
-    term=re.sub(r'[^\w\s.-]',' ',q).strip()[:120]
+    if lo>hi: return {'items':[],'total':0,'page':page,'limit':SEARCH_PAGE_SIZE}
+    # Title words can occur in any order, but an exact phrase is preferred.
+    # Rights constraints remain mandatory here and are rechecked on import.
+    words=search_words(q)
+    if q.strip() and not words:
+        raise InvalidSearch('Enter a magazine title or at least one word.')
     query=f'collection:{collection(source["url"])} AND mediatype:texts AND year:[{lo} TO {hi}] AND (licenseurl:*publicdomain* OR rights:"public domain" OR copyrightstatus:"public domain")'
-    if term: query+=f' AND title:"{term}"'
-    params=[('q',query),('fl[]','identifier'),('fl[]','title'),('fl[]','date'),('fl[]','year'),('rows',20),('page',page),('sort[]','identifier asc'),('output','json')]
+    if words:
+        phrase=' '.join(words)
+        if len(words)==1:
+            query+=f' AND title:"{phrase}"'
+        else:
+            terms=' AND '.join(f'title:"{word}"' for word in words)
+            query+=f' AND (title:"{phrase}" OR ({terms}))'
+    params=[('q',query),('fl[]','identifier'),('fl[]','title'),('fl[]','date'),('fl[]','year'),('rows',SEARCH_PAGE_SIZE),('page',page),('output','json')]
+    # The upstream default is relevance; a blank browse has stable date ordering.
+    if not words:
+        params.extend([('sort[]','date desc'),('sort[]','identifier asc')])
     result=read_json(fetch,'https://archive.org/advancedsearch.php?'+urlencode(params))['response']
     items=[]
     for d in result.get('docs',[]):
         try: key=identifier(scalar(d.get('identifier')))
         except ValueError: continue
         items.append(dict(key=key,title=scalar(d.get('title')),date=scalar(d.get('date') or d.get('year')),cover='https://archive.org/services/img/'+key,page='https://archive.org/details/'+key))
-    return dict(items=items,total=int(result.get('numFound',0)),page=page)
+    if words:
+        needle = ' '.join(words)
+        def relevance(item):
+            normalized = ' '.join(search_words(item['title']))
+            return (normalized == needle, normalized.startswith(needle+' '),
+                    f' {needle} ' in f' {normalized} ')
+        # Stable within the upstream page: equal evidence keeps provider order.
+        items.sort(key=relevance, reverse=True)
+    return dict(items=items,total=int(result.get('numFound',0)),page=page,limit=SEARCH_PAGE_SIZE)
 
 def metadata(fetch,source,key,publication=''):
     key=identifier(key); doc=read_json(fetch,'https://archive.org/metadata/'+key); m=doc.get('metadata',{})
