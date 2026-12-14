@@ -83,6 +83,37 @@ class ArchiveSourceReviewTests(TestCase):
                          'https://archive.org/download/history-fixture/All%20About%20History%20-%20099%20-%202021.pdf')
         self.assertEqual(review.series_label('Modern History Today'), 'modern history today')
 
+    def test_infers_masthead_from_consistent_filenames_not_uploader_title(self):
+        item='fixture-run'
+        names=[f'Cinema Monthly - {n:03} - 2008.pdf' for n in range(1,7)]
+        names+=['old/Cinema Monthly - 001 - 2008.pdf','Cinema Monthly Special 009.pdf',
+                'Unrelated Review - 001 - 2008.pdf','Misc 01.pdf','Issue 988.pdf']
+        def get(url,**kwargs):
+            self.assertEqual(url,'https://archive.org/metadata/'+item)
+            return response(dict(metadata=dict(identifier=item,title="Bob’s Attic Finds",mediatype='texts'),
+                                 files=[dict(name=n,size='200000',source='original') for n in names]))
+        out=review.inspect(item,get=get)
+        self.assertEqual((out.title,len(out.records)),('Cinema Monthly',6))
+        row=out.records[0]
+        self.assertEqual(review.download_target(out.url,row.url,get=get),
+                         'https://archive.org/download/fixture-run/Cinema%20Monthly%20-%20001%20-%202008.pdf')
+        names.append('Unrelated Review - 002 - 2008.pdf')
+        for operation in (lambda:review.inspect(item,get=get),
+                          lambda:review.download_target(out.url,row.url,get=get)):
+            with self.assertRaisesRegex(ValueError,'more than one magazine'):
+                operation()
+        names[:]=[f'Other Magazine - {n:03}.pdf' for n in range(1,7)]
+        with self.assertRaisesRegex(ValueError,'pack changed'):
+            review.download_target(out.url,row.url,get=get)
+
+    def test_a_repeated_generic_label_does_not_turn_into_a_magazine(self):
+        item='loose-pdfs'
+        def get(url,**kwargs):
+            return response(dict(metadata=dict(identifier=item,title='Raw backup',mediatype='texts'),
+                                 files=[dict(name=f'Scan {n:03}.pdf',size='200000',source='original')
+                                        for n in range(1,9)]))
+        self.assertEqual(review.inspect(item,get=get).records,())
+
     def test_collection_resolves_public_member_only(self):
         archive='https://archive.org/details/fixture-archive'
         issue='https://archive.org/details/fixture-issue'
