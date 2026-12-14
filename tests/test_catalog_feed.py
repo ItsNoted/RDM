@@ -196,7 +196,8 @@ class FeedTests(unittest.TestCase):
         self.response=FixtureResponse(body(1,old,entry(),existing,duplicate))
         db=self.path.with_name('local.sqlite')
         with patch.object(m,'DB',db),patch.object(m.auth,'path',self.path.with_name('auth.sqlite')), \
-             patch.object(m,'catalog_updates',self.store),patch.object(m.initial_scanner,'start'), \
+             patch.object(m,'catalog_updates',self.store),patch.object(m,'curated_updates',feed.CatalogFeed(
+                 self.path.with_name('v2.json'),LABELS,lambda *a,**kw: (_ for _ in ()).throw(OSError('not served')),version=2)),patch.object(m.initial_scanner,'start'), \
              patch.object(m.initial_scanner,'notify') as notify,patch.object(m.daily_scanner,'start'), \
              patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):
             m.init()

@@ -1,5 +1,6 @@
 """Optional, data-only source updates from RDM's own public catalog branch."""
 from datetime import date, datetime, timedelta, timezone
+from typing import NamedTuple
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,18 @@ KIND = 'catalog_publisher'
 SCANNER = 'direct-publisher-pdf-v1'
 MAX_BYTES = 384 * 1024
 MAX_ITEMS = 600
+URL_V2 = 'https://raw.githubusercontent.com/ItsNoted/Reader-Discovery-Manager/catalog-feed/app/source_catalog_feed_v2.json'
+KIND_V2 = 'catalog_issue_index'
+SCANNER_V2 = 'publisher-issue-index-v1'
+KINDS = frozenset({KIND, KIND_V2})
+MAX_BYTES_V2 = 2 * 1024 * 1024
+MAX_PDF_URL = 960
+MAX_INDEX_ISSUES = 500
+MAX_INDEX_TOTAL = 10000
+MAX_PDF_HOSTS = 8
+RMA_ARCHIVE = 'https://sites.google.com/view/rmahome/rma01'
+RMA_PDF_HOST = 'drive.usercontent.google.com'
+RMA_PDF_URL = re.compile(r'https://drive\.usercontent\.google\.com/download\?id=[A-Za-z0-9_-]{20,80}&export=download')
 DAILY = 24 * 60 * 60
 RETRY = 60 * 60
 MANUAL_COOLDOWN = 30
@@ -72,9 +85,9 @@ def _json(blob, limit=MAX_BYTES):
     return json.loads(blob.decode('utf-8'), object_pairs_hook=_pairs)
 
 
-def public_origin(url):
+def public_origin(url, limit=480):
     """Validate a canonical public-looking HTTPS origin without DNS or fetching."""
-    if type(url) is not str or len(url) > 480 or not url.startswith('https://'):
+    if type(url) is not str or len(url) > limit or not url.startswith('https://'):
         raise ValueError('Invalid publisher URL')
     p = urlsplit(url)
     host = p.hostname or ''
@@ -123,28 +136,93 @@ def url_key(value):
     return host.removeprefix('www.') + unquote(p.path).rstrip('/') + ('?' + p.query if p.query else '')
 
 
-def validate(blob, categories, now):
-    raw = _json(blob)
+class IndexedIssue(NamedTuple):
+    title: str
+    date: str
+    url: str
+
+
+def _index_date(value, max_year):
+    if type(value) is not str or not re.fullmatch(r'[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?',value):
+        raise ValueError('Use a year, ISO month, or ISO day for each index issue')
+    year = int(value[:4])
+    date.fromisoformat(value + ('-01-01' if len(value)==4 else '-01' if len(value)==7 else ''))
+    if not 2000 <= year <= max_year:
+        raise ValueError('Curated issue year is outside the supported range')
+    return value
+
+
+def _index_path(url, pdf=False):
+    p = public_origin(url,MAX_PDF_URL if pdf else 480)
+    path = unquote(p.path,errors='strict')
+    safe = "/~!$&'()+,;=@"
+    if (quote(path,safe=safe) != p.path or '//' in path or any(x in {'.','..'} for x in path.split('/'))
+            or any(c in path for c in ('?', '#', '\\', '%'))
+            or any(unicodedata.category(c) in {'Cc','Cf','Cs'} for c in path)
+            or path.lower().endswith('.pdf') != pdf):
+        raise ValueError('Use stable direct catalog URLs with a canonical path')
+    return p
+
+
+def _index_issues(entry, archive, max_year):
+    raw = entry['issues']
+    hosts = entry.get('pdf_hosts',[])
+    if (type(raw) is not list or not 5 <= len(raw) <= MAX_INDEX_ISSUES
+            or len(raw)!=entry['issue_count'] or type(hosts) is not list or len(hosts)>MAX_PDF_HOSTS):
+        raise ValueError('Curated issue count or PDF host list is not valid')
+    allowed = {_index_path(archive).hostname}
+    for host in hosts:
+        if (type(host) is not str or len(host)>253 or
+                public_origin('https://'+host).hostname!=host or host in allowed):
+            raise ValueError('Use unique exact publisher PDF hostnames')
+        allowed.add(host)
+    links, names = set(), set()
+    items = []
+    for x in raw:
+        if type(x) is not dict or set(x) != {'title','date','url'}:
+            raise ValueError('Unknown curated issue fields')
+        title = _plain(x['title'],1,180)
+        stamp = _index_date(x['date'],max_year)
+        url = x['url']
+        if archive==RMA_ARCHIVE and RMA_PDF_HOST in hosts and type(url) is str and RMA_PDF_URL.fullmatch(url):
+            host = RMA_PDF_HOST
+        else:
+            host = _index_path(url,pdf=True).hostname
+        key = url_key(url)
+        title_date = (name_key(title),stamp)
+        if host not in allowed or key in links or title_date in names:
+            raise ValueError('Unexpected publisher PDF host or duplicate issue')
+        links.add(key)
+        names.add(title_date)
+        items.append(IndexedIssue(title,stamp,x['url']))
+    if max(int(x.date[:4]) for x in items)!=entry['latest_issue_year']:
+        raise ValueError('Curated source latest issue year must match its index')
+    return tuple(items),links
+
+def validate(blob, categories, now, version=SCHEMA_VERSION):
+    raw = _json(blob,MAX_BYTES_V2 if version==2 else MAX_BYTES)
     if (type(raw) is not dict or set(raw) != {'schema_version','revision','entries'}
-            or type(raw['schema_version']) is not int or raw['schema_version'] != SCHEMA_VERSION
+            or type(raw['schema_version']) is not int or raw['schema_version'] != version
             or type(raw['revision']) is not int or not 0 <= raw['revision'] <= 2_147_483_647
             or type(raw['entries']) is not list or len(raw['entries']) > MAX_ITEMS):
         raise ValueError('Unsupported catalog feed schema')
     if not raw['revision'] and raw['entries']:
         raise ValueError('The empty seed is the only revision zero')
-    seen, names = set(), set()
+    seen, names, issue_links = set(), set(), set()
     items = []
     utc = _utc(now)
     for x in raw['entries']:
-        if type(x) is not dict or set(x) != ENTRY_KEYS:
+        curated = type(x) is dict and version==2 and x.get('scanner')==SCANNER_V2
+        keys = ENTRY_KEYS | {'issues'} if curated else ENTRY_KEYS
+        if type(x) is not dict or set(x)-({'pdf_hosts'} if curated else set()) != keys:
             raise ValueError('Unknown catalog entry fields')
-        url = publisher_url(x['url'])
+        url = x['url'] if curated and _index_path(x['url']) else publisher_url(x['url'])
         key = url_key(url)
         name = _plain(x['name'],1,100)
         description = _plain(x['description'],1,360)
         if (key in seen or name_key(name) in names
                 or type(x['category']) is not str or x['category'] not in categories
-                or x['scanner'] != SCANNER or type(x['scanner']) is not str
+                or type(x['scanner']) is not str or (not curated and x['scanner'] != SCANNER)
                 or type(x['issue_count']) is not int or not 1 <= x['issue_count'] <= 100_000
                 or type(x['latest_issue_year']) is not int or not 1700 <= x['latest_issue_year'] <= utc.year+1
                 or type(x['checked_on']) is not str or not re.fullmatch(r'20\d{2}-\d{2}-\d{2}',x['checked_on'])
@@ -161,7 +239,13 @@ def validate(blob, categories, now):
         items.append(dict(name=name,url=url,category=x['category'],description=description,
                           issue_count=x['issue_count'],checked_on=x['checked_on'],
                           latest_issue_year=x['latest_issue_year'],catalog_batch=x['catalog_batch'],
-                          added_on=batch.date().isoformat(),kind=KIND,starter=False,enabled=True))
+                          added_on=batch.date().isoformat(),kind=KIND_V2 if curated else KIND,starter=False,enabled=True))
+        if curated:
+            indexed,links = _index_issues(x,url,utc.year+1)
+            if len(issue_links)+len(links)>MAX_INDEX_TOTAL or issue_links.intersection(links):
+                raise ValueError('Curated feed issue budget exceeded or duplicate PDF across sources')
+            issue_links.update(links)
+            items[-1]['issues'] = indexed
     return raw,tuple(items)
 
 
@@ -185,7 +269,12 @@ def scan(doc, source, issue, issue_date):
 
 
 class CatalogFeed:
-    def __init__(self, path, categories, fetch, clock=time.time):
+    def __init__(self, path, categories, fetch, clock=time.time, *, version=SCHEMA_VERSION):
+        if version not in (SCHEMA_VERSION,2):
+            raise ValueError('Unsupported catalog feed schema')
+        self.version = version
+        self.url = URL_V2 if version==2 else URL
+        self.max_bytes = MAX_BYTES_V2 if version==2 else MAX_BYTES
         self.path = path
         self.categories = frozenset(categories)
         self.fetch = fetch
@@ -194,7 +283,7 @@ class CatalogFeed:
         self._run = threading.Lock()
         self._stop = threading.Event()
         self._thread = None
-        self._feed = EMPTY
+        self._feed = dict(EMPTY,schema_version=version)
         self._items = ()
         self._attempt = self._success = None
         self._failed = False
@@ -203,7 +292,7 @@ class CatalogFeed:
     def _load(self):
         try:
             with self.path.open('rb') as f:
-                data = _json(f.read(MAX_BYTES+4097),MAX_BYTES+4096)
+                data = _json(f.read(self.max_bytes+4097),self.max_bytes+4096)
             if type(data) is not dict or set(data) != {'feed','attempt','success','failed'}:
                 raise ValueError('Invalid feed cache')
             now = self.clock()
@@ -214,7 +303,7 @@ class CatalogFeed:
             if type(data['failed']) is not bool:
                 raise ValueError('Invalid feed cache')
             self._feed,self._items = validate(json.dumps(data['feed'],ensure_ascii=False,separators=(',',':')).encode(),
-                                             self.categories,now)
+                                             self.categories,now,self.version)
             self._attempt,self._success,self._failed = data['attempt'],data['success'],data['failed']
         except (OSError,ValueError,TypeError,RecursionError):
             # Corruption or no cache: the bundled catalog stays available.
@@ -240,6 +329,10 @@ class CatalogFeed:
             # Interface exposes a snapshot; callers cannot modify the cache.
             return tuple(dict(x) for x in self._items)
 
+    def source(self,url):
+        with self._state:
+            return next((dict(x) for x in self._items if x['url']==url and x['kind']==KIND_V2),None)
+
     def status(self):
         with self._state:
             return dict(available=self._success is not None,stale=self._failed,checked_at=_stamp(self._success),
@@ -247,17 +340,17 @@ class CatalogFeed:
 
     def _request(self):
         started=time.monotonic()
-        with self.fetch(URL,timeout=(4,5),same_origin=True,no_redirects=True) as r:
-            if r.url != URL or r.status_code != 200:
+        with self.fetch(self.url,timeout=(4,5),same_origin=True,no_redirects=True) as r:
+            if r.url != self.url or r.status_code != 200:
                 raise ValueError('Unexpected catalog feed response')
-            if int(r.headers.get('Content-Length','0')) > MAX_BYTES:
+            if int(r.headers.get('Content-Length','0')) > self.max_bytes:
                 raise ValueError('Catalog feed is too large')
             body = bytearray()
             for part in r.iter_content(4096):
                 body.extend(part)
-                if len(body)>MAX_BYTES or time.monotonic()-started>12:
+                if len(body)>self.max_bytes or time.monotonic()-started>12:
                     raise ValueError('Catalog feed transfer exceeded limits')
-        return validate(bytes(body),self.categories,self.clock())
+        return validate(bytes(body),self.categories,self.clock(),self.version)
 
     def refresh(self, force=False):
         if not self._run.acquire(blocking=False):
@@ -294,7 +387,7 @@ class CatalogFeed:
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
-        self._thread=threading.Thread(target=self._loop,name='rdm-catalog-feed',daemon=True)
+        self._thread=threading.Thread(target=self._loop,name=f'rdm-catalog-feed-v{self.version}',daemon=True)
         self._thread.start()
 
     def close(self):

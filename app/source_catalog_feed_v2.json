@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "revision": 1,
+  "entries": [
+    {
+      "name": "The Great Nature Magazine",
+      "url": "https://thegreatnature.com/e-book/",
+      "category": "Outdoors & Wildlife",
+      "description": "Malaysian outdoor adventures and conservation.",
+      "scanner": "direct-publisher-pdf-v1",
+      "issue_count": 5,
+      "checked_on": "2026-12-14",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-14T02:14:43Z"
+    },
+    {
+      "name": "ArtDesk",
+      "url": "https://readartdesk.com/issue/",
+      "category": "History & Culture",
+      "description": "Contemporary art, exhibitions and performance.",
+      "scanner": "direct-publisher-pdf-v1",
+      "issue_count": 45,
+      "checked_on": "2026-12-14",
+      "latest_issue_year": 2027,
+      "catalog_batch": "2026-12-14T02:14:43Z"
+    },
+    {
+      "name": "The Interocitor",
+      "url": "https://theinterocitor.org/downloads.html",
+      "category": "History & Culture",
+      "description": "Science fiction fandom, classic film and essays.",
+      "scanner": "direct-publisher-pdf-v1",
+      "issue_count": 7,
+      "checked_on": "2026-12-14",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-14T02:14:43Z"
+    },
+    {
+      "name": "DAV Magazine",
+      "url": "https://www.dav.org/magazine/",
+      "category": "History & Culture",
+      "description": "Veterans’ lives, service and community stories.",
+      "scanner": "direct-publisher-pdf-v1",
+      "issue_count": 12,
+      "checked_on": "2026-12-14",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-14T02:14:43Z"
+    }
+  ]
+}
