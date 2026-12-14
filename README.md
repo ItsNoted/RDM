@@ -140,7 +140,7 @@ Whether you use a host folder or a Docker volume, RDM groups PDFs by publication
 
 Seasonal and combined issue labels are kept when available. If RDM cannot determine a year, it uses `Unknown year` rather than guessing. The catalog and cover cache stay in the separate `/data` volume.
 
-Back up both volumes. When upgrading an existing install, retain its actual volumes and local Compose overrides. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
+Back up the data, magazines, and comics volumes. When upgrading an existing install, retain its actual volumes and local Compose overrides. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
 
 ## Project layout
 
@@ -166,3 +166,7 @@ In **My Library → Import ZIP**, choose a ZIP and an existing magazine or enter
 The default upload limit is **10 GB** (10,000,000,000 bytes). Set `RDM_ZIP_MAX_BYTES` on the container to raise or lower it. Allow room for the archive, unpacked PDFs, and the saved library files. For large imports, mount a writable scratch directory (for example, `./import-work:/import-work`) and set `TMPDIR=/import-work`. RDM preserves at least 4 GiB of free space on the volumes it uses. A reverse proxy may need higher upload and request time limits too.
 
 Open a magazine in **My Library** to **Add missing issue** by PDF upload or direct URL, or use **Organize Files** to review suggested filenames and year folders before applying them. The organizer never overwrites a destination or automatically selects possible duplicates. In **Files**, **Delete PDF** permanently removes the saved copy after you acknowledge it; the issue listing stays.
+
+## Comics
+
+Comics are saved as CBZ files in a separate persistent volume at `/comics`. Browse titles in the Comics source catalog, see activity in Downloads, and read saved issues from My Library or Files. Insights compares saved issues with the issues from your added sources.
