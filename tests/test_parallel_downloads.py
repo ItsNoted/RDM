@@ -77,6 +77,32 @@ class ParallelDownloads(TestCase):
                 self.client.post("/api/jobs/queue-pause", json={"paused": False})
                 eventually(lambda: all(jid not in m.cancels for jid in jobs))
 
+    def test_paused_queue_survives_restart_and_resumes_in_order(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as d, patch.object(m, "DB", Path(d)/"paused.db"), \
+                patch.object(m, "cancels", {}), patch.object(m, "pending_downloads", {}), \
+                patch.object(m, "running_downloads", set()), patch.object(m, "queue_paused", True), \
+                patch.object(m, "download_parallelism", 1), patch.object(m.pool, "submit") as submit:
+            m.init()
+            m.sql("INSERT INTO settings(key,value) VALUES('download_paused','1')")
+            ids=[m.issue(None,"Restart fixture",f"Issue {n}","2026",
+                         f"https://example.com/restart-{n}.pdf") for n in range(3)]
+            queued=[m.sql("INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)",
+                          (iid,"queued",d)) for iid in ids[:2]]
+            running=m.sql("INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)",
+                          (ids[2],"downloading",d))
+            m.init()
+            self.assertEqual([self.status(x) for x in queued],["queued","queued"])
+            self.assertEqual(self.status(running),"interrupted")
+            m.restore_paused_downloads()
+            m.restore_paused_downloads()
+            self.assertEqual(list(m.pending_downloads),queued)
+            submit.assert_not_called()
+            m.set_queue_paused(m.QueuePauseIn(paused=False))
+            self.assertEqual(submit.call_args.args[1],queued[0])
+            self.assertEqual(list(m.pending_downloads),queued[1:])
+
     def test_parallel_transfers_keep_distinct_files_with_same_display_name(self):
         self.client.put("/api/jobs/parallelism", json={"limit": 2})
         barrier = Barrier(2, timeout=5)

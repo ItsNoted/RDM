@@ -141,7 +141,10 @@ def init():
             c.execute('UPDATE issues SET publication_id=? WHERE id=?',(pid,iid))
         c.execute("UPDATE issues SET free=1 WHERE catalog_only=0 AND (rights<>'' OR source_id IN (SELECT id FROM sources WHERE url IN ("+','.join('?' for _ in FREE_URLS)+'))) ',tuple(sorted(FREE_URLS)))
         c.execute('CREATE INDEX IF NOT EXISTS idx_issues_publication ON issues(publication_id)')
-        c.execute('UPDATE jobs SET status="interrupted",speed=0 WHERE status IN ("queued","downloading","processing")')
+        c.execute("""UPDATE jobs SET status='interrupted',speed=0
+                     WHERE status IN ('downloading','processing')
+                        OR (status='queued' AND NOT EXISTS (
+                            SELECT 1 FROM settings WHERE key='download_paused' AND value='1'))""")
         c.execute("UPDATE sources SET status='Scan interrupted; scan again' WHERE initial_scan_pending=0 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET status='Queued' WHERE initial_scan_pending=1 AND enabled=1 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET initial_scan_pending=0 WHERE initial_scan_pending=1 AND (enabled=0 OR status<>'Queued')")
@@ -204,6 +207,19 @@ def schedule_download(jid, iid, dest):
         cancels[jid] = threading.Event()
         pending_downloads[jid] = (iid, dest)
         dispatch_downloads()
+
+
+def restore_paused_downloads():
+    # Only an explicitly paused queue survives a restart. Recreate its in-memory
+    # bookkeeping without starting any work; Resume will dispatch in ID order.
+    with queue_gate:
+        if not queue_paused:
+            return
+        for job in sql("SELECT id,issue_id,destination FROM jobs WHERE status='queued' ORDER BY id"):
+            jid=job['id']
+            if jid not in cancels:
+                cancels[jid]=threading.Event()
+                pending_downloads[jid]=(job['issue_id'],job['destination'])
 
 
 def wait_for_queue(event):
@@ -762,6 +778,7 @@ initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: 
 @asynccontextmanager
 async def mdm_lifespan(_app):
     auth.initialize()
+    restore_paused_downloads()
     initial_scanner.start()
     daily_scanner.start()
     if os.environ.get('RDM_CATALOG_AUTO_CHECK','1')!='0':
