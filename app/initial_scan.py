@@ -4,7 +4,7 @@ import threading
 
 LOG = logging.getLogger(__name__)
 PAUSE_BETWEEN_SCANS = 1.0
-SKIP_KINDS = frozenset({'direct', 'pdfmagaz', 'freemagazinespdf'})
+SKIP_KINDS = frozenset({'direct', 'pdfmagaz', 'freemagazinespdf', 'archive_metadata_only'})
 
 
 class InitialScan:

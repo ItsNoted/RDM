@@ -4,6 +4,13 @@
 
 Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It starts with magazines, but the app is designed around reading material rather than one publication format. A fresh install includes source presets, not a copy of anyone’s library.
 
+![HackSpace issue covers in Reading Discovery Manager’s grid view](docs/images/rdm-hackspace-grid.jpg)
+
+> [!NOTE]
+> **RDM is built for discovery, not as a reading app.** Use it to find reading material, browse available issues, and organize the PDFs you save. You can open a PDF in RDM, but it doesn’t replace your preferred reader.
+>
+> **For reading:** [Okular](https://okular.kde.org/) is a free, open-source desktop PDF reader for Windows and Linux. [Komga](https://komga.org/) is a self-hosted web app for reading PDFs in your browser.
+
 | Page | What it does |
 | --- | --- |
 | **Discover** | Browse publications in a grid or list. Recently added titles appear first by default. You can also sort by the latest known issue year. |
@@ -33,7 +40,7 @@ You don’t have to wait for every source to finish. Automatic PDF downloads are
 
 ## Sources
 
-RDM starts with **24 sources**. The bundled **Source Catalog** lists **200 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Either year sort uses the latest known issue year and leaves undated entries last. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. RDM checks the official catalog for additional optional sources about daily. Use **Check for updates** to check sooner. Newly listed sources show in **New**, with no reinstall or rebuild required. Nothing is added or scanned until you choose **Add**. **Add all new** adds only the unconfigured sources in the newest batch. Eligible sources then scan one at a time without starting PDF downloads. Your existing sources are not changed. If the update host is unreachable or the feed is invalid, the last saved catalog stays available, or the bundled catalog if no update has been downloaded.
+RDM starts with **24 verified sources**: publisher or organization archives checked for working issue downloads. Broad Internet Archive collections and the Modernist Journals Project remain available in the Source Catalog, but aren’t enabled by default. This change does not replace any sources on existing installs. The bundled **Source Catalog** lists **200 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Either year sort uses the latest known issue year and leaves undated entries last. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. RDM checks the official catalog for additional optional sources about daily. Use **Check for updates** to check sooner. Newly listed sources show in **New**, with no reinstall or rebuild required. Nothing is added or scanned until you choose **Add**. **Add all new** adds only the unconfigured sources in the newest batch. Eligible sources then scan one at a time without starting PDF downloads. Your existing sources are not changed. If the update host is unreachable or the feed is invalid, the last saved catalog stays available, or the bundled catalog if no update has been downloaded.
 
 ### Add a source by URL
 
@@ -101,6 +108,8 @@ New listings appear under **New**. Checking for updates or browsing the catalog 
 | `data` → `/data` | SQLite catalog, settings, download history, search index, and generated covers |
 | `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
 
+In **Settings → Downloads**, you can enable **Auto-clear completed download history**. It is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
+
 ### Choose where PDFs go
 
 To save PDFs in a folder you can open directly, set `RDM_MAGAZINES_DIR` to an absolute path on the Docker host. It can be on a local disk or a NAS that is already mounted on that host.
@@ -131,7 +140,7 @@ Whether you use a host folder or a Docker volume, RDM groups PDFs by publication
 
 Seasonal and combined issue labels are kept when available. If RDM cannot determine a year, it uses `Unknown year` rather than guessing. The catalog and cover cache stay in the separate `/data` volume.
 
-Back up both volumes. When upgrading an existing install, retain its actual volumes and local Compose overrides. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
+Back up the data, magazines, and comics volumes. When upgrading an existing install, retain its actual volumes and local Compose overrides. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
 
 ## Project layout
 
@@ -149,3 +158,17 @@ docs/                 Configuration and migration notes
 ## License
 
 The original RDM source is available under the [MIT License](LICENSE). Third-party dependencies, including [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright), retain their own license terms. The project license does not cover publications, PDFs, or cover images.
+
+### Import and organize local PDFs
+
+In **My Library → Import ZIP**, choose a ZIP and an existing magazine or enter a title. Review the suggested issue numbers and dates, optionally add a magazine description, then select the PDFs to save. Upload and import progress are shown separately. RDM checks filenames first and uses readable first-page text to fill missing details. Image-only covers or uncertain matches may need manual review. The ZIP is never extracted using its internal paths.
+
+The default upload limit is **10 GB** (10,000,000,000 bytes). Set `RDM_ZIP_MAX_BYTES` on the container to raise or lower it. Allow room for the archive, unpacked PDFs, and the saved library files. For large imports, mount a writable scratch directory (for example, `./import-work:/import-work`) and set `TMPDIR=/import-work`. RDM preserves at least 4 GiB of free space on the volumes it uses. A reverse proxy may need higher upload and request time limits too.
+
+Open a magazine in **My Library** to **Add missing issue** by PDF upload or direct URL, or use **Organize Files** to review suggested filenames and year folders before applying them. The organizer never overwrites a destination or automatically selects possible duplicates. In **Files**, **Delete PDF** permanently removes the saved copy after you acknowledge it; the issue listing stays.
+
+## Comics
+
+RDM includes **12 free, verified comic sources**. Browse them under **Sources → Browse source catalog → Comics** or **Discover → Comics**. The bundle contains issue links and catalog details, not comic files. Verified means the complete issue downloads were checked; it does not mean they are public domain.
+
+Download an issue when you want it. RDM saves PDF and CBZ comics in the separate persistent volume at `/comics`. **My Library → Comics** groups your saved issues by series in Grid and List views. You can also view the files under **Files → Comics**, follow transfers in **Downloads**, and compare saved and cataloged issues in **Insights**.

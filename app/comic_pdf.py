@@ -1,0 +1,177 @@
+"""Curated, fixed PDF comic editions. Keep originals intact and separate from magazine storage."""
+import os
+import re
+import json
+import secrets
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import fitz
+from bs4 import BeautifulSoup
+from fastapi import HTTPException
+from fastapi.responses import FileResponse, Response
+
+import storage_layout
+
+MANIFEST = 'comic-pdf-sources.json'
+MAX_BYTES = 320 * 1024 * 1024
+MAX_PAGES = 300
+KNOWN = {
+    'amoeba-adventures': (10, ('nikdirga.com','www.nikdirga.com','protoplasmpress.com','www.protoplasmpress.com','archive.org','www.archive.org','drive.google.com','drive.usercontent.google.com')),
+    'prometheus-the-protoplasm': (11, ('nikdirga.com','www.nikdirga.com','protoplasmpress.com','www.protoplasmpress.com','archive.org','www.archive.org','drive.google.com','drive.usercontent.google.com')),
+    'nier': (12, ('ricardo-sanchez.com','www.ricardo-sanchez.com')),
+    'premier-pulp-comics': (13, ('www.mediafire.com','mediafire.com','drive.google.com','drive.usercontent.google.com')),
+    'astrobiology-graphic-histories': (14, ('assets.science.nasa.gov','science.nasa.gov','astrobiology.nasa.gov','www.nasa.gov')),
+    'fodongo': (15, ('fodongo.ca',)),
+    'wolfs-head': (16, ('wolfs-head.vonallan.com','archive.org','www.archive.org')),
+    'gotb-infrastructure-comics': (17, ('gotbconsulting.com','www.gotbconsulting.com')),
+    'wintermoot': (18, ('wintermoot.com','www.wintermoot.com','img1.wsimg.com')),
+    'veefriends': (19, ('veefriends.com','www.veefriends.com','cdn.shopify.com','media.veefriends.com')),
+    'space-ranger-fred': (20, ('spacerangerfred.com','www.spacerangerfred.com')),
+}
+
+def allowed(url, slug, *, mediafire=False):
+    u=urlsplit(url)
+    if u.scheme!='https' or u.username or u.password or u.port not in (None,443):
+        return False
+    host=u.hostname or ''
+    if mediafire:
+        return bool(re.fullmatch(r'download[0-9]+\.mediafire\.com',host))
+    if host in KNOWN[slug][1]:
+        return True
+    if slug=='wolfs-head':
+        return bool(re.fullmatch(r'(?:ia|dn)[0-9]{3,}\.(?:us|ca)\.archive\.org',host))
+    return slug in {'amoeba-adventures','prometheus-the-protoplasm'} and bool(
+        re.fullmatch(r'(?:ia|dn)[0-9]{3,}\.us\.archive\.org',host))
+
+def rows(data):
+    for file in (data/MANIFEST,Path(__file__).with_name(MANIFEST)):
+        if not file.exists():
+            continue
+        with file.open('rb') as stream:
+            raw=stream.read(512*1024+1)
+        if len(raw)>512*1024:
+            raise ValueError('Unexpected PDF comics index size')
+        collection=json.loads(raw)
+        if not isinstance(collection,list) or len(collection)>len(KNOWN):
+            raise ValueError('Unexpected PDF comics index')
+        seen_series=set()
+        for series in collection:
+            slug=series['slug']
+            if slug not in KNOWN or slug in seen_series or not re.fullmatch(r'[\w &’\x27.:()-]{1,95}',series['title']) or not 1900<=series['run_year']<=2100:
+                raise ValueError('Invalid comics series')
+            if not allowed(series['source'],slug) and not (slug=='premier-pulp-comics' and urlsplit(series['source']).hostname=='premierpulp.wordpress.com'):
+                raise ValueError('Invalid comic publisher page')
+            seen_series.add(slug)
+            used=set()
+            if not 3<=len(series['issues'])<=100:
+                raise ValueError('Comic archive needs at least three full issues')
+            for issue in series['issues']:
+                n=issue['issue_number']; p=issue['pages']
+                if type(n) is not int or not 1<=n<1000 or n in used or type(p) is not int or not 2<=p<=MAX_PAGES or not allowed(issue['url'],slug):
+                    raise ValueError('Invalid or duplicate PDF comic issue')
+                used.add(n)
+        return collection
+    return []
+
+def collection(root, data):
+    def public(series):
+        series=dict(series)
+        folder=re.sub(r'[^\w &’\x27.()-]', '',series['title'])+' ('+str(series['run_year'])+')'
+        def issue_row(issue):
+            n=issue['issue_number']; uid=KNOWN[series['slug']][0]*1000+n
+            edition=issue.get('edition') or f'#{n:03d}'
+            if not re.fullmatch(r'[\w #.-]{1,32}',edition): raise ValueError('Invalid comic edition')
+            filename=f'{folder} {edition}.pdf'
+            dest=storage_layout.ensure_within(root/folder/filename,root)
+            try: size=dest.stat().st_size if dest.is_file() else 0
+            except OSError: size=0
+            return {**issue,'number':uid,'series':series['title'],'slug':series['slug'],'format':'PDF','filename':filename,
+                    'cover':f'/api/comics/issues/{uid}/pages/1' if size else '', 'saved':bool(size),'size_bytes':size,'dest':dest}
+        series['issues']=[issue_row(issue) for issue in series['issues']]
+        series.update(count=len(series['issues']),added=True,format='PDF',saved=sum(i['saved'] for i in series['issues']),
+                    cover=next((row['cover'] for row in series['issues'] if row['cover']), ''))
+        return series
+    return [public(series) for series in rows(data)]
+
+def downloadable(issue, fetch):
+    url=issue['url']; slug=issue['slug']; p=urlsplit(url)
+    if slug=='premier-pulp-comics' and p.hostname in {'www.mediafire.com','mediafire.com'}:
+        with fetch(url,allowed_url=lambda u:allowed(u,slug),timeout=(6,12)) as response:
+            markup=bytearray()
+            for chunk in response.iter_content(65536):
+                markup.extend(chunk)
+                if len(markup)>512*1024:
+                    raise ValueError('Comic download page exceeded its limit')
+        target=BeautifulSoup(bytes(markup),'html.parser').select_one('a#downloadButton')
+        href=target.get('href','') if target else ''
+        file_id=re.search(r'/(?:file|download)/([a-z0-9]+)/',p.path)
+        if not file_id and p.path=='/':
+            file_id=re.fullmatch(r'([a-z0-9]{12,20})=?',p.query)
+        if not file_id or not allowed(href,slug,mediafire=True) or '/'+file_id[1]+'/' not in urlsplit(href).path:
+            raise ValueError('The publisher link no longer offers a PDF download')
+        return fetch(href,allowed_url=lambda u:allowed(u,slug,mediafire=True),timeout=(7,18))
+    return fetch(url,allowed_url=lambda u:allowed(u,slug),timeout=(7,18))
+
+@contextmanager
+def verified_document(path, expected=None):
+    with fitz.open(path,filetype='pdf') as doc:
+        if not doc.is_pdf or doc.is_encrypted or not 2<=doc.page_count<=MAX_PAGES or (expected is not None and doc.page_count!=expected):
+            raise ValueError('This file is not the complete indexed issue')
+        yield doc
+
+def render_page(doc,page):
+    p=doc[page-1]
+    width,height=p.rect.width,p.rect.height
+    if not width or not height:
+        raise ValueError('Blank comic page')
+    scale=min(2,1600/max(width,height))
+    return p.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False).tobytes('jpeg')
+
+def save(issue,fetch,progress):
+    dest=issue['dest']
+    if dest.is_file():
+        return
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    temp=dest.parent/('.comic-pdf-'+secrets.token_hex(12))
+    try:
+        deadline=time.monotonic()+180
+        with downloadable(issue,fetch) as response,temp.open('xb') as out:
+            total=response.headers.get('Content-Length') or ''
+            total=int(total) if total.isdigit() else 0
+            if total>MAX_BYTES:
+                raise ValueError('Comic PDF exceeds the size limit')
+            n=0; last=0
+            for chunk in response.iter_content(128*1024):
+                n+=len(chunk)
+                if n>MAX_BYTES or time.monotonic()>deadline:
+                    raise ValueError('Comic PDF exceeded its limits')
+                if n==len(chunk) and not chunk.startswith(b'%PDF-'):
+                    raise ValueError('Comic source did not return a PDF')
+                out.write(chunk)
+                step=min(99,int(100*n/total)) if total else 0
+                if step>last:
+                    progress(step);last=step
+            if total and total!=n:
+                raise ValueError('Truncated comic PDF')
+        with verified_document(temp,issue['pages']) as doc:
+            render_page(doc,1);render_page(doc,doc.page_count)
+        os.link(temp,dest,follow_symlinks=False)
+    finally:
+        temp.unlink(missing_ok=True)
+
+def reader(issue):
+    with verified_document(issue['dest'],issue['pages']) as doc:
+        return dict(number=issue['issue_number'],title=issue['title'],series=issue['series'],pages=doc.page_count,edition=issue.get('edition'))
+
+def page(issue, number):
+    with verified_document(issue['dest'],issue['pages']) as doc:
+        if not 1<=number<=doc.page_count:
+            raise HTTPException(404,'Comic page not found')
+        b=render_page(doc,number)
+    return Response(b,media_type='image/jpeg',headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+
+def file(issue):
+    return FileResponse(issue['dest'],filename=issue['filename'],media_type='application/pdf')

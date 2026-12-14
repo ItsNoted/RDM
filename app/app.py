@@ -1,4 +1,4 @@
-import json, os, sqlite3, re, time, uuid, socket, ipaddress, threading, shutil, unicodedata
+import asyncio, tempfile, json, os, sqlite3, re, time, uuid, socket, ipaddress, threading, shutil, unicodedata
 from pathlib import Path
 from hashlib import sha256
 from urllib.parse import urlparse, urljoin, unquote, parse_qs
@@ -6,14 +6,19 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import requests, fitz
 from bs4 import BeautifulSoup
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
+import archive_catalog
+import archive_source_review
+import zip_import
+import magazine_search
 import catalog_previews
 import catalog_feed
+import nintendo_power
 import verified_publishers
 import publisher_profiles
 import farm_publishers
@@ -128,6 +133,11 @@ def init():
         if not c.execute('SELECT 1 FROM sources WHERE url=?',(verified_publishers.WIREFRAME,)).fetchone():
             c.execute("UPDATE sources SET url=?,status='Ready',last_scan='' WHERE name='Wireframe' AND url='https://wireframe.raspberrypi.org/issues'",(verified_publishers.WIREFRAME,))
         c.execute('CREATE TABLE IF NOT EXISTS publications(id INTEGER PRIMARY KEY,name TEXT NOT NULL,name_key TEXT UNIQUE NOT NULL)')
+        if 'import_category' not in {row[1] for row in c.execute('PRAGMA table_info(publications)')}:
+            c.execute("ALTER TABLE publications ADD COLUMN import_category TEXT NOT NULL DEFAULT ''")
+        c.execute('CREATE TABLE IF NOT EXISTS imported_pdfs(digest TEXT PRIMARY KEY,issue_id INTEGER NOT NULL)')
+        if 'import_description' not in {row[1] for row in c.execute("PRAGMA table_info(publications)")}:
+            c.execute("ALTER TABLE publications ADD COLUMN import_description TEXT NOT NULL DEFAULT ''")
         cols={row[1] for row in c.execute('PRAGMA table_info(issues)')}
         if 'publication_id' not in cols: c.execute('ALTER TABLE issues ADD COLUMN publication_id INTEGER REFERENCES publications(id)')
         if 'rights' not in cols: c.execute("ALTER TABLE issues ADD COLUMN rights TEXT NOT NULL DEFAULT ''")
@@ -139,7 +149,22 @@ def init():
             c.execute('UPDATE issues SET publication_id=? WHERE id=?',(pid,iid))
         c.execute("UPDATE issues SET free=1 WHERE catalog_only=0 AND (rights<>'' OR source_id IN (SELECT id FROM sources WHERE url IN ("+','.join('?' for _ in FREE_URLS)+'))) ',tuple(sorted(FREE_URLS)))
         c.execute('CREATE INDEX IF NOT EXISTS idx_issues_publication ON issues(publication_id)')
-        c.execute('UPDATE jobs SET status="interrupted",speed=0 WHERE status IN ("queued","downloading","processing")')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_issues_source ON issues(source_id)')
+        c.execute("CREATE INDEX IF NOT EXISTS idx_issues_saved ON issues(publication_id) WHERE local_path<>''")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_jobs_active ON jobs(id) WHERE history_hidden=0 AND status IN ('queued','downloading','processing')")
+        c.execute('CREATE TABLE IF NOT EXISTS view_revisions(name TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0)')
+        for table in ('issues', 'sources', 'publications', 'jobs'):
+            c.execute('INSERT OR IGNORE INTO view_revisions(name) VALUES(?)', (table,))
+            for action in ('INSERT', 'UPDATE', 'DELETE'):
+                # Byte progress and speed must not invalidate download history.
+                event = 'UPDATE OF status,history_hidden,error' if table == 'jobs' and action == 'UPDATE' else action
+                c.execute(f"""CREATE TRIGGER IF NOT EXISTS view_revision_{table}_{action}
+                    AFTER {event} ON {table} BEGIN
+                    UPDATE view_revisions SET revision=revision+1 WHERE name='{table}'; END""")
+        c.execute("""UPDATE jobs SET status='interrupted',speed=0
+                     WHERE status IN ('downloading','processing')
+                        OR (status='queued' AND NOT EXISTS (
+                            SELECT 1 FROM settings WHERE key='download_paused' AND value='1'))""")
         c.execute("UPDATE sources SET status='Scan interrupted; scan again' WHERE initial_scan_pending=0 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET status='Queued' WHERE initial_scan_pending=1 AND enabled=1 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET initial_scan_pending=0 WHERE initial_scan_pending=1 AND (enabled=0 OR status<>'Queued')")
@@ -204,6 +229,19 @@ def schedule_download(jid, iid, dest):
         dispatch_downloads()
 
 
+def restore_paused_downloads():
+    # Only an explicitly paused queue survives a restart. Recreate its in-memory
+    # bookkeeping without starting any work; Resume will dispatch in ID order.
+    with queue_gate:
+        if not queue_paused:
+            return
+        for job in sql("SELECT id,issue_id,destination FROM jobs WHERE status='queued' ORDER BY id"):
+            jid=job['id']
+            if jid not in cancels:
+                cancels[jid]=threading.Event()
+                pending_downloads[jid]=(job['issue_id'],job['destination'])
+
+
 def wait_for_queue(event):
     with queue_gate:
         queue_gate.wait_for(lambda: not queue_paused or event.is_set())
@@ -216,11 +254,13 @@ def validate_url(url):
     for a in socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),type=socket.SOCK_STREAM):
         if not ipaddress.ip_address(a[4][0]).is_global: raise ValueError('Private or reserved addresses are blocked.')
 
-def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False):
+def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False, allowed_url=None):
     s=requests.Session(); s.trust_env=False
     origin=(urlparse(url).scheme,urlparse(url).netloc)
     try:
         for _ in range(7):
+            if allowed_url is not None and not allowed_url(url):
+                raise ValueError('Unexpected archive redirect')
             validate_url(url)
             r=s.get(url,stream=True,timeout=timeout,allow_redirects=False,headers={'User-Agent':'MDM/0.1 personal magazine manager','Accept-Encoding':'identity'})
             if r.is_redirect:
@@ -295,15 +335,43 @@ def download(jid, iid, dest, event):
         update_job(jid,status='downloading')
         src=sql('SELECT url,kind FROM sources WHERE id=?',(item['source_id'],),True)
         indexed=item['catalog_index_source']
-        strict=bool(indexed or (src and src['kind'] in catalog_feed.KINDS))
-        if indexed or (src and src['kind']==catalog_feed.KIND_V2):
+        archive_reviewed=bool(src and src['kind']==archive_source_review.KIND and indexed==src['url'])
+        strict=not archive_reviewed and bool(indexed or (src and src['kind'] in catalog_feed.KINDS))
+        if not archive_reviewed and (indexed or (src and src['kind']==catalog_feed.KIND_V2)):
             entry=curated_updates.source(indexed) if indexed else None
             if (automatic or not src or src['kind']!=catalog_feed.KIND_V2 or src['url']!=indexed
                     or not entry or not any(record.url==item['url'] for record in entry['issues'])):
                 raise ValueError('This issue is no longer available for direct download in the curated catalog')
         elif strict and catalog_feed.document_url(src['url'],item['url'])!=item['url']:
             raise ValueError('This catalog file is no longer an eligible publisher PDF')
-        r=fetch(item['url'],no_redirects=True) if strict else fetch(item['url'])
+        if archive_reviewed:
+            if automatic or item['catalog_only']:
+                raise ValueError('This unverified source only supports manual downloads of public PDFs')
+            target=archive_source_review.download_target(src['url'],item['url'])
+            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            if 'html' in r.headers.get('Content-Type','').lower():
+                r.close()
+                raise ValueError('Archive did not return a public PDF')
+        elif src and src['kind']==archive_catalog.KIND:
+            source=archive_catalog.ENTRIES.get(src['url'])
+            if automatic or not source or item['url'] not in source['paths']:
+                raise ValueError('This unverified archive PDF is not available for this download')
+            identifier=source['paths'][item['url']]
+            target=nintendo_power.public_pdf(fetch,(identifier,),MAX) if identifier else item['url']
+            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            if 'html' in r.headers.get('Content-Type','').lower():
+                r.close()
+                raise ValueError('Archive did not return a direct PDF')
+        elif src and src['url']==nintendo_power.URL and src['kind']==nintendo_power.KIND:
+            if automatic or item['url']!=item['page']:
+                raise ValueError('Nintendo Power only supports manually requested archive downloads')
+            target=nintendo_power.download_url(fetch,item['page'],MAX)
+            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            if 'html' in r.headers.get('Content-Type','').lower():
+                r.close()
+                raise ValueError('Archive did not return a direct PDF')
+        else:
+            r=fetch(item['url'],no_redirects=True) if strict else fetch(item['url'])
         if strict and r.url!=item['url']:
             r.close(); raise ValueError('Unexpected publisher redirect')
         if 'html' in r.headers.get('Content-Type','').lower():
@@ -359,7 +427,10 @@ def download(jid, iid, dest, event):
                 with connect(DB) as c:
                     c.execute('UPDATE issues SET local_path=?,size=?,pages=?,body=? WHERE id=?',
                               (str(path),received,pages,text,iid))
-                    c.execute("UPDATE jobs SET status='complete',received=?,total=?,speed=0,completed_at=? WHERE id=?",
+                    c.execute("""UPDATE jobs SET status='complete',received=?,total=?,speed=0,completed_at=?,
+                                 history_hidden=EXISTS(SELECT 1 FROM settings
+                                     WHERE key='auto_clear_completed_downloads' AND value='1')
+                                 WHERE id=?""",
                               (received,received,datetime.now(timezone.utc).isoformat(timespec='seconds'),jid))
             except Exception:
                 path.unlink(missing_ok=True)
@@ -611,9 +682,73 @@ def sync_curated_index(s):
                   (f'{count} curated PDF links found',s['id']))
 
 
+def store_archive_review(c, sid, name, review):
+    """Refresh only rows owned by this archive; preserve IDs and library files."""
+    pid=publication_id(name,c)
+    name=c.execute('SELECT name FROM publications WHERE id=?',(pid,)).fetchone()[0]
+    for row in review.records:
+        description = ('Internet Archive issue. Download access and rights are unverified. '
+                       'RDM checks for a public PDF when you request a download.')
+        old=c.execute("""SELECT id,source_id,catalog_index_source FROM issues WHERE url=?""",(row.url,)).fetchone()
+        if old:
+            iid,old_sid,indexed=old
+            if indexed==review.url and (old_sid==sid or not c.execute(
+                    'SELECT 1 FROM sources WHERE id=?',(old_sid,)).fetchone()):
+                c.execute("""UPDATE issues SET source_id=?,publication=?,publication_id=?,title=?,date=?,
+                             page=?,description=?,free=0,rights='',catalog_only=? WHERE id=?""",
+                          (sid,name,pid,row.title,row.date,row.page,description,int(not row.downloadable),iid))
+        elif not c.execute('SELECT 1 FROM issues WHERE source_id=? AND publication_id=? AND title=? AND page IN (?,?)',
+                          (sid,pid,row.title,row.page,row.url)).fetchone():
+            c.execute("""INSERT INTO issues(source_id,publication,publication_id,title,date,url,page,
+                          description,free,rights,catalog_only,catalog_index_source)
+                          VALUES(?,?,?,?,?,?,?,?,0,'',?,?)""",
+                      (sid,name,pid,row.title,row.date,row.url,row.page,description,int(not row.downloadable),review.url))
+    indexed=c.execute('SELECT count(*) FROM issues WHERE source_id=? AND catalog_index_source=?',(sid,review.url)).fetchone()[0]
+    c.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
+              (f'{indexed} archive issue listings · Unverified',sid))
+    return indexed
+
+
 def scan(sid):
     s=sql('SELECT * FROM sources WHERE id=?',(sid,),True)
     try:
+        if s['kind']==archive_source_review.KIND:
+            try:
+                review=archive_source_review.inspect(magazine_search.item_key(s['url']))
+            except magazine_search.ArchiveUnavailable as exc:
+                raise ValueError('Internet Archive did not finish the check; the previous catalog was kept') from exc
+            if len(review.records)<archive_source_review.MIN_ISSUES:
+                raise ValueError('No qualifying magazine run found; the previous catalog was kept')
+            with connect(DB) as c:
+                c.execute('BEGIN IMMEDIATE')
+                store_archive_review(c,sid,s['name'],review)
+            return
+        if s['kind']==archive_catalog.KIND:
+            entry=archive_catalog.ENTRIES.get(s['url'])
+            if not entry:
+                raise ValueError('This archive index is not available')
+            with connect(DB) as db:
+                pid=publication_id(entry['name'],db)
+                db.executemany(
+                    '''INSERT OR IGNORE INTO issues(source_id,publication,publication_id,title,date,url,page,description,free)
+                       VALUES(?,?,?,?,?,?,?,?,0)''',
+                    ((sid,entry['name'],pid,title,stamp,pdf,page,entry['description'])
+                     for title,stamp,pdf,page in entry['rows']))
+                db.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
+                           (f"{entry['issue_count']} unverified archive listings",sid))
+            return
+        if s['kind']==nintendo_power.KIND and s['url']==nintendo_power.URL:
+            with connect(DB) as db:
+                pid=publication_id(nintendo_power.NAME,db)
+                db.executemany(
+                    '''INSERT OR IGNORE INTO issues(source_id,publication,publication_id,title,date,url,page,description,free)
+                       VALUES(?,?,?,?,?,?,?,?,0)''',
+                    ((sid,nintendo_power.NAME,pid,f'Issue #{number}',stamp,
+                      'https://archive.org/details/'+identifiers[0],'https://archive.org/details/'+identifiers[0],
+                      nintendo_power.DESCRIPTION) for number,stamp,identifiers in nintendo_power.ROWS))
+                db.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
+                           (f'{len(nintendo_power.ROWS)} unverified archive listings',sid))
+            return
         if s['kind']==catalog_feed.KIND_V2:
             sync_curated_index(s)
             return
@@ -685,6 +820,12 @@ def feed_catalog_items():
 
 def catalog_entries():
     entries=dict(SOURCE_PACK_BY_KEY)
+    entries[sha256(nintendo_power.URL.encode()).hexdigest()[:24]]=dict(
+        name=nintendo_power.NAME,url=nintendo_power.URL,category='Computing & Gaming',kind=nintendo_power.KIND,
+        description=nintendo_power.DESCRIPTION,issue_count=len(nintendo_power.ROWS),
+        latest_issue_year=2012,added_on='2026-12-14',checked_on='2026-12-14',
+        catalog_batch='2026-12-14T02:35:00Z',starter=False,enabled=True)
+    entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in archive_catalog.ENTRIES.values())
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in feed_catalog_items())
     return entries
 
@@ -707,6 +848,7 @@ initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: 
 @asynccontextmanager
 async def mdm_lifespan(_app):
     auth.initialize()
+    restore_paused_downloads()
     initial_scanner.start()
     daily_scanner.start()
     if os.environ.get('RDM_CATALOG_AUTO_CHECK','1')!='0':
@@ -723,6 +865,7 @@ async def mdm_lifespan(_app):
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
 app.middleware('http')(auth.middleware)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
+import comics
 
 @app.get('/api/sources/daily')
 def daily_scan_status():
@@ -743,17 +886,28 @@ def old_publication_link(legacy_id: str):
             return RedirectResponse("/discover/" + str(row['publication_id']), status_code=301)
     raise HTTPException(404, "Magazine title not found")
 @app.get('/')
+@app.get('/insights')
 @app.get('/whats-new')
 @app.get('/about')
 @app.get('/indexer')
 @app.get('/indexer/remote')
+@app.get('/indexer/find')
+@app.get('/discover/comics')
+@app.get('/discover/comics/{comic_slug}')
+@app.get('/admin/sources/catalog/comics')
+@app.get('/admin/sources/comics')
 @app.get('/discover')
 @app.get('/discover/{pid:int}')
 @app.get('/public-domain')
 @app.get('/public-domain/search')
 @app.get('/public-domain/{pid:int}')
+@app.get('/files/comics')
 @app.get('/files')
-@app.get('/library')
+@app.get('/library/{pid:int}/organize')
+@app.get('/library/import')
+@app.get('/library/comics/series/{comic_slug}')
+@app.get('/library/comics/{number:int}/read')
+@app.get('/library/comics')
 @app.get('/library/{pid:int}')
 @app.get('/downloads')
 @app.get('/downloads/{jid:int}')
@@ -768,26 +922,280 @@ def old_publication_link(legacy_id: str):
 @app.get('/issues/{iid:int}/read')
 @app.get('/issues/{iid:int}/pdf')
 def home(): return FileResponse(BASE/'static/index.html',headers={'Cache-Control':'no-store'})
+
+@app.get('/library')
+def library_home(tab:str=''):
+    if tab!='magazines' and saved_comic_count() and not sql("SELECT 1 FROM issues WHERE local_path<>'' LIMIT 1",one=True):
+        return RedirectResponse('/library/comics',status_code=302,headers={'Cache-Control':'no-store'})
+    return home()
+
+import library_insights
+library_insights.register(app, DATA, sql)
+
+ACTIVE_JOBS_SQL = "jobs.history_hidden=0 AND jobs.status IN ('queued','downloading','processing')"
+JOB_ROWS = "SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id"
+ISSUE_COLUMNS = "id,source_id,publication,publication_id,title,date,url,cover,page,description,local_path,size,pages,catalog_only,rights,free"
+LIST_COLUMNS = "id,source_id,publication,publication_id,title,date,cover,description,local_path,size,catalog_only,rights,free"
+SCOPES = {'full','meta','index','sources','source','discover','public','publication','library','files','issue','downloads','updates'}
+
+
+def issue_scope(scope, item):
+    if scope == 'issue':
+        return 'id=?', (item,)
+    if scope == 'publication' or (scope == 'library' and item):
+        return 'publication_id=?', (item,)
+    if scope == 'discover':
+        # Saved public-domain issues also contribute to the global library insight.
+        return "(rights='' OR local_path<>'')", ()
+    if scope == 'public':
+        return "rights<>''", ()
+    if scope in ('library', 'updates'):
+        return "publication_id IN (SELECT DISTINCT publication_id FROM issues WHERE local_path<>'')", ()
+    if scope == 'files':
+        return "local_path<>''", ()
+    if scope == 'full':
+        return '1=1', ()
+    return '0', ()
+
+
+def apply_cover(row, files=None):
+    def exists(name):
+        return name in files if files is not None else (COVERS/name).is_file()
+
+    iid=row['id']
+    local=f'/api/cover/{iid}' if exists(f'{iid}.png') else ''
+    publisher=row['cover'] or (local if local and exists(f'{iid}.publisher') else '')
+    row['image']=publisher or local
+    row['cover_kind']='publisher' if publisher else 'page' if local else ''
+    row['cover_backup']=local if local and publisher and local!=publisher else ''
+
+
+def cover_files():
+    with os.scandir(COVERS) as entries:
+        return {entry.name for entry in entries if entry.is_file()}
+
+
+def view_activity(scan=False):
+    revisions={row['name']: row['revision'] for row in sql('SELECT name,revision FROM view_revisions')}
+    # Cover generation writes files independently of the issue metadata.
+    revisions['covers']=str(COVERS.stat().st_mtime_ns)
+    return dict(revisions=revisions,comic_library_count=saved_comic_count(),daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
+                folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],
+                library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
+                active_jobs=sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC'))
+
+
+@app.get('/api/activity')
+def activity(scan:bool=False):
+    return view_activity(scan)
+
+
 @app.get('/api/state')
-def state(compact:bool=False, about:int=0):
-    issues=[] if compact else sql('SELECT id,source_id,publication,publication_id,title,date,url,cover,page,description,local_path,size,pages,catalog_only,rights,free FROM issues ORDER BY date DESC,id DESC')
-    for i in issues:
-        i['downloaded']=bool(i['local_path'] and Path(i['local_path']).is_file())
-        local=f'/api/cover/{i["id"]}' if (COVERS/f'{i["id"]}.png').is_file() else ''
-        publisher=i['cover'] or (local if local and (COVERS/f'{i["id"]}.publisher').is_file() else '')
-        i['image']=publisher or local
-        i['cover_kind']='publisher' if publisher else 'page' if local else ''
-        i['cover_backup']=local if local and publisher and local!=publisher else ''
-    publications=sql('SELECT id,name,name_key FROM publications ORDER BY name COLLATE NOCASE')
-    live_descriptions={catalog_feed.name_key(x['name']):x['description']
-                       for x in feed_catalog_items()} if about else {}
+def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
+    if scope not in SCOPES:
+        raise HTTPException(400,'Unknown state scope')
+    legacy=scope=='full'
+    header=view_activity(legacy or scope=='meta')
+    where,args=issue_scope(scope,item)
+    issues=[]
+    if not compact and where!='0':
+        columns=ISSUE_COLUMNS if scope in ('full','issue') else LIST_COLUMNS
+        issues=sql('SELECT '+columns+' FROM issues WHERE '+where+' ORDER BY date DESC,id DESC',args)
+        files=cover_files() if len(issues)>100 else None
+        for i in issues:
+            i['downloaded']=bool(i['local_path'] and Path(i['local_path']).is_file())
+            if scope != 'files':
+                apply_cover(i,files)
+            if scope not in ('full','files','issue'):
+                i.pop('local_path')
+                i.pop('cover')
+                i.pop('cover_kind')
+    publication_id=about or (item if scope in ('library','publication') else 0)
+    publications=sql('SELECT id,name,name_key,import_category,import_description FROM publications ORDER BY name COLLATE NOCASE') if legacy else (
+        sql('SELECT id,name,name_key,import_category,import_description FROM publications WHERE id=?',(publication_id,)) if publication_id else [])
+    entries=tuple(catalog_entries().values()) if publication_id or scope=='source' else ()
+    descriptions={catalog_feed.name_key(entry['name']):entry['description']
+                  for entry in entries if entry.get('description')}
+    if entries:
+        descriptions[catalog_feed.name_key(nintendo_power.NAME)]=nintendo_power.DESCRIPTION
+        descriptions.update((catalog_feed.name_key(x['name']),x['description'])
+                            for x in archive_catalog.ENTRIES.values())
+        descriptions.update(PUBLICATION_DESCRIPTIONS)
     for publication in publications:
         key=publication.pop('name_key')
-        if publication['id']==about and (description:=PUBLICATION_DESCRIPTIONS.get(key,live_descriptions.get(key))):
+        description=publication.pop('import_description',None) or descriptions.get(key)
+        if publication['id']==publication_id and description:
             publication['description']=description
-    sources=sql('SELECT * FROM sources ORDER BY id')
-    missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources})
-    return dict(source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),daily_scan=daily_scanner.status(),download_paused=queue_paused,download_parallelism=download_parallelism,library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sources,source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
+    sources=(sql('SELECT * FROM sources WHERE id=?',(item,)) if scope=='source' else
+             sql('SELECT id,category FROM sources') if scope=='discover' else
+             sql('SELECT * FROM sources ORDER BY id') if scope in ('full','sources','index') else [])
+    counts=sql('SELECT source_id,count(*) AS n FROM issues WHERE source_id IS NOT NULL GROUP BY source_id') if scope=='sources' else []
+    source_titles=sql("""SELECT p.id,p.name,count(*) AS n,EXISTS(
+                        SELECT 1 FROM issues other WHERE other.publication_id=p.id AND other.rights<>'') AS public
+                        FROM issues i JOIN publications p ON p.id=i.publication_id
+                        WHERE i.source_id=? GROUP BY p.id ORDER BY p.name COLLATE NOCASE""",(item,)) if scope=='source' else []
+    source_description=''
+    if scope=='source' and sources:
+        source=sources[0]
+        name=catalog_feed.name_key(source['name'])
+        for title in source_titles:
+            if description:=descriptions.get(catalog_feed.name_key(title['name'])):
+                title['description']=description
+        if len(source_titles)==1 and catalog_feed.name_key(source_titles[0]['name'])==name:
+            source_description=source_titles[0].get('description','')
+        elif not source_titles and not source.get('last_scan'):
+            # Without scans, only exact known single-title catalog entries qualify.
+            source_url=catalog_feed.url_key(source['url'])
+            for entry in entries:
+                titles=entry.get('titles',())
+                if (catalog_feed.name_key(entry['name'])==name and catalog_feed.url_key(entry['url'])==source_url
+                    and (entry.get('kind') in (archive_catalog.KIND,nintendo_power.KIND)
+                         or (len(titles)==1 and catalog_feed.name_key(titles[0]['name'])==name))):
+                    source_description=descriptions.get(name,'')
+                    break
+    missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources}) if legacy else 0
+    if legacy or scope=='downloads':
+        job_filter,job_args=(' AND jobs.id=?',(item,)) if scope=='downloads' and item else ('',())
+        jobs=sql(JOB_ROWS+' WHERE jobs.history_hidden=0'+job_filter+' ORDER BY jobs.id DESC',job_args)
+    elif scope=='updates':
+        jobs=sql(JOB_ROWS+" WHERE jobs.history_hidden=0 AND jobs.status='complete'"
+                 " ORDER BY coalesce(nullif(jobs.completed_at,''),jobs.created) DESC,jobs.id DESC LIMIT 30")
+    else:
+        jobs=header['active_jobs']
+    return dict(**header,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
+                download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
+                issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,source_description=source_description,
+                source_categories=source_categories.LABELS,jobs=jobs,root=str(ROOT),public_domain_cutoff=archives.cutoff())
+
+
+@app.get('/api/discover-titles')
+def discover_titles(q: str = Query(default='', max_length=300)):
+    # Fetch searchable issue IDs only for a search, and never export issue rows.
+    match = set(search(q, 'discover')) if q.strip() else None
+    sql_query = """SELECT i.id,i.publication_id,i.publication,i.date,i.cover,i.local_path,i.size,
+                   i.free,i.catalog_only,i.rights,i.source_id,s.category
+                   FROM issues i LEFT JOIN sources s ON s.id=i.source_id
+                   WHERE i.rights='' OR i.local_path<>'' ORDER BY i.date DESC,i.id DESC"""
+    files=cover_files()
+    titles, category_ranks = {}, {}
+    title_ids=set()
+    saved, saved_bytes = 0, 0
+    for row in sql(sql_query):
+        downloaded=bool(row['local_path'] and Path(row['local_path']).is_file())
+        if downloaded:
+            saved+=1
+            saved_bytes+=row['size'] or 0
+        if row['rights']:
+            continue
+        pid=row['publication_id']
+        title_ids.add(pid)
+        if row['category']:
+            rank=(row['category']=='General Collections',row['source_id'],row['category'])
+            if pid not in category_ranks or rank<category_ranks[pid]:
+                category_ranks[pid]=rank
+        if match is not None and row['id'] not in match:
+            continue
+        date=row['date'] or ''
+        t=titles.setdefault(pid,dict(id=pid,name=row['publication'],count=0,saved=0,
+            oldest=date,newest=date,year=0,free=False,catalog_only=True,covers=[]))
+        t['count']+=1
+        t['saved']+=downloaded
+        if date:
+            t['oldest']=date
+        year=re.match(r'^(\d{4})(?:$|-)',date)
+        if year:
+            t['year']=max(t['year'],int(year[1]))
+        t['free'] |= bool(row['free'])
+        t['catalog_only'] &= bool(row['catalog_only'])
+        if len(t['covers'])<6:
+            apply_cover(row,files)
+            for url in (row['image'],row['cover_backup']):
+                if re.match(r'(?i)^(https?://|/api/cover/\d+$)', url) and url not in t['covers'] and len(t['covers'])<6:
+                    t['covers'].append(url)
+    for pid,t in titles.items():
+        t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
+    return dict(titles=list(titles.values()),total=len(title_ids),saved=saved,saved_bytes=saved_bytes)
+
+
+@app.get('/api/indexer/find')
+def find_magazines(q: str = Query(min_length=1,max_length=120),
+                   page: int = Query(default=1,ge=1,le=magazine_search.MAX_PAGE)):
+    try:
+        results=magazine_search.search(q,page)
+    except ValueError as err:
+        raise HTTPException(400,str(err)) from err
+    except magazine_search.ArchiveUnavailable as err:
+        raise HTTPException(503,'Internet Archive search is unavailable right now. Try again or search directly on Internet Archive.') from err
+    if results['items']:
+        configured={}
+        for source in sql('SELECT id,url FROM sources ORDER BY id'):
+            key=magazine_search.item_key(source['url'])
+            if key:
+                configured.setdefault(key,source['id'])
+        for item in results['items']:
+            item['source_id']=configured.get(magazine_search.item_key(item['url']))
+    return results
+
+
+def configured_archive_source(c, key):
+    return next((sid for sid,url in c.execute('SELECT id,url FROM sources ORDER BY id')
+                 if key==magazine_search.item_key(url)),None)
+
+
+@app.get('/api/indexer/find/{item}/check')
+def check_magazine_source(item:str):
+    if not magazine_search.IDENTIFIER.fullmatch(item):
+        raise HTTPException(400,'Invalid Internet Archive listing.')
+    with connect(DB) as c:
+        sid=configured_archive_source(c,item)
+    if sid:
+        return {'source_id':sid}
+    try:
+        review=archive_source_review.inspect(item)
+    except ValueError as err:
+        raise HTTPException(400,str(err)) from err
+    except magazine_search.ArchiveUnavailable as err:
+        raise HTTPException(503,'Internet Archive did not finish this check. Try again.') from err
+    count=len(review.records)
+    return dict(title=review.title,url=review.url,count=count,minimum=archive_source_review.MIN_ISSUES,
+                downloadable=sum(row.downloadable for row in review.records),
+                token=archive_source_review.checks.remember(review) if count>=archive_source_review.MIN_ISSUES and any(row.downloadable for row in review.records) else None,
+                sample=[dict(title=row.title,date=row.date) for row in review.records[:3]])
+
+
+class ReviewedArchiveIn(BaseModel):
+    token:str=Field(min_length=20,max_length=60)
+    name:str=Field(min_length=1,max_length=100)
+    category:str=Field(min_length=1,max_length=50)
+
+
+@app.post('/api/sources/archive-review')
+def save_reviewed_archive(x:ReviewedArchiveIn):
+    review=archive_source_review.checks.get(x.token)
+    if not review or len(review.records)<archive_source_review.MIN_ISSUES or not any(row.downloadable for row in review.records):
+        raise HTTPException(409,'Check the archive again before saving it as a source.')
+    name=' '.join(x.name.split())
+    if not name:
+        raise HTTPException(422,'Enter a source title.')
+    try:
+        category=source_categories.for_source(name,x.category)
+    except ValueError as err:
+        raise HTTPException(422,str(err)) from err
+    with connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        sid=configured_archive_source(c,magazine_search.item_key(review.url))
+        if sid:
+            return {'id':sid,'added':False}
+        sid=c.execute('INSERT INTO sources(name,url,kind,category) VALUES(?,?,?,?)',
+                      (name,review.url,archive_source_review.KIND,category)).lastrowid
+        count=store_archive_review(c,sid,name,review)
+        if count<archive_source_review.MIN_ISSUES:
+            raise HTTPException(409,'Not enough distinct issues can be added. Matching issues are already indexed.')
+    return dict(id=sid,added=True,issues=count)
+
+
+
+
 @app.get('/api/indexer')
 def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999):
     if tag not in ('all','free','public-domain','unknown') or sort not in ('new','old','az') or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
@@ -810,8 +1218,12 @@ def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,lim
     return dict(items=rows,total=total,page=page,limit=limit)
 
 @app.get('/api/search')
-def search(q:str=''):
-    return [x['id'] for x in sql('SELECT id FROM issues WHERE instr(lower(publication||" "||title||" "||date||" "||description||" "||body),lower(?))>0',(q,))]
+def search(q:str='',scope:str='full',item:int=0):
+    if scope not in SCOPES:
+        raise HTTPException(400,'Unknown search scope')
+    where,args=issue_scope(scope,item)
+    return [x['id'] for x in sql('SELECT id FROM issues WHERE '+where+
+             ' AND instr(lower(publication||" "||title||" "||date||" "||description||" "||body),lower(?))>0',(*args,q))]
 class SourceIn(BaseModel):
     name:str=Field(min_length=1,max_length=100); url:str=Field(min_length=8,max_length=2048); kind:str='web'; category:str|None=Field(default=None,max_length=50)
 @app.post('/api/sources')
@@ -860,6 +1272,25 @@ def catalog_source_cover(key:str):
         raise HTTPException(404,'Catalog preview unavailable')
     return FileResponse(cached,media_type='image/png',headers={'Cache-Control':'private, max-age=86400'})
 
+def source_cover_choices():
+    pictures=cover_files()
+    covers={}
+    query="""SELECT id,source_id,cover FROM issues WHERE source_id IS NOT NULL
+             ORDER BY source_id,date DESC,id DESC"""
+    for row in sql(query):
+        sid=row['source_id']
+        if sid in covers and len(covers[sid])>=6:
+            continue
+        if not row['cover'] and f"{row['id']}.png" not in pictures:
+            continue
+        apply_cover(row,pictures)
+        urls=covers.setdefault(sid,[])
+        for url in (row['image'],row['cover_backup']):
+            if url and re.match(r'(?i)^(https?://|/api/cover/\d+$)',url) and url not in urls and len(urls)<6:
+                urls.append(url)
+    return covers
+
+
 @app.get('/api/sources/catalog')
 def source_catalog():
     configured = {row['url']:row['id'] for row in sql('SELECT id,url FROM sources')}
@@ -870,6 +1301,7 @@ def source_catalog():
         "AND CAST(substr(date,1,4) AS INTEGER) BETWEEN 1000 AND ? GROUP BY source_id", (current_year+1,))}
     items = []
     entries=catalog_entries()
+    covers=source_cover_choices()
     normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
     for key,x in entries.items():
         titles = [dict(**t, description=PUBLICATION_DESCRIPTIONS.get(unicodedata.normalize('NFKC',' '.join(t['name'].split())).casefold(),''))
@@ -891,7 +1323,7 @@ def source_catalog():
                           configured_id=source_id,issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
                           latest_issue_year=latest_issue_year,
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
-                          cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link,
+                          issue_covers=covers.get(source_id,[]),cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link,
                           preview_url=f'/api/sources/catalog/{key}/cover' if catalog_preview_urls(x) else ''))
     return {'items':items,'feed':catalog_status(),
             'latest_batch':max((catalog_recency(x) for x in entries.values()),default='')}
@@ -955,7 +1387,7 @@ def scan_all():
         if daily_scanner.running: raise HTTPException(409,'The daily source scan is running. Try again when it finishes.')
         if sql("SELECT 1 FROM sources WHERE initial_scan_pending=1 AND status='Scanning' LIMIT 1",one=True):
             raise HTTPException(409,'An initial source scan is running. Try again after it finishes.')
-        rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf") AND status NOT IN ("Scanning","Queued")')
+        rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf","archive_metadata_only") AND status NOT IN ("Scanning","Queued")')
         for row in rows: sql('UPDATE sources SET status="Queued" WHERE id=?',(row['id'],))
         def run():
             for row in rows:
@@ -1155,6 +1587,24 @@ def clear_completed():
 def clear_failed():
     return dismiss_history('failed')
 
+def auto_clear_completed_enabled():
+    return bool(sql("SELECT 1 FROM settings WHERE key='auto_clear_completed_downloads' AND value='1'",one=True))
+
+saved_comic_count=comics.register(app, DATA, fetch, paused=lambda:queue_paused, auto_clear=lambda:auto_clear_completed_enabled())
+
+class AutoClearCompletedIn(BaseModel):
+    enabled: bool = Field(strict=True)
+
+@app.put('/api/jobs/auto-clear-completed')
+def set_auto_clear_completed(x:AutoClearCompletedIn):
+    with connect(DB,timeout=30) as c:
+        c.execute("""INSERT INTO settings(key,value) VALUES('auto_clear_completed_downloads',?)
+                     ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
+                  ('1' if x.enabled else '0',))
+        if x.enabled:
+            c.execute("UPDATE jobs SET history_hidden=1 WHERE status='complete' AND history_hidden=0")
+    return {'enabled':x.enabled}
+
 class QueuePauseIn(BaseModel):
     paused: bool
 
@@ -1212,3 +1662,446 @@ def read(iid:int):
     i=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
     if not i or not i['local_path'] or not Path(i['local_path']).is_file(): raise HTTPException(404,'Download the issue first')
     return FileResponse(i['local_path'],media_type='application/pdf',headers={'Content-Disposition':'inline'})
+
+
+def import_title_key(label):
+    return unicodedata.normalize('NFKC',zip_import.clean(label)).casefold()
+
+
+def imported_matches(c,pid,title,stamp):
+    for iid,old,seen,path,active in c.execute("""
+        SELECT id,title,date,local_path,
+            EXISTS(SELECT 1 FROM jobs j WHERE j.issue_id=i.id AND status IN ('queued','downloading','processing'))
+        FROM issues i WHERE publication_id=?""",(pid,)):
+        canonical,_=zip_import.filename_fields(old)
+        if (import_title_key(canonical)==import_title_key(title) or import_title_key(old)==import_title_key(title)) and (
+                not seen or not stamp or seen.startswith(stamp) or stamp.startswith(seen)):
+            yield iid,path,active
+
+
+@app.get('/api/library/import/titles')
+def zip_import_titles():
+    return {'titles':sql('SELECT id,name FROM publications ORDER BY name COLLATE NOCASE'),
+            'categories':sorted(source_categories.LABELS),'max_bytes':zip_import.MAX_UPLOAD}
+
+
+@app.get('/api/library/import/progress/{key}')
+def zip_import_progress(key:str):
+    if not re.fullmatch(r'[0-9a-f]{32}',key):
+        raise HTTPException(404,'Import progress not found.')
+    return zip_import.progress.read(key)
+
+
+@app.post('/api/library/import/preview')
+async def zip_preview(request:Request):
+    if request.headers.get('content-type','').split(';')[0]!='application/zip':
+        raise HTTPException(415,'Choose a ZIP file.')
+    progress_key=request.headers.get('x-import-progress','')
+    if progress_key and not re.fullmatch(r'[0-9a-f]{32}',progress_key):
+        raise HTTPException(422,'Invalid progress identifier.')
+    def update(**fields):
+        if progress_key:
+            zip_import.progress.write(progress_key,fields)
+    if not zip_import.upload_gate.acquire(blocking=False):
+        raise HTTPException(409,'Another ZIP is being checked. Try again in a moment.')
+    preview=None
+    kept=False
+    try:
+        def value(name,limit):
+            raw=request.headers.get('x-import-'+name,'')
+            out=zip_import.clean(unquote(raw))
+            if len(raw)>1500 or len(out)>limit or any(ord(c)<32 for c in out):
+                raise HTTPException(422,'Check the title, edition and category.')
+            return out
+        name,edition,category=value('title',100),value('edition',24),value('category',50)
+        pid=value('publication',15)
+        if category and category not in source_categories.LABELS:
+            raise HTTPException(422,'Choose a valid category.')
+        if pid:
+            saved=sql('SELECT name FROM publications WHERE id=?',(pid,),True) if pid.isascii() and pid.isdigit() else None
+            if not saved:
+                raise HTTPException(422,'Choose an existing title.')
+            name=saved['name']
+        elif edition:
+            name=f'{name} ({edition})' if name else ''
+        if not name:
+            raise HTTPException(422,'Enter a magazine title or select one.')
+        count=0
+        preview=zip_import.Preview(name,category)
+        declared=request.headers.get('content-length','')
+        declared=int(declared) if re.fullmatch(r'[0-9]{1,13}',declared) else 0
+        if declared>zip_import.MAX_UPLOAD:
+            raise HTTPException(413,'ZIP file exceeds the configured upload limit.')
+        try:
+            zip_import.require_space(preview.path,declared)
+        except ValueError as exc:
+            raise HTTPException(507,str(exc)) from exc
+        update(stage='upload')
+        next_disk_check=64*1024**2
+        with (preview.path/'upload.zip').open('xb') as f:
+            async for chunk in request.stream():
+                count+=len(chunk)
+                if count>zip_import.MAX_UPLOAD:
+                    raise HTTPException(413,'ZIP file exceeds the configured upload limit.')
+                if count>=next_disk_check:
+                    try:
+                        zip_import.require_space(preview.path,len(chunk))
+                    except ValueError as exc:
+                        raise HTTPException(507,str(exc)) from exc
+                    next_disk_check=count+64*1024**2
+                f.write(chunk)
+        update(stage='opening')
+        try:
+            await asyncio.wrap_future(pdf_pool.submit(preview.collect,update))
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        rows=[]
+        seen=set()
+        with connect(DB) as c:
+            record=c.execute('SELECT id,import_description FROM publications WHERE name_key=?',(import_title_key(name),)).fetchone()
+            for idx,row in enumerate(preview.rows):
+                exact=c.execute("""SELECT i.local_path FROM imported_pdfs p JOIN issues i ON i.id=p.issue_id
+                                  WHERE p.digest=?""",(row.digest,)).fetchone()
+                duplicate='Same PDF elsewhere in this ZIP' if row.digest in seen else ''
+                if not duplicate and exact and exact[0] and Path(exact[0]).is_file():
+                    duplicate='PDF already in your library'
+                if not duplicate and record:
+                    for _,path,active in imported_matches(c,record[0],row.title,row.date):
+                        if path and Path(path).is_file():
+                            duplicate='Issue already in your library'
+                            break
+                        if active:
+                            duplicate='Issue already in the download queue'
+                seen.add(row.digest)
+                rows.append(dict(key=idx,name=row.name,title=row.title,date=row.date,duplicate=duplicate))
+        token=zip_import.cache.remember(preview)
+        kept=True
+        update(stage="ready")
+        return dict(token=token,publication=name,description=record[1] if record else "",rows=rows,ignored=preview.ignored,invalid=preview.invalid)
+    finally:
+        if preview and not kept:
+            update(stage="failed")
+            preview.tmp.cleanup()
+        zip_import.upload_gate.release()
+
+
+class ZipIssueIn(BaseModel):
+    key:int=Field(ge=0,lt=zip_import.MAX_PDFS,strict=True)
+    title:str=Field(min_length=1,max_length=150)
+    date:str=Field(default='',max_length=10)
+
+
+class ZipCommitIn(BaseModel):
+    token:str=Field(min_length=32,max_length=32)
+    issues:list[ZipIssueIn]=Field(min_length=1,max_length=zip_import.MAX_PDFS)
+    description:str|None=Field(default=None,max_length=1200)
+    progress_key:str=Field(default='',pattern=r'^(?:[a-f0-9]{32})?$')
+
+
+@app.post('/api/library/import/save')
+def zip_import_save(x:ZipCommitIn):
+    if len({row.key for row in x.issues})!=len(x.issues) or any(
+            not zip_import.clean(row.title) or not zip_import.valid_date(row.date) for row in x.issues):
+        raise HTTPException(422,'Use distinct issues with a title and a valid date, or leave the date blank.')
+    preview=zip_import.cache.claim(x.token)
+    if not preview:
+        raise HTTPException(409,'This review expired or was already used. Review the ZIP again.')
+    inserted=skipped=0
+    created=[]
+    issue_ids=[]
+    total=len(x.issues)
+    clock=time.monotonic
+    started=clock()
+    def notify(**fields):
+        if x.progress_key:
+            zip_import.progress.write(x.progress_key,{**fields,'elapsed':int(clock()-started)})
+    notify(stage='saving',completed=0,total=total,current='',bytes_done=0,bytes_total=0)
+    try:
+        if any(row.key>=len(preview.rows) for row in x.issues):
+            raise HTTPException(422,'That PDF is not part of this preview.')
+        with lock,connect(DB) as c:
+            c.execute('BEGIN IMMEDIATE')
+            pid=publication_id(preview.publication,c)
+            name=c.execute('SELECT name FROM publications WHERE id=?',(pid,)).fetchone()[0]
+            if preview.category:
+                c.execute("UPDATE publications SET import_category=? WHERE id=? AND import_category=''",(preview.category,pid))
+            dest=c.execute('SELECT value FROM settings WHERE key="folder"').fetchone()[0]
+            zip_import.require_space(Path(dest),0)
+            for idx,inp in enumerate(x.issues):
+                row=preview.rows[inp.key]
+                title,stamp=zip_import.clean(inp.title),inp.date
+                notify(stage='saving',completed=idx,total=total,current=title,filename=row.name,bytes_done=0,bytes_total=row.size)
+                hits=list(imported_matches(c,pid,title,stamp))
+                prior=c.execute("""SELECT i.local_path FROM imported_pdfs p JOIN issues i ON i.id=p.issue_id
+                                   WHERE p.digest=?""",(row.digest,)).fetchone()
+                if ((prior and prior[0] and Path(prior[0]).is_file())
+                        or any((p and Path(p).is_file()) or queued for _,p,queued in hits) or len(hits)>1):
+                    skipped+=1
+                    continue
+                if hits:
+                    iid=hits[0][0]
+                    c.execute('UPDATE issues SET title=?,date=? WHERE id=?',(title,stamp,iid))
+                else:
+                    iid=c.execute("""INSERT INTO issues(publication_id,publication,title,date,url,page,description)
+                                VALUES(?,?,?,?,?,'',?)""",
+                                  (pid,name,title,stamp,'local-zip:'+row.digest,getattr(preview,'description','Imported from a local ZIP.'))).lastrowid
+                want=storage_layout.desired_path(ROOT,dest,dict(publication=name,date=stamp,title=title))
+                want.parent.mkdir(parents=True,exist_ok=True)
+                destfile=storage_layout.allocate_path(want,iid)
+                storage_layout.ensure_within(destfile,ROOT)
+                zip_import.require_space(destfile.parent,row.size)
+                with tempfile.NamedTemporaryFile(dir=destfile.parent,prefix='.rdm-zip-') as f,row.path.open('rb') as src:
+                    count=0
+                    last_update=clock()
+                    while chunk:=src.read(1024**2):
+                        f.write(chunk)
+                        count+=len(chunk)
+                        now=clock()
+                        if now-last_update>=.15:
+                            notify(bytes_done=count)
+                            last_update=now
+                    f.flush()
+                    os.link(f.name,destfile,follow_symlinks=False)
+                created.append(destfile)
+                c.execute("UPDATE issues SET local_path=?,size=?,pages=?,catalog_only=CASE WHEN url LIKE 'local-zip:%' THEN 0 ELSE catalog_only END WHERE id=?",(str(destfile),row.size,row.pages,iid))
+                c.execute('INSERT OR REPLACE INTO imported_pdfs VALUES(?,?)',(row.digest,iid))
+                inserted+=1
+                issue_ids.append(iid)
+            if inserted and x.description is not None:
+                c.execute("UPDATE publications SET import_description=? WHERE id=?",
+                          (x.description.strip(),pid))
+        notify(stage='saved',completed=total,total=total,current='',filename='',bytes_done=0,bytes_total=0)
+    except (OSError,sqlite3.Error,ValueError) as exc:
+        notify(stage='failed',current='',filename='')
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise HTTPException(409,'The library could not save these files. No issues were imported.') from exc
+    finally:
+        preview.tmp.cleanup()
+    return dict(imported=inserted,skipped=skipped,publication_id=pid,issue_ids=issue_ids,elapsed=int(clock()-started))
+
+
+@app.post('/api/library/issues/upload')
+async def upload_missing_pdf(request:Request):
+    if request.headers.get('content-type','').split(';')[0]!='application/pdf':
+        raise HTTPException(415,'Choose a PDF file.')
+    raw_id=request.headers.get('x-import-publication','')
+    if not re.fullmatch(r'[1-9][0-9]{0,8}',raw_id):
+        raise HTTPException(422,'Choose a magazine from My Library first.')
+    publication=sql('SELECT name FROM publications WHERE id=?',(int(raw_id),),True)
+    if not publication:
+        raise HTTPException(404,'Magazine title not found.')
+    title=zip_import.clean(unquote(request.headers.get('x-import-title','')))
+    stamp=request.headers.get('x-import-date','')
+    if not title or len(title)>150 or not zip_import.valid_date(stamp):
+        raise HTTPException(422,'Enter an issue title and a valid date, or leave the date blank.')
+    if not zip_import.upload_gate.acquire(blocking=False):
+        raise HTTPException(409,'Another upload is being checked. Try again in a moment.')
+    preview=None
+    try:
+        preview=zip_import.Preview(publication['name'],'')
+        preview.description='Uploaded from a local PDF.'
+        path=preview.path/'issue.pdf'
+        digest=sha256()
+        size=0
+        with path.open('xb') as f:
+            async for chunk in request.stream():
+                size+=len(chunk)
+                if size>zip_import.MAX_PDF:
+                    raise HTTPException(413,'Single PDF uploads may not exceed 256 MiB.')
+                digest.update(chunk)
+                f.write(chunk)
+        def pdf_pages():
+            with path.open('rb') as f:
+                if not f.read(5).startswith(b'%PDF-'):
+                    raise ValueError
+            with fitz.open(path) as doc:
+                if not doc.is_pdf or doc.needs_pass or len(doc)<1:
+                    raise ValueError
+                return len(doc)
+        try:
+            pages=await asyncio.wrap_future(pdf_pool.submit(pdf_pages))
+        except (RuntimeError, ValueError) as ex:
+            raise HTTPException(422,'Choose a readable, unlocked PDF.') from ex
+        preview.rows=[zip_import.Row(path,'issue.pdf',digest.hexdigest(),title,stamp,size,pages)]
+        token=zip_import.cache.remember(preview)
+        args=ZipCommitIn(token=token,issues=[ZipIssueIn(key=0,title=title,date=stamp)])
+        result=await asyncio.to_thread(zip_import_save,args)
+        if not result['imported']:
+            raise HTTPException(409,'This PDF or issue is already in your library or queue, or matches more than one record.')
+        return dict(id=result['issue_ids'][0], publication_id=result['publication_id'])
+    finally:
+        if preview:
+            preview.tmp.cleanup()
+        zip_import.upload_gate.release()
+
+
+def organize_stat(path):
+    s=path.stat()
+    return (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns)
+
+
+def read_organize_suggestion(path,publication,title,stamp):
+    guess,date=zip_import.metadata_suggestion(path.name,publication,title,stamp)
+    if not zip_import.CLEAN_ISSUE.fullmatch(guess) or not date:
+        try:
+            with fitz.open(path) as doc:
+                if doc.is_pdf and not doc.needs_pass and len(doc):
+                    guess,date=zip_import.metadata_suggestion(path.name,publication,title,stamp,doc=doc)
+        except (OSError, ValueError, RuntimeError):
+            pass
+    return guess,date
+
+
+@app.get('/api/library/{pid}/organize')
+async def organize_preview(pid:int):
+    publication=sql('SELECT name FROM publications WHERE id=?',(pid,),True)
+    if not publication:
+        raise HTTPException(404,'Magazine not found.')
+    name=publication['name']
+    rows=sql("SELECT id,title,date,local_path FROM issues WHERE publication_id=? AND local_path<>'' ORDER BY date DESC,id DESC LIMIT 501",(pid,))
+    if len(rows)>500:
+        raise HTTPException(422,'This preview can review up to 500 files per magazine.')
+    folder=sql("SELECT value FROM settings WHERE key='folder'",one=True)['value']
+    options={}
+    output=[]
+    paths={}
+    for row in rows:
+        try:
+            old=storage_layout.ensure_within(Path(row['local_path']),ROOT)
+            if not old.is_file():
+                raise ValueError
+            fingerprint=organize_stat(old)
+            label,stamp=await asyncio.wrap_future(pdf_pool.submit(read_organize_suggestion,old,name,row['title'],row['date']))
+        except (OSError,ValueError):
+            output.append(dict(id=row['id'],old=Path(row['local_path']).name,status='Unavailable',selectable=False))
+            continue
+        if not zip_import.CLEAN_ISSUE.fullmatch(label):
+            output.append(dict(id=row['id'],old=old.name,status='No reliable issue number found',selectable=False))
+            continue
+        new=storage_layout.desired_path(ROOT,folder,dict(publication=name,title=label,date=stamp))
+        if new.name.endswith('#'+label.rsplit('#',1)[-1]+'.pdf'):
+            new=new.with_name(new.name.replace('Issue #','Issue '))
+        logical=(str(new.parent).casefold(),label.casefold())
+        paths.setdefault(logical,[]).append(row['id'])
+        occupied=new!=old and os.path.lexists(new)
+        unchanged=(new==old and (label,stamp)==(row['title'],row['date']))
+        info=dict(id=row['id'],old=old.name,new=str(new.relative_to(ROOT)),title=label,date=stamp,
+                  status='Destination already exists' if occupied else 'Already organized' if unchanged else 'Ready',
+                  selectable=not (occupied or unchanged),checked=not (occupied or unchanged))
+        output.append(info)
+        if info['selectable']:
+            options[row['id']]=(old,new,fingerprint,row['title'],row['date'],label,stamp,logical)
+    warnings={k for ids in paths.values() if len(ids)>1 for k in ids}
+    for info in output:
+        if info['id'] in warnings and info.get('selectable'):
+            info['status']='Possible duplicate issue'
+            info['checked']=False
+    token=zip_import.organize_cache.put(pid,options) if options else None
+    return dict(publication=name,files=output,token=token)
+
+
+class OrganizeIn(BaseModel):
+    token:str=Field(min_length=32,max_length=32)
+    issues:list[int]=Field(min_length=1,max_length=500)
+
+
+@app.post('/api/library/{pid}/organize')
+def organize_save(pid:int,x:OrganizeIn):
+    options=zip_import.organize_cache.take(x.token,pid)
+    if options is None:
+        raise HTTPException(409,'This preview expired. Check the files again.')
+    if len(set(x.issues))!=len(x.issues) or any(i not in options for i in x.issues):
+        raise HTTPException(422,'Choose only the files in this preview.')
+    chosen=[(i,options[i]) for i in x.issues]
+    if len({str(v[1]).casefold() for _,v in chosen})!=len(chosen) or len({v[7] for _,v in chosen})!=len(chosen):
+        raise HTTPException(409,'More than one selected file looks like the same issue. No files changed.')
+    created=[]
+    old_links=[]
+    try:
+        with lock,connect(DB) as c:
+            c.execute('BEGIN IMMEDIATE')
+            for iid,(old,new,original,cur_title,cur_date,label,stamp,_) in chosen:
+                row=c.execute('SELECT local_path,title,date FROM issues WHERE id=? AND publication_id=?',(iid,pid)).fetchone()
+                if row!=(str(old),cur_title,cur_date) or organize_stat(old)!=original:
+                    raise ValueError('A file changed after the preview.')
+                storage_layout.ensure_within(old,ROOT)
+                storage_layout.ensure_within(new,ROOT)
+                if old!=new:
+                    new.parent.mkdir(parents=True,exist_ok=True)
+                    storage_layout.ensure_within(new,ROOT)
+                    os.link(old,new,follow_symlinks=False)
+                    created.append(new)
+                    old_links.append((old,original))
+                c.execute('UPDATE issues SET local_path=?,title=?,date=? WHERE id=?',
+                          (str(new),label,stamp,iid))
+    except (ValueError,OSError,sqlite3.Error) as exc:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise HTTPException(409,'Files changed or a destination is unavailable. No selected files were renamed.') from exc
+    kept=0
+    for old,fingerprint in old_links:
+        try:
+            with lock:
+                if organize_stat(old)==fingerprint and not sql('SELECT id FROM issues WHERE local_path=?',(str(old),),True):
+                    storage_layout.ensure_within(old,ROOT)
+                    old.unlink()
+                else:
+                    kept+=1
+        except (OSError,ValueError):
+            kept+=1
+    return dict(updated=len(chosen),renamed=len(created),kept=kept)
+
+
+class SavedFileDeleteIn(BaseModel):
+    expected_path:str=Field(min_length=1,max_length=4096)
+    acknowledged:bool=Field(strict=True)
+
+
+@app.post('/api/files/{iid}/delete')
+def delete_saved_pdf(iid:int,x:SavedFileDeleteIn):
+    if not x.acknowledged:
+        raise HTTPException(422,'Acknowledge permanent deletion to continue.')
+    original=saved_copy=None
+    try:
+        with lock, connect(DB) as c:
+            c.execute('BEGIN IMMEDIATE')
+            row=c.execute('SELECT local_path,url FROM issues WHERE id=?',(iid,)).fetchone()
+            if not row or not row[0]:
+                raise HTTPException(404,'No saved PDF for this issue.')
+            if row[0]!=x.expected_path:
+                raise HTTPException(409,'The file changed. Refresh Files and try again.')
+            if c.execute('SELECT 1 FROM issues WHERE local_path=? AND id<>?',(row[0],iid)).fetchone():
+                raise HTTPException(409,'This file is shared by multiple issue records.')
+            if c.execute("SELECT 1 FROM jobs WHERE issue_id=? AND status IN ('queued','downloading','processing')",(iid,)).fetchone():
+                raise HTTPException(409,'Wait for this download to finish before deleting.')
+            original=storage_layout.ensure_within(Path(row[0]),ROOT)
+            if not original.is_file() or original.suffix.lower()!='.pdf':
+                raise HTTPException(404,'The saved PDF is unavailable.')
+            # Keep a temporary hard link until the catalog commit succeeds.
+            # It needs no additional space and makes a failed database write reversible.
+            saved_copy=original.with_name('.rdm-delete-'+uuid.uuid4().hex)
+            os.link(original,saved_copy,follow_symlinks=False)
+            original.unlink()
+            c.execute("""UPDATE issues SET local_path='',size=0,pages=0,body='',
+                         catalog_only=CASE WHEN url LIKE 'local-zip:%' THEN 1 ELSE catalog_only END
+                         WHERE id=?""",(iid,))
+    except (OSError,sqlite3.Error,ValueError) as exc:
+        if saved_copy and saved_copy.exists():
+            try:
+                if original and not os.path.lexists(original):
+                    os.link(saved_copy,original,follow_symlinks=False)
+                if original and original.is_file() and os.path.samefile(saved_copy,original):
+                    saved_copy.unlink()
+            except OSError:
+                pass    # Keep the recoverable copy rather than losing an issue.
+        raise HTTPException(409,'The file could not be deleted safely.') from exc
+    try:
+        saved_copy.unlink()
+    except OSError:
+        return {'deleted':False,'retained':True}
+    try:
+        (COVERS/f'{iid}.png').unlink(missing_ok=True)
+    except OSError:
+        pass
+    return {'deleted':True}
