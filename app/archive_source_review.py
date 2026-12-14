@@ -22,7 +22,7 @@ MAX_BYTES = 4 * 1024 * 1024
 TTL = 600
 MONTHS = {name: i for i, name in enumerate(
     'january february march april may june july august september october november december'.split(), 1)}
-SKIP = re.compile(r'\b(?:supplements?|specials?|samplers?|previews?|covers?|index)\b', re.I)
+SKIP = re.compile(r'\b(?:supplements?|specials?|samplers?|previews?|covers?|index|annuals?|bookazines?)\b', re.I)
 EXPLICIT = re.compile(r'\b(?:issue|number|no)\.?\s*#?\s*(\d{1,5})(?!\d)|#\s*(\d{1,5})(?!\d)', re.I)
 VOLUME = re.compile(r'\b(?:vol(?:ume)?)\.?\s*(\d{1,4})\b', re.I)
 TIMEBOUND = threading.BoundedSemaphore(2)
@@ -65,7 +65,10 @@ def words(text):
 
 def series_label(title):
     extras = {'uk', 'us', 'usa', 'australian', 'australia', 'magazine', 'collection', 'archive', 'pack'}
-    return ' '.join(word for word in words(title).split() if word not in extras)
+    normalized = ' '.join(word for word in words(title).split() if word not in extras)
+    # Archive uploaders sometimes add a label that is not on the magazine.
+    # Only trim known trailing pack labels; don't guess a shared publication.
+    return re.sub(r' (?:treasure trove|complete run|full run)$', '', normalized)
 
 
 def issue_number(title, series):
@@ -227,9 +230,10 @@ def _inspect(item, page, get):
         if len(files) > 8000:
             raise ValueError('This pack is too large to check at once.')
         for filename, _, _ in pdf_files(payload, originals=True):
-            if not (key := issue_number(PurePosixPath(filename).stem, series)):
+            basename = PurePosixPath(filename).stem
+            if not (key := issue_number(basename, series)):
                 continue
-            remember(key, issue_date('',filename), f'{page}#rdm-issue-{key[0]}-{key[1]}', page, True)
+            remember(key, issue_date('',basename), f'{page}#rdm-issue-{key[0]}-{key[1]}', page, True)
         if not records and (key := EXPLICIT.search(title)):
             number = int(key[1] or key[2])
             if number:

@@ -65,6 +65,24 @@ class ArchiveSourceReviewTests(TestCase):
         with self.assertRaisesRegex(ValueError,'Invalid'):
             review.download_target(out.url,'https://elsewhere.example/details/issue',get=get)
 
+    def test_pack_label_does_not_hide_numbered_issues_or_admit_other_titles(self):
+        item='history-fixture'
+        names=['All About History - 099 - 2021.pdf','All About History 90 - 2020.pdf',
+               'All About History 91 - 2020.pdf','All About History 92 - 2020.pdf',
+               'All About History 93 - 2020.pdf','All About History 099 Special.pdf',
+               'All About History 101 Annual.pdf','Unrelated Magazine 103.pdf']
+        def get(url,**kwargs):
+            self.assertEqual(url,'https://archive.org/metadata/'+item)
+            return response(dict(metadata=dict(identifier=item,title='All About History Treasure Trove',
+                                                 mediatype='texts'),
+                                 files=[dict(name=n,size='200000',source='original') for n in names]))
+        out=review.inspect(item,get=get)
+        self.assertEqual([row.title for row in out.records],
+                         ['Issue #90','Issue #91','Issue #92','Issue #93','Issue #99'])
+        self.assertEqual(review.download_target(out.url,out.records[-1].url,get=get),
+                         'https://archive.org/download/history-fixture/All%20About%20History%20-%20099%20-%202021.pdf')
+        self.assertEqual(review.series_label('Modern History Today'), 'modern history today')
+
     def test_collection_resolves_public_member_only(self):
         archive='https://archive.org/details/fixture-archive'
         issue='https://archive.org/details/fixture-issue'
