@@ -169,4 +169,6 @@ Open a magazine in **My Library** to **Add missing issue** by PDF upload or dire
 
 ## Comics
 
-Comics are saved as CBZ files in a separate persistent volume at `/comics`. Browse titles in the Comics source catalog, see activity in Downloads, and read saved issues from My Library or Files. Insights compares saved issues with the issues from your added sources.
+RDM includes **12 free, verified comic sources**. Browse them under **Sources → Browse source catalog → Comics** or **Discover → Comics**. The bundle contains issue links and catalog details, not comic files. Verified means the complete issue downloads were checked; it does not mean they are public domain.
+
+Download an issue when you want it. RDM saves PDF and CBZ comics in the separate persistent volume at `/comics`. **My Library → Comics** groups your saved issues by series in Grid and List views. You can also view the files under **Files → Comics**, follow transfers in **Downloads**, and compare saved and cataloged issues in **Insights**.

@@ -622,3 +622,20 @@ html:has(.library-shared){scrollbar-gutter:stable}
 .library-context .library-stats{margin:0}
 .library-shared .comic-entry p{overflow-wrap:anywhere}
 @media(max-width:540px){.library-switch a{min-height:44px}.library-context{flex-wrap:wrap;gap:.3rem}}
+
+/* A shared Sources header keeps both media types in the same place. */
+.sources-shared-head{margin-bottom:.45rem}
+.sources-shared-tools{padding-top:.15rem}
+.sources-shared-tools>div:first-child{min-width:0}
+.comic-sources-empty{padding:.65rem 0}
+@media(max-width:600px){
+ .sources-shared-head .library-switch{max-width:100%}
+ .sources-shared-head .library-switch a{min-height:44px}
+ .sources-shared-tools{align-items:flex-start;flex-direction:column;gap:.3rem}
+ .sources-shared-tools .source-list-actions{justify-content:flex-start;gap:.25rem .85rem}
+ .sources-shared-tools .source-text{min-height:40px}
+ .comic-source-list .source-text{min-height:36px}
+}
+
+.comic-pdf-placeholder{display:grid;align-items:end;padding:.6rem;min-height:5rem;aspect-ratio:2/3;background:#222230;border:1px solid var(--line);color:var(--muted);overflow-wrap:anywhere}
+.comic-pdf-placeholder>span{font-size:.75rem;line-height:1.2}

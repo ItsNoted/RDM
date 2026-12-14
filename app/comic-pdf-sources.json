@@ -1,0 +1,974 @@
+[
+  {
+    "slug": "amoeba-adventures",
+    "title": "Amoeba Adventures",
+    "run_year": 1990,
+    "source": "https://nikdirga.com/protoplasm-press/",
+    "description": "Nik Dirga’s long-running small-press superhero comic, including the original run and its modern return.",
+    "license": "Creator-hosted",
+    "issues": [
+      {
+        "issue_number": 1,
+        "pages": 34,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa1.pdf",
+        "title": "Issue #1"
+      },
+      {
+        "issue_number": 2,
+        "pages": 32,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa2.pdf",
+        "title": "Issue #2"
+      },
+      {
+        "issue_number": 3,
+        "pages": 30,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/03/aa3.pdf",
+        "title": "Issue #3"
+      },
+      {
+        "issue_number": 4,
+        "pages": 30,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/04/aa4.pdf",
+        "title": "Issue #4"
+      },
+      {
+        "issue_number": 5,
+        "pages": 36,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa5.pdf",
+        "title": "Issue #5"
+      },
+      {
+        "issue_number": 6,
+        "pages": 21,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/03/aa6.pdf",
+        "title": "Issue #6"
+      },
+      {
+        "issue_number": 7,
+        "pages": 24,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/04/aa7.pdf",
+        "title": "Issue #7"
+      },
+      {
+        "issue_number": 8,
+        "pages": 16,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/04/aa8.pdf",
+        "title": "Issue #8"
+      },
+      {
+        "issue_number": 9,
+        "pages": 30,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/04/aa9.pdf",
+        "title": "Issue #9"
+      },
+      {
+        "issue_number": 10,
+        "pages": 40,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/05/aa10.pdf",
+        "title": "Issue #10"
+      },
+      {
+        "issue_number": 11,
+        "pages": 32,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa11.pdf",
+        "title": "Issue #11"
+      },
+      {
+        "issue_number": 12,
+        "pages": 76,
+        "url": "https://nikdirga.com/wp-content/uploads/2021/06/aa12.pdf",
+        "title": "Issue #12"
+      },
+      {
+        "issue_number": 13,
+        "pages": 34,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa13.pdf",
+        "title": "Issue #13"
+      },
+      {
+        "issue_number": 14,
+        "pages": 54,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/05/aa14.pdf",
+        "title": "Issue #14"
+      },
+      {
+        "issue_number": 15,
+        "pages": 44,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/03/aa15.pdf",
+        "title": "Issue #15"
+      },
+      {
+        "issue_number": 16,
+        "pages": 46,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa16-1.pdf",
+        "title": "Issue #16"
+      },
+      {
+        "issue_number": 17,
+        "pages": 44,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa17.pdf",
+        "title": "Issue #17"
+      },
+      {
+        "issue_number": 18,
+        "pages": 38,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/04/aa18.pdf",
+        "title": "Issue #18"
+      },
+      {
+        "issue_number": 19,
+        "pages": 43,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/04/aa19.pdf",
+        "title": "Issue #19"
+      },
+      {
+        "issue_number": 20,
+        "pages": 34,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa20.pdf",
+        "title": "Issue #20"
+      },
+      {
+        "issue_number": 21,
+        "pages": 28,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/03/aa21.pdf",
+        "title": "Issue #21"
+      },
+      {
+        "issue_number": 22,
+        "pages": 32,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/04/aa22.pdf",
+        "title": "Issue #22"
+      },
+      {
+        "issue_number": 23,
+        "pages": 33,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/05/aa23.pdf",
+        "title": "Issue #23"
+      },
+      {
+        "issue_number": 24,
+        "pages": 53,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/06/aa24.pdf",
+        "title": "Issue #24"
+      },
+      {
+        "issue_number": 25,
+        "pages": 39,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/06/aa25.pdf",
+        "title": "Issue #25"
+      },
+      {
+        "issue_number": 26,
+        "pages": 41,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/06/aa26.pdf",
+        "title": "Issue #26"
+      },
+      {
+        "issue_number": 27,
+        "pages": 34,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/02/aa27-1.pdf",
+        "title": "Issue #27"
+      },
+      {
+        "issue_number": 28,
+        "pages": 24,
+        "url": "https://nikdirga.com/wp-content/uploads/2020/12/aa28.pdf",
+        "title": "Issue #28"
+      },
+      {
+        "issue_number": 29,
+        "pages": 28,
+        "url": "https://nikdirga.com/wp-content/uploads/2021/06/aa29.pdf",
+        "title": "Issue #29"
+      },
+      {
+        "issue_number": 30,
+        "pages": 24,
+        "url": "https://nikdirga.com/wp-content/uploads/2021/10/aa30.pdf",
+        "title": "Issue #30"
+      },
+      {
+        "issue_number": 31,
+        "pages": 24,
+        "url": "https://nikdirga.com/wp-content/uploads/2022/06/aa31.pdf",
+        "title": "Issue #31"
+      },
+      {
+        "issue_number": 32,
+        "pages": 32,
+        "url": "https://nikdirga.com/wp-content/uploads/2023/01/aa32.pdf",
+        "title": "Issue #32"
+      },
+      {
+        "issue_number": 33,
+        "pages": 28,
+        "url": "https://nikdirga.com/wp-content/uploads/2023/09/aa33.pdf",
+        "title": "Issue #33"
+      },
+      {
+        "issue_number": 34,
+        "pages": 24,
+        "url": "https://nikdirga.com/wp-content/uploads/2024/06/aa34.pdf",
+        "title": "Issue #34"
+      },
+      {
+        "issue_number": 35,
+        "pages": 20,
+        "url": "https://nikdirga.com/wp-content/uploads/2024/12/aa35.pdf",
+        "title": "Issue #35"
+      },
+      {
+        "issue_number": 36,
+        "pages": 24,
+        "url": "https://nikdirga.com/wp-content/uploads/2025/07/aa36.pdf",
+        "title": "Issue #36"
+      },
+      {
+        "issue_number": 37,
+        "pages": 29,
+        "url": "https://nikdirga.com/wp-content/uploads/2026/01/aa37.pdf",
+        "title": "Issue #37"
+      },
+      {
+        "issue_number": 38,
+        "pages": 24,
+        "url": "https://nikdirga.com/wp-content/uploads/2026/04/aa38.pdf",
+        "title": "Issue #38"
+      }
+    ],
+    "free": true,
+    "verified": true
+  },
+  {
+    "slug": "prometheus-the-protoplasm",
+    "title": "Prometheus the Protoplasm",
+    "run_year": 1986,
+    "source": "https://nikdirga.com/protoplasm-press/",
+    "description": "The earlier standalone adventures of Nik Dirga’s shape-changing hero. Issues #3–6 are individual downloads.",
+    "license": "Creator-hosted",
+    "issues": [
+      {
+        "issue_number": 3,
+        "pages": 20,
+        "url": "https://nikdirga.com/wp-content/uploads/2021/07/prometheus3.pdf",
+        "title": "Issue #3"
+      },
+      {
+        "issue_number": 4,
+        "pages": 40,
+        "url": "https://nikdirga.com/wp-content/uploads/2021/07/prometheus4.pdf",
+        "title": "Issue #4"
+      },
+      {
+        "issue_number": 5,
+        "pages": 26,
+        "url": "https://nikdirga.com/wp-content/uploads/2021/07/prometheus5.pdf",
+        "title": "Issue #5"
+      },
+      {
+        "issue_number": 6,
+        "pages": 36,
+        "url": "https://nikdirga.com/wp-content/uploads/2021/07/prometheus6.pdf",
+        "title": "Issue #6"
+      }
+    ],
+    "free": true,
+    "verified": true
+  },
+  {
+    "slug": "nier",
+    "title": "NieR",
+    "run_year": 2010,
+    "source": "https://ricardo-sanchez.com/free-comics/",
+    "description": "Three short comics released with the game’s promotional campaign, shared by their credited writer.",
+    "license": "Square Enix copyright",
+    "issues": [
+      {
+        "issue_number": 1,
+        "pages": 10,
+        "url": "https://www.ricardo-sanchez.com/freecomics/Nier-comic_1_US.pdf",
+        "title": "Issue #1"
+      },
+      {
+        "issue_number": 2,
+        "pages": 10,
+        "url": "https://www.ricardo-sanchez.com/freecomics/Nier-comic_2_US.pdf",
+        "title": "Issue #2"
+      },
+      {
+        "issue_number": 3,
+        "pages": 10,
+        "url": "https://www.ricardo-sanchez.com/freecomics/Nier-comic_3_US.pdf",
+        "title": "Issue #3"
+      }
+    ],
+    "free": true,
+    "verified": true
+  },
+  {
+    "slug": "premier-pulp-comics",
+    "title": "Premier Pulp Comics",
+    "run_year": 2012,
+    "source": "https://premierpulp.wordpress.com/",
+    "description": "An independently published comic anthology. These separate issues use the publisher’s original MediaFire listings.",
+    "license": "Publisher-linked",
+    "issues": [
+      {
+        "issue_number": 1,
+        "pages": 91,
+        "url": "https://www.mediafire.com/file/4ftzsrrd2ydosac/Pulp_Issue_1.pdf/file",
+        "title": "March 2012"
+      },
+      {
+        "issue_number": 2,
+        "pages": 110,
+        "url": "https://www.mediafire.com/file/wdmlglkwooltkvt/Premier_Pulp%2521_%25232_v2.pdf/file",
+        "title": "May 2012"
+      },
+      {
+        "issue_number": 3,
+        "pages": 99,
+        "url": "https://www.mediafire.com/file/3sncu58vjr0vk3r/Premier_Pulp%2521_%25233v3.pdf/file",
+        "title": "August 2012"
+      },
+      {
+        "issue_number": 4,
+        "pages": 85,
+        "url": "https://www.mediafire.com/?zu3renugsideids",
+        "title": "November 2012"
+      },
+      {
+        "issue_number": 5,
+        "pages": 59,
+        "url": "https://www.mediafire.com/?rwbdve1534ds0tp",
+        "title": "February 2013",
+        "edition": "2013-02"
+      },
+      {
+        "issue_number": 6,
+        "pages": 58,
+        "url": "https://www.mediafire.com/?fcba3b914nefxz9",
+        "title": "April 2013",
+        "edition": "2013-04"
+      },
+      {
+        "issue_number": 7,
+        "pages": 37,
+        "url": "https://www.mediafire.com/download/7nuhb2xj97e095a/Premier+Pulp+August+2013+Finale+optim.pdf",
+        "title": "August 2013",
+        "edition": "2013-08"
+      }
+    ],
+    "free": true,
+    "verified": true
+  },
+  {
+    "slug": "astrobiology-graphic-histories",
+    "title": "Astrobiology Graphic Histories",
+    "run_year": 2010,
+    "source": "https://science.nasa.gov/astrobiology/learning-resources/graphic-histories/",
+    "description": "NASA’s numbered graphic histories about Mars missions, the early Earth, and the search for life beyond our planet.",
+    "license": "NASA-hosted",
+    "issues": [
+      {
+        "issue_number": 1,
+        "pages": 20,
+        "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue1_2Ed_Aug2026_LowRes.pdf",
+        "title": "The Origin of a Science"
+      },
+      {
+        "issue_number": 2,
+        "pages": 40,
+        "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Issue2_6Ed_Aug19_2026_Low.pdf",
+        "title": "Missions to Mars"
+      },
+      {
+        "issue_number": 3,
+        "pages": 36,
+        "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue3_4Ed_2026_Mobile.pdf",
+        "title": "Missions to the Inner Solar System"
+      },
+      {
+        "issue_number": 4,
+        "pages": 44,
+        "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue4_Ed4_Aug2026_LowRes.pdf",
+        "title": "Missions to the Outer Solar System"
+      },
+      {
+        "issue_number": 5,
+        "pages": 32,
+        "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue5_Ed2_Aug2026_Mobile.pdf",
+        "title": "Astrobiology and the Earth"
+      },
+      {
+        "issue_number": 6,
+        "pages": 48,
+        "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue6_2ndEdition_Aug19_2026_LowRes.pdf",
+        "title": "Living Beyond the Solar System"
+      },
+      {
+        "issue_number": 7,
+        "pages": 44,
+        "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue7_Ed1_Mobile_2026.pdf",
+        "title": "Prebiotic Chemistry and the Origin of Life"
+      },
+      {
+        "issue_number": 8,
+        "pages": 28,
+        "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology%20Graphic%20Histories%20Issue%208%20Edition%201%20lowres.pdf",
+        "title": "Biosignatures"
+      }
+    ],
+    "free": true,
+    "verified": true
+  },
+  {
+    "slug": "fodongo",
+    "title": "Fodongo",
+    "run_year": 2023,
+    "license": "Free-culture licenses vary by story",
+    "source": "https://fodongo.ca/",
+    "description": "An anthology of short comics by independent artists, with free full issues published by Jectoons.",
+    "free": true,
+    "verified": true,
+    "issues": [
+      {
+        "issue_number": 1,
+        "title": "Fodongo #1",
+        "pages": 16,
+        "url": "https://fodongo.ca/comics/iss1/Fodongo%20Issue%201_Digital.pdf"
+      },
+      {
+        "issue_number": 2,
+        "title": "Fodongo #2",
+        "pages": 16,
+        "url": "https://fodongo.ca/comics/iss2/Fodongo%20Issue%202_Digital.pdf"
+      },
+      {
+        "issue_number": 3,
+        "title": "Fodongo #3",
+        "pages": 16,
+        "url": "https://fodongo.ca/comics/iss3/Fodongo%20Issue%203_Digital.pdf"
+      },
+      {
+        "issue_number": 4,
+        "title": "Fodongo #4",
+        "pages": 15,
+        "url": "https://fodongo.ca/comics/iss4/Fodongo%20Issue%204_Digital.pdf"
+      },
+      {
+        "issue_number": 5,
+        "title": "Fodongo #5",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss5/Fodongo%20Issue5_Digital.pdf"
+      },
+      {
+        "issue_number": 6,
+        "title": "Fodongo #6",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss6/Fodongo_Issue6_Digital.pdf"
+      },
+      {
+        "issue_number": 7,
+        "title": "Fodongo #7",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss7/Fodongo_Issue7_Digital.pdf"
+      },
+      {
+        "issue_number": 8,
+        "title": "Fodongo #8",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss8/Fodongo_Issue8_Digital.pdf"
+      },
+      {
+        "issue_number": 9,
+        "title": "Fodongo #9",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss9/Fodongo_Issue9_Digital.pdf"
+      },
+      {
+        "issue_number": 10,
+        "title": "Fodongo #10",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss10/Fodongo_Issue10_Digital.pdf"
+      },
+      {
+        "issue_number": 11,
+        "title": "Fodongo #11",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss11/Fodongo_Issue11_Digital.pdf"
+      },
+      {
+        "issue_number": 12,
+        "title": "Fodongo #12",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss12/Fodongo_Issue12_Digital.pdf"
+      },
+      {
+        "issue_number": 13,
+        "title": "Fodongo #13",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss13/Fodongo_Issue13_Digital.pdf"
+      },
+      {
+        "issue_number": 14,
+        "title": "Fodongo #14",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss14/Fodongo_Issue14_Digital.pdf"
+      },
+      {
+        "issue_number": 15,
+        "title": "Fodongo #15",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss15/Fodongo_Issue15_Digital.pdf"
+      },
+      {
+        "issue_number": 16,
+        "title": "Fodongo #16",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss16/Fodongo_Issue16_Digital.pdf"
+      },
+      {
+        "issue_number": 17,
+        "title": "Fodongo #17",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss17/Fodongo%20Issue17_Digital.pdf"
+      },
+      {
+        "issue_number": 18,
+        "title": "Fodongo #18",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss18/Fodongo_Issue18_Digital.pdf"
+      },
+      {
+        "issue_number": 19,
+        "title": "Fodongo #19",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss19/Fodongo_Issue19_Digital.pdf"
+      },
+      {
+        "issue_number": 20,
+        "title": "Fodongo #20",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss20/Fodongo_Issue20_Digital.pdf"
+      },
+      {
+        "issue_number": 21,
+        "title": "Fodongo #21",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss21/Fodongo_Issue21_Digital.pdf"
+      },
+      {
+        "issue_number": 22,
+        "title": "Fodongo #22",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss22/Fodongo_Issue22_Digital.pdf"
+      },
+      {
+        "issue_number": 23,
+        "title": "Fodongo #23",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss23/Fodongo_Issue23_Digital.pdf"
+      },
+      {
+        "issue_number": 24,
+        "title": "Fodongo #24",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss24/Fodongo_Issue24_Digital.pdf"
+      },
+      {
+        "issue_number": 25,
+        "title": "Fodongo #25",
+        "pages": 20,
+        "url": "https://fodongo.ca/comics/iss25/Fodongo_Issue25_Digital.pdf"
+      }
+    ]
+  },
+  {
+    "slug": "wolfs-head",
+    "title": "Wolf’s Head",
+    "run_year": 2017,
+    "license": "Creator-authorized free downloads",
+    "source": "https://wolfs-head.vonallan.com/p/free-wolfs-head-digital-comics.html",
+    "description": "Von Allan’s supernatural comic about Lauren Greene, her dog, and the strange secrets that upend their lives.",
+    "free": true,
+    "verified": true,
+    "issues": [
+      {
+        "issue_number": 1,
+        "title": "Wolf’s Head #1",
+        "pages": 38,
+        "url": "https://archive.org/download/wolfs-head-issue-001-by-von-allan_202411/Wolf%27s%20Head%20001%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 2,
+        "title": "Wolf’s Head #2",
+        "pages": 32,
+        "url": "https://archive.org/download/wolfs-head-002-by-von-allan/Wolf%27s%20Head%20002%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 3,
+        "title": "Wolf’s Head #3",
+        "pages": 30,
+        "url": "https://archive.org/download/wolfs-head-003-by-von-allan/Wolf%27s%20Head%20003%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 4,
+        "title": "Wolf’s Head #4",
+        "pages": 30,
+        "url": "https://archive.org/download/wolfs-head-004-by-von-allan/Wolf%27s%20Head%20004%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 5,
+        "title": "Wolf’s Head #5",
+        "pages": 32,
+        "url": "https://archive.org/download/wolfs-head-005-by-von-allan/Wolf%27s%20Head%20005%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 6,
+        "title": "Wolf’s Head #6",
+        "pages": 36,
+        "url": "https://archive.org/download/wolfs-head-006-by-von-allan/Wolf%27s%20Head%20006%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 7,
+        "title": "Wolf’s Head #7",
+        "pages": 32,
+        "url": "https://archive.org/download/wolfs-head-007-by-von-allan/Wolf%27s%20Head%20007%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 8,
+        "title": "Wolf’s Head #8",
+        "pages": 29,
+        "url": "https://archive.org/download/wolfs-head-008-by-von-allan/Wolf%27s%20Head%20008%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 9,
+        "title": "Wolf’s Head #9",
+        "pages": 30,
+        "url": "https://archive.org/download/wolfs-head-009-by-von-allan/Wolf%27s%20Head%20009%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 10,
+        "title": "Wolf’s Head #10",
+        "pages": 38,
+        "url": "https://archive.org/download/wolfs-head-010-by-von-allan/Wolf%27s%20Head%20010%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 11,
+        "title": "Wolf’s Head #11",
+        "pages": 30,
+        "url": "https://archive.org/download/wolfs-head-011-by-von-allan/Wolf%27s%20Head%20011%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 12,
+        "title": "Wolf’s Head #12",
+        "pages": 28,
+        "url": "https://archive.org/download/wolfs-head-012-by-von-allan/Wolf%27s%20Head%20012.pdf"
+      },
+      {
+        "issue_number": 13,
+        "title": "Wolf’s Head #13",
+        "pages": 30,
+        "url": "https://archive.org/download/wolfs-head-013-by-von-allan/Wolf%27s%20Head%20013.pdf"
+      },
+      {
+        "issue_number": 14,
+        "title": "Wolf’s Head #14",
+        "pages": 32,
+        "url": "https://archive.org/download/wolfs-head-014-by-von-allan/Wolf%27s%20Head%20014%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 15,
+        "title": "Wolf’s Head #15",
+        "pages": 30,
+        "url": "https://archive.org/download/wolfs-head-015-by-von-allan/Wolf%27s%20Head%20015%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 16,
+        "title": "Wolf’s Head #16",
+        "pages": 36,
+        "url": "https://archive.org/download/wolfs-head-016-by-von-allan/Wolf%27s%20Head%20016%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 17,
+        "title": "Wolf’s Head #17",
+        "pages": 30,
+        "url": "https://archive.org/download/wolfs-head-017-by-von-allan/Wolf%27s%20Head%20017%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 18,
+        "title": "Wolf’s Head #18",
+        "pages": 32,
+        "url": "https://archive.org/download/wolfs-head-018-by-von-allan/Wolf%27s%20Head%20018%20by%20Von%20Allan.pdf"
+      },
+      {
+        "issue_number": 19,
+        "title": "Wolf’s Head #19",
+        "pages": 32,
+        "url": "https://archive.org/download/wolfs-head-019-by-Von-Allan/Wolf%27s%20Head%20019.pdf"
+      },
+      {
+        "issue_number": 20,
+        "title": "Wolf’s Head #20",
+        "pages": 32,
+        "url": "https://archive.org/download/wolfs-head-020-by-von-allan/Wolf%27s%20Head%20020.pdf"
+      }
+    ]
+  },
+  {
+    "slug": "gotb-infrastructure-comics",
+    "title": "GOTB Infrastructure Comics",
+    "run_year": 2026,
+    "license": "CC BY-NC 4.0",
+    "source": "https://gotbconsulting.com/comics/library/",
+    "description": "The Infrastructure Guard explores the systems behind cities in a fictional adventure series. These are the teen editions; the publisher discloses AI-generated artwork.",
+    "free": true,
+    "verified": true,
+    "issues": [
+      {
+        "issue_number": 1,
+        "title": "The Infrastructure Guard #1",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-01-teen-free-edition-3.pdf"
+      },
+      {
+        "issue_number": 2,
+        "title": "The Infrastructure Guard #2",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-02-teen-free-edition-1.pdf"
+      },
+      {
+        "issue_number": 3,
+        "title": "The Infrastructure Guard #3",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-03-teen-free-edition-3.pdf"
+      },
+      {
+        "issue_number": 4,
+        "title": "The Infrastructure Guard #4",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-04-teen-free-edition-3.pdf"
+      },
+      {
+        "issue_number": 5,
+        "title": "The Infrastructure Guard #5",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-05-teen-free-edition-4.pdf"
+      },
+      {
+        "issue_number": 6,
+        "title": "The Infrastructure Guard #6",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-06-teen-free-edition-2.pdf"
+      },
+      {
+        "issue_number": 7,
+        "title": "Threads of Light",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-07-teen-free-edition-2.pdf"
+      },
+      {
+        "issue_number": 8,
+        "title": "The Builders",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-08-teen-free-edition-2.pdf"
+      },
+      {
+        "issue_number": 9,
+        "title": "The Deep Tunnel",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-09-teen-free-edition-2.pdf"
+      },
+      {
+        "issue_number": 10,
+        "title": "Get the Lead Out",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-10-teen-free-edition-2.pdf"
+      },
+      {
+        "issue_number": 11,
+        "title": "The Lights Stay On",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-11-teen-free-edition-2.pdf"
+      },
+      {
+        "issue_number": 12,
+        "title": "Three Numbers",
+        "pages": 24,
+        "url": "https://gotbconsulting.com/wp-content/uploads/2026/10/gotb-data-centers-12-teen-free-edition-2.pdf"
+      }
+    ]
+  },
+  {
+    "slug": "wintermoot",
+    "title": "Wintermoot",
+    "run_year": 2019,
+    "license": "Creator-hosted free editions",
+    "source": "https://wintermoot.com/",
+    "description": "Nathan Shafer’s cyberpunk superhero comics set in an alternate Alaska where three proposed domed cities were built.",
+    "free": true,
+    "verified": true,
+    "issues": [
+      {
+        "issue_number": 1,
+        "title": "Aqpik and Mars Apple",
+        "pages": 22,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookOne-DigitalFree.pdf?ver=1796249940199",
+        "edition": "Book 1"
+      },
+      {
+        "issue_number": 2,
+        "title": "Sourdough and Arête",
+        "pages": 23,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookTwo-DigitalFree.pdf?ver=1796249940199",
+        "edition": "Book 2"
+      },
+      {
+        "issue_number": 3,
+        "title": "Arête and Anthrome",
+        "pages": 25,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookThree-DigitalFree.pdf?ver=1796249940199",
+        "edition": "Book 3"
+      },
+      {
+        "issue_number": 4,
+        "title": "Anthrome and K’chashga",
+        "pages": 23,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookFour-DigitalFree.pdf?ver=1796249940199",
+        "edition": "Book 4"
+      },
+      {
+        "issue_number": 5,
+        "title": "Wintermoot Book 5A",
+        "pages": 11,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookFiveA-DigitalFree.pdf?ver=1796249940199",
+        "edition": "Book 5A"
+      },
+      {
+        "issue_number": 6,
+        "title": "Wintermoot Book 5B",
+        "pages": 11,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookFiveB-DigitialFree.pdf?ver=1796249940199",
+        "edition": "Book 5B"
+      },
+      {
+        "issue_number": 7,
+        "title": "Wintermoot Book 6",
+        "pages": 24,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookSix-DigitalFree.pdf?ver=1796249940199",
+        "edition": "Book 6"
+      },
+      {
+        "issue_number": 8,
+        "title": "Wintermoot Book 7A",
+        "pages": 12,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookSevenA.pdf?ver=1796249940200",
+        "edition": "Book 7A"
+      },
+      {
+        "issue_number": 9,
+        "title": "Wintermoot Book 7B",
+        "pages": 11,
+        "url": "https://img1.wsimg.com/blobby/go/6d737d96-18ce-4885-a3d2-b298f6dac6e8/downloads/Wintermoot-BookSevenB-DigitalFree.pdf?ver=1796249940200",
+        "edition": "Book 7B"
+      }
+    ]
+  },
+  {
+    "slug": "veefriends",
+    "title": "VeeFriends",
+    "run_year": 2024,
+    "license": "Publisher-hosted free editions",
+    "source": "https://veefriends.com/comics",
+    "description": "Character-led adventures from the official VeeFriends comic book series. This source indexes the available full PDFs for issues 17 through 25.",
+    "free": true,
+    "verified": true,
+    "issues": [
+      {
+        "issue_number": 17,
+        "title": "VeeFriends #17",
+        "pages": 27,
+        "url": "https://media.veefriends.com/image/upload/v1785857418/veefriends/v3/imports/Veefriends_Issue_17.pdf"
+      },
+      {
+        "issue_number": 18,
+        "title": "VeeFriends #18",
+        "pages": 27,
+        "url": "https://media.veefriends.com/image/upload/v1790799717/veefriends/v3/imports/VeeFriends_Comic_Book_18.pdf"
+      },
+      {
+        "issue_number": 19,
+        "title": "Moral Monkey",
+        "pages": 28,
+        "url": "https://media.veefriends.com/image/upload/v1792169325/Comic_Book_19_Moral_Monkey_For_Read_Online_vjhbku.pdf"
+      },
+      {
+        "issue_number": 20,
+        "title": "Big Game Bandicoot",
+        "pages": 27,
+        "url": "https://media.veefriends.com/image/upload/v1796932033/veefriends/v3/assets/comic_book_20_big_game_bandicoot_for_online_reading__2_.pdf"
+      },
+      {
+        "issue_number": 21,
+        "title": "Articulate Armadillo",
+        "pages": 26,
+        "url": "https://media.veefriends.com/image/upload/v1794002347/Comic_Book_21_Articulate_Armadillo_Read_Online_xhfwqe.pdf"
+      },
+      {
+        "issue_number": 22,
+        "title": "Gentle Giant",
+        "pages": 28,
+        "url": "https://media.veefriends.com/image/upload/v1794844858/veefriends/v3/assets/comics/Comic_Book_22_Gentle_Giant_Read_Online_2.pdf"
+      },
+      {
+        "issue_number": 23,
+        "title": "Jolly Jack-O",
+        "pages": 29,
+        "url": "https://media.veefriends.com/image/upload/v1793647212/Comic_Book_23_Jolly_Jack-O_Read_Online_2_sstib7.pdf"
+      },
+      {
+        "issue_number": 24,
+        "title": "Fish University",
+        "pages": 27,
+        "url": "https://media.veefriends.com/image/upload/v1795813045/veefriends/v3/assets/comics/Veefriends_Issue_24_Fish_University.pdf"
+      },
+      {
+        "issue_number": 25,
+        "title": "Winner’s Circle",
+        "pages": 30,
+        "url": "https://media.veefriends.com/image/upload/v1796935445/veefriends/v3/assets/VeeFriends_Comic_25_-_Winners_Circle.pdf"
+      }
+    ]
+  },
+  {
+    "slug": "space-ranger-fred",
+    "title": "Space Ranger Fred",
+    "run_year": 2025,
+    "license": "Creator-hosted free editions",
+    "source": "https://www.spacerangerfred.com/freebies/space-ranger-fred-comic-books/",
+    "description": "Short all-ages comic adventures from Stories From His Little Red Rocket, written and illustrated by Richie Williams.",
+    "free": true,
+    "verified": true,
+    "issues": [
+      {
+        "issue_number": 1,
+        "title": "Space Ranger Fred #1",
+        "pages": 7,
+        "url": "https://www.spacerangerfred.com/wp-content/uploads/2025/08/SpaceRangerFred-StoriesFromHisLittleRedRocket-01.pdf"
+      },
+      {
+        "issue_number": 2,
+        "title": "Jupiter’s Solo Mission",
+        "pages": 8,
+        "url": "https://www.spacerangerfred.com/wp-content/uploads/2026/04/SpaceRangerFred-StoriesFromHisLittleRedRocket-02-JupitersSoloMission-FREEBIE.pdf"
+      },
+      {
+        "issue_number": 3,
+        "title": "Princess Glamtoola’s Journey to Oz",
+        "pages": 9,
+        "url": "https://www.spacerangerfred.com/wp-content/uploads/2026/04/SpaceRangerFred-StoriesFromHisLittleRedRocket-03-PrincessGlamtoolasJourneytoOz6-7-FREEBIE.pdf"
+      }
+    ]
+  }
+]
