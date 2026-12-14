@@ -17,7 +17,7 @@ import comics
 class OptionalComicCatalogTests(TestCase):
     def test_thumbnails_and_counts(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)
-        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(21,148))
+        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(23,161))
         for s in catalog:
             self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
             self.assertEqual(comic_catalog.cover_for(s),s['cover'])
@@ -52,6 +52,18 @@ class OptionalComicCatalogTests(TestCase):
         self.assertEqual([i['pages'] for i in bestiary['issues']], [40, 40, 52, 34, 78])
         urls=[i['url'] for s in catalog for i in s['issues']]
         self.assertEqual(len(urls),len(set(urls)))
+
+    def test_optional_files_do_not_duplicate_starter_or_curated_files(self):
+        app = comic_catalog.BUNDLE.parent
+        bundled = json.loads((app / 'comic-pdf-sources.json').read_text())
+        curated = comic_catalog.read(comic_catalog.CBR_BUNDLE, cbr=True)
+        existing = {i['url'] for s in bundled + curated for i in s['issues']}
+        optional = comic_catalog.read(comic_catalog.BUNDLE)
+        urls = {i['url'] for s in optional for i in s['issues']}
+        self.assertFalse(existing & urls)
+        sabzi = next(s for s in optional if s['slug'] == 'sabzi-squad')
+        self.assertEqual([i['pages'] for i in sabzi['issues']], [93] * 9)
+        self.assertEqual(sabzi['hosts'], ['forgebyte.app'])
 
     def test_every_starter_has_real_local_cover_art(self):
         self.assertEqual(len(comic_catalog.RESERVED),12)

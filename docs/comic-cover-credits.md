@@ -33,3 +33,5 @@ The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning)
 - **Future's Guardian: Negation:** [Battlerock Comics' issue 25 cover](https://battlerockcomics.com/comic-series/futures-guardian/), *The Weapon*. An unofficial fan comic.
 
 - **The Bestiary Chronicles:** [Campfire's issue 4 cover](https://campfirenyc.com/comics/), *The Letter Home*, Steve Coulson. CC BY-NC 4.0; downscaled to a thumbnail. The publisher identifies the artwork as AI-assisted.
+- **Sabzi Squad:** [The Big Book of Sabzi Squad](https://forgebyte.app/books/#sabzi), cover by Haider Ali. Downscaled as an identifying catalog thumbnail.
+- **Moose Kid Comics:** [Issue 1 cover](https://www.moosekidcomics.com/issue-1/) from Jamie Smart's original downloadable edition. Rights remain with the creators; downscaled as an identifying catalog thumbnail.
