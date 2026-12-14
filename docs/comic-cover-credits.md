@@ -26,3 +26,8 @@ The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning)
 - **Overwatch: Recent Digital Comics:** the English *Vengeance Comes* cover from [Blizzard’s media library](https://overwatch.blizzard.com/en-us/media/).
 - **Team Fortress 2: Main Comics:** Valve’s cover for *The Days Have Worn Away*, issue 7.
 - **Team Fortress 2: Update Comics:** Valve’s cover for *The Showdown*.
+
+## Independent game comic covers
+
+- **Brothers' Keeper:** [Northbridge Landmark's prologue artwork](https://northbridgelandmark.com/library/#comics), *The Last Walls*.
+- **Future's Guardian: Negation:** [Battlerock Comics' issue 25 cover](https://battlerockcomics.com/comic-series/futures-guardian/), *The Weapon*. An unofficial fan comic.
