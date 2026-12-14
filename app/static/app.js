@@ -9,7 +9,8 @@ const titleDefaultSort=titleSorts.includes(requestedTitleSort)?requestedTitleSor
 let data={issues:[],publications:[],sources:[],jobs:[],folder:'',root:''},query='',sort=discoveryOverview||publicOverview?titleDefaultSort:'new',matches=null,searchToken=0,timer,ready=false,decade='',remotePage=1,remoteResults=null,remoteBusy=false;
 const link=(url,label,cls='')=>`<a class="btn ${cls}" href="${e(url)}">${label}</a>`;
 const kinds={web:'Website',rss:'RSS feed',direct:'Direct PDF',raspberrypi:'Raspberry Pi archive',nested:'Nested archive',pdfmagaz:'PDFMagaz (catalog only)',freemagazinespdf:'Free Magazines PDF (catalog only)',publisher:'Publisher archive',publisher_nested:'Publisher issue pages',catalog_publisher:'Publisher archive',catalog_issue_index:'Curated issue index',nintendo_power_archive:'Unverified archive',unverified_archive_index:'Unverified archive',public_archive:'Public-domain archive',modernist:'Modernist Journals'};
-async function api(url,method='GET',body,signal){const r=await fetch('/api'+url,{method,signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(r.status===401){location.assign('/login');throw Error('Sign in required')}if(!r.ok){const j=await r.json();throw Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail))}return r.json()}
+let signingIn=false;
+async function api(url,method='GET',body,signal){const r=await fetch('/api'+url,{method,signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(r.status===401){if(!signingIn){signingIn=true;location.assign('/login')}throw Error('Sign in required')}if(!r.ok){const j=await r.json();throw Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail))}return r.json()}
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('show'),4500)}
 async function act(fn){try{await fn();await refresh()}catch(err){toast(err.message)}}
 function heading(k,t,sub,button=''){return `<div class="intro"><div><div class="eyebrow">${e(k)}</div><h1>${e(t)}</h1><p>${e(sub)}</p></div>${button}</div>`}
@@ -134,7 +135,7 @@ async function toggleAutoDownload(input){
  }catch(err){toast(err.message)}
  finally{autoDownloadPending=false;showAutoDownload()}
 }
-function visibleIssues(){const recent=recentOnly?new Set((libraryUpdates.get(id)||[]).map(i=>i.id)):null;return data.issues.filter(i=>(root!=='library'||i.downloaded)&&(root!=='public-domain'||!!i.rights)&&(root!=='discover'||!i.rights)&&(!decade||(Number(i.date.slice(0,4))>=Number(decade)&&Number(i.date.slice(0,4))<Number(decade)+10))&&(!id||i.publication_id===id)&&(!recent||recent.has(i.id))&&(!query.trim()||(matches?matches.includes(i.id):[i.publication,i.title,i.date,i.description].join(' ').toLowerCase().includes(query.trim().toLowerCase())))).sort((a,b)=>sort==='az'?(a.publication+' '+a.title).localeCompare(b.publication+' '+b.title):sort==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date)||b.id-a.id)}
+function visibleIssues(){const recent=recentOnly?new Set((libraryUpdates.get(id)||[]).map(i=>i.id)):null;return data.issues.filter(i=>(root!=='library'||i.downloaded)&&(root!=='public-domain'||!!i.rights)&&(root!=='discover'||!i.rights)&&(!decade||(Number(i.date.slice(0,4))>=Number(decade)&&Number(i.date.slice(0,4))<Number(decade)+10))&&(!id||i.publication_id===id)&&(!recent||recent.has(i.id))&&(!query.trim()||(matches?matches.has(i.id):[i.publication,i.title,i.date,i.description].join(' ').toLowerCase().includes(query.trim().toLowerCase())))).sort((a,b)=>sort==='az'?(a.publication+' '+a.title).localeCompare(b.publication+' '+b.title):sort==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date)||b.id-a.id)}
 function latestYear(issues){
  return issues.reduce((best,i)=>Math.max(best,Number(/^(\d{4})(?:$|-)/.exec(i.date||'')?.[1])||0),0);
 }
@@ -351,8 +352,7 @@ function sourceEnabledAction(s){
 }
 function toggleSource(id,enabled){act(async()=>{await api('/sources/'+id+'/enabled','PUT',{enabled});toast(enabled?'Source enabled.':'Source disabled. Existing issues and downloads are kept.');});}
 function sourcesList(){
- const counts=new Map();
- for(const i of data.issues)counts.set(i.source_id,(counts.get(i.source_id)||0)+1);
+ const counts=new Map(data.source_counts.map(row=>[row.source_id,row.n]));
  const sourceCount=data.sources.length;
  const issueCount=data.sources.reduce((total,source)=>total+(counts.get(source.id)||0),0);
  const summary='<strong>'+issueCount.toLocaleString()+'</strong> cataloged '+(issueCount===1?'issue':'issues')+' across <strong>'+sourceCount.toLocaleString()+'</strong> configured '+(sourceCount===1?'source':'sources');
@@ -445,14 +445,8 @@ async function renderSourceCatalog(c,restore={}){
   for(const name of [...new Set(items.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b))){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
-  const issuesBySource=new Map();
-  for(const i of data.issues){
-   if(!i.source_id||(!i.image&&!i.cover_backup))continue;
-   if(!issuesBySource.has(i.source_id))issuesBySource.set(i.source_id,[]);
-   issuesBySource.get(i.source_id).push(i);
-  }
   const art=x=>{
-   const urls=issueCoverChoices(issuesBySource.get(x.configured_id)||[]);
+   const urls=[...(x.issue_covers||[])];
    if(x.cover_url&&!urls.includes(x.cover_url))urls.push(x.cover_url);
    if(x.preview_url&&!urls.includes(x.preview_url))urls.push(x.preview_url);
    if(!urls.length)return '';
@@ -546,11 +540,8 @@ async function renderSourceCatalog(c,restore={}){
  }catch(err){status.textContent=err.message;}
 }
 function sourceDetail(s){
- const issues=data.issues.filter(i=>i.source_id===s.id);
- const counts=new Map(), publicIds=new Set();
- for(const i of issues)counts.set(i.publication_id,(counts.get(i.publication_id)||0)+1);
- for(const i of data.issues)if(i.rights&&counts.has(i.publication_id))publicIds.add(i.publication_id);
- const publications=data.publications.filter(p=>counts.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name));
+ const publications=data.source_titles;
+ const issueCount=publications.reduce((sum,p)=>sum+p.n,0);
  const busy=['Queued','Scanning'].includes(s.status), disabled=s.enabled===0;
  const status=disabled?(busy?'Disabled · finishing scan':'Disabled'):s.status||'Not scanned';
  const failed=/^(?:Error:|No matching|Scan interrupted)/i.test(status);
@@ -561,15 +552,15 @@ function sourceDetail(s){
  }catch{}
  const scan=s.kind==='direct'||disabled?'':'<button type="button" class="source-text source-detail-scan" '+(busy?'disabled ':'')+'onclick="act(()=>api(\'/sources/'+s.id+'/scan\',\'POST\'))">'+sourceIcon('scan')+'<span>'+e(busy?s.status+'…':'Scan source')+'</span></button>';
  const rows=publications.map(p=>{
-  const n=counts.get(p.id);
-  return '<li><a href="'+(publicIds.has(p.id)?'/public-domain/':'/discover/')+p.id+'"><span>'+e(p.name)+'</span><small>'+n.toLocaleString()+' '+(n===1?'issue':'issues')+'</small>'+sourceIcon('details')+'</a></li>';
+  const n=p.n;
+  return '<li><a href="'+(p.public?'/public-domain/':'/discover/')+p.id+'"><span>'+e(p.name)+'</span><small>'+n.toLocaleString()+' '+(n===1?'issue':'issues')+'</small>'+sourceIcon('details')+'</a></li>';
  }).join('');
  return `<article class="source-detail" aria-labelledby="source-detail-title">
   <a class="source-detail-back" href="/admin/sources">← All sources</a>
   <div class="source-detail-heading"><h1 id="source-detail-title">${e(s.name)}</h1>
   <div class="source-detail-meta"><span class="pill">${e(kinds[s.kind]||s.kind)}</span>${s.category?'<span>'+e(s.category)+'</span>':''}${website}</div></div>
   <dl class="source-detail-summary">
-   <div><dt>Cataloged issues</dt><dd><strong>${issues.length.toLocaleString()}</strong></dd></div>
+   <div><dt>Cataloged issues</dt><dd><strong>${issueCount.toLocaleString()}</strong></dd></div>
    <div><dt>Last scan</dt><dd>${e(s.last_scan||'Not yet scanned')}</dd></div>
    <div class="source-detail-status"><dt>Status</dt><dd class="${failed?'source-detail-error':busy?'source-detail-active':''}">${e(status)}</dd></div>
   </dl>
@@ -619,7 +610,13 @@ function accountSettings(){
  <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
  </div></section>`;
 }
-function render(){const c=$('#content');$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'Sources',settings:'Settings',issues:'Issue',about:'About'})[section]||'Workspace';document.querySelectorAll('nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===section));if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));$('nav [data-view=about]').setAttribute('aria-current','page');return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=async ev=>{query=ev.target.value;matches=null;const token=++searchToken;renderCards();if(query.trim())try{const r=await api('/search?q='+encodeURIComponent(query.trim()));if(token===searchToken){matches=r;renderCards()}}catch(err){toast(err.message)}};renderCards()}return}
+function render(){const c=$('#content');$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'Sources',settings:'Settings',issues:'Issue',about:'About'})[section]||'Workspace';document.querySelectorAll('nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===section));if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));$('nav [data-view=about]').setAttribute('aria-current','page');return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=ev=>{
+ query=ev.target.value;matches=null;
+ const token=++searchToken;
+ clearTimeout(searchDelay);searchRequest?.abort();
+ renderCards();
+ if(query.trim())searchDelay=setTimeout(()=>lookupIssues(token),250);
+};renderCards()}return}
 if(section==='downloads'){downloadsView(c);return}
 if(section==='sources'){if(parts[2]==='catalog'){renderSourceCatalog(c);return}if(parts[2]==='new'){c.innerHTML=sourceForm();submit('#sourceForm',async x=>{const r=await api('/sources','POST',x);location.href='/admin/sources/'+r.id});return}if(id){const s=data.sources.find(x=>x.id===id);c.innerHTML=s?sourceDetail(s):'<p><a href="/admin/sources">← All sources</a></p>'+empty('Source not found.');return}renderSourceList(c);return}
 if(section==='settings'){c.innerHTML=`<div class="settings-page">`+heading('PREFERENCES','Settings','Manage your account, downloads, and PDF storage.')+accountSettings()+downloadSettings()+`<section class="settings-section" aria-labelledby="storage-settings-title"><h2 id="storage-settings-title">Storage</h2><form id="settingsForm"><label for="download-folder">Download directory</label><input id="download-folder" name="folder" value="${e(data.folder)}" required><p>Storage root: ${e(data.root)}</p><div class="formactions"><button class="primary">Save download directory</button></div></form><h3>Folder structure</h3><p>New issues are saved by publication and year. Printed season labels stay in the filenames.</p><pre>${e(data.folder)}/
@@ -667,9 +664,124 @@ async function addRemote(sid,n,button){const item=remoteResults?.items[n];if(!it
 function submit(sel,fn){$(sel).onsubmit=ev=>{ev.preventDefault();const x=Object.fromEntries(new FormData(ev.target));act(()=>fn(x))}}
 function queue(id){act(async()=>{const j=await api('/download/'+id,'POST');toast('Download queued');location.href='/downloads/'+j.id})}
 function removeSource(id){if(confirm('Remove this source? Existing issues and files are kept.'))act(async()=>{await api('/sources/'+id,'DELETE');location.href='/admin/sources'})}
-let refreshing=false;async function refresh(){if(refreshing)return;refreshing=true;try{const old=JSON.stringify(data);data=await api('/state'+(root==='indexer'?'?compact=true':isGroup&&id?'?about='+id:''));$('#libCount').textContent=root==='indexer'?data.library_count:data.issues.filter(x=>x.downloaded).length;$('#jobCount').textContent=data.jobs.filter(active).length;$('#sideFolder').textContent=data.folder;if(!ready){ready=true;render()}else if(old!==JSON.stringify(data)){if(root==='indexer'){if(parts[1]!=='remote')loadIndex();}else if(isGroup){renderCards()}else if(section==='settings'){scanStatus()}else if(section==='whats-new'||section==='files'||section==='downloads'||(section==='sources'&&parts[2]!=='new')||(root==='issues'&&id&&!mode)){render()}}}catch(err){if(!ready)$('#content').textContent='Could not load RDM: '+err.message}finally{refreshing=false}}
-if(root==='about'){document.title='About RDM · Reading Discovery Manager';render();api('/state?compact=true').then(s=>{$('#libCount').textContent=s.library_count;$('#jobCount').textContent=s.jobs.filter(active).length;$('#sideFolder').textContent=s.folder}).catch(()=>{});}else{refresh();setInterval(refresh,1500);}
-
+const scope=section==='sources'?(id?'source':parts[2]?'meta':'sources'):
+ root==='indexer'||(root==='public-domain'&&!isGroup)?'index':
+ root==='downloads'?'downloads':root==='whats-new'?'updates':
+ root==='files'?'files':root==='issues'&&id?'issue':
+ root==='library'?'library':isGroup?(id?'publication':publicOverview?'public':'discover'):'meta';
+const stateParams=new URLSearchParams({scope,item:id||0});
+const isLarge=['discover','public','library','updates'].includes(scope);
+const dependencies={
+ sources:['sources','issues'],source:['sources','issues','publications'],
+ discover:['issues','sources','covers'],public:['issues','covers'],
+ publication:['issues','covers','publications'],library:['issues','covers','publications'],
+ issue:['issues','covers'],files:['issues'],updates:['issues','jobs'],downloads:['jobs'],
+ index:['issues','sources'],
+};
+let searchDelay,searchRequest;
+async function lookupIssues(token){
+ const controller=new AbortController();
+ searchRequest=controller;
+ try{
+  const ids=await api('/search?'+new URLSearchParams({...Object.fromEntries(stateParams),q:query.trim()}),
+    'GET',undefined,controller.signal);
+  if(token===searchToken){matches=new Set(ids);renderCards()}
+ }catch(err){if(err.name!=='AbortError'&&!signingIn)toast(err.message)}
+}
+let refreshing=null,pollTimer,polling=false,lastSnapshot=0,failures=0;
+function updateBadges(snapshot){
+ $('#libCount').textContent=snapshot.library_count;
+ $('#jobCount').textContent=snapshot.active_jobs.length;
+ $('#sideFolder').textContent=snapshot.folder;
+}
+function refresh(){
+ if(refreshing)return refreshing;
+ refreshing=(async()=>{
+  try{
+   const next=await api('/state?'+stateParams);
+   data=next;lastSnapshot=Date.now();
+   updateBadges(next);
+   if(!ready){ready=true;render()}
+   else if(root==='indexer'){if(parts[1]!=='remote')loadIndex()}
+   else if(isGroup&&$('#cards')){
+    // Keep filter controls and their focus; refresh the public-domain decade choices.
+    const filter=$('#decade');
+    if(filter){
+     const years=[...new Set(data.issues.filter(i=>i.rights&&/^\d{4}/.test(i.date)).map(i=>Math.floor(Number(i.date.slice(0,4))/10)*10))];
+     years.sort((a,b)=>publicOverview?a-b:b-a);
+     filter.replaceChildren(new Option('All decades',''),...years.map(y=>new Option(y+'s',y)));
+     filter.value=decade;
+     if(!filter.value)decade='';
+    }
+    renderCards();
+    if(query.trim()){clearTimeout(searchDelay);searchRequest?.abort();lookupIssues(++searchToken)}
+   }
+   else if(section==='settings')scanStatus();
+   else if(['sources','source','downloads','updates','files'].includes(scope)||(scope==='issue'&&!mode)||(isGroup&&!$('#cards')))render();
+  }catch(err){
+   if(!ready&&!signingIn)$('#content').textContent='Could not load RDM: '+err.message;
+   throw err;
+  }finally{refreshing=null}
+ })();
+ return refreshing;
+}
+const jobProgress=jobs=>JSON.stringify(jobs.map(j=>[j.id,j.status,j.total?Math.floor(j.received/j.total*100):0]));
+function planPoll(){
+ clearTimeout(pollTimer);
+ if(!signingIn&&!document.hidden){
+  const transferring=root==='downloads'&&data.active_jobs?.some(j=>j.status!=='queued');
+  pollTimer=setTimeout(poll,Math.min(60000,(transferring?2000:root==='downloads'?5000:8000)*2**failures));
+ }
+}
+async function poll(){
+ if(polling||signingIn||document.hidden)return;
+ polling=true;
+ try{
+  if(!ready){await refresh();return}
+  if(refreshing)return;
+  const current=data;
+  const snapshot=await api('/activity'+(section==='settings'?'?scan=true':''));
+  if(refreshing||data!==current)return;
+  updateBadges(snapshot);
+  const stale=(dependencies[scope]||[]).some(key=>snapshot.revisions[key]!==data.revisions[key]);
+  if(stale&&(!isLarge||Date.now()-lastSnapshot>=30000)){
+   await refresh();
+  }else{
+   const before=scope==='downloads'?JSON.stringify(data.active_jobs):jobProgress(data.active_jobs);
+   const after=scope==='downloads'?JSON.stringify(snapshot.active_jobs):jobProgress(snapshot.active_jobs);
+   const pauseChanged=data.download_paused!==snapshot.download_paused;
+   data.active_jobs=snapshot.active_jobs;
+   data.daily_scan=snapshot.daily_scan;
+   data.download_paused=snapshot.download_paused;
+   data.library_count=snapshot.library_count;
+   data.folder=snapshot.folder;
+   if(scope==='downloads'){
+    data.jobs=[...snapshot.active_jobs.filter(j=>!id||j.id===id),...data.jobs.filter(j=>!active(j))];
+    if(before!==after||pauseChanged)render();
+   }else if(scope!=='updates'){
+    data.jobs=snapshot.active_jobs;
+    if(before!==after){
+     if(isGroup&&id)renderCards();
+     else if(scope==='issue'&&!mode)render();
+     else if(root==='indexer'&&parts[1]!=='remote')loadIndex();
+    }
+   }
+   if(section==='settings')scanStatus();
+  }
+  failures=0;
+ }catch{failures=Math.min(failures+1,4)}
+ finally{polling=false;planPoll()}
+}
+if(root==='about'){
+ document.title='About RDM · Reading Discovery Manager';render();
+ api('/activity').then(updateBadges).catch(()=>{});
+}else{
+ refresh().catch(()=>{}).finally(planPoll);
+ document.addEventListener('visibilitychange',()=>{
+  clearTimeout(pollTimer);
+  if(!document.hidden)poll();
+ });
+}
 const indexParams=new URLSearchParams(location.search);
 const ix=(k,d='')=>indexParams.get(k)??d;
 function opt(value,label,selected){return `<option value="${e(value)}" ${String(value)===String(selected)?'selected':''}>${e(label)}</option>`}
