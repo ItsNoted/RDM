@@ -13,7 +13,7 @@ CBR_BUNDLE = Path(__file__).with_name('comic-cbr-catalog.json')
 URL = 'https://raw.githubusercontent.com/ItsNoted/RDM/main/app/comic-catalog.json'
 ART = URL.rsplit('/', 1)[0]
 LIMIT = 1024 * 1024
-INTERVAL = 6 * 60 * 60
+INTERVAL = 2 * 60 * 60
 RESERVED = {'pepper-and-carrot','amoeba-adventures','prometheus-the-protoplasm','nier',
             'premier-pulp-comics','astrobiology-graphic-histories','fodongo','wolfs-head',
             'gotb-infrastructure-comics','wintermoot','veefriends','space-ranger-fred'}
@@ -110,7 +110,15 @@ def merge(base, incoming):
     return list(by_slug.values())
 
 def rows(data):
-    return list(reversed(merge(list(reversed(feed_rows(data))), read(CBR_BUNDLE,cbr=True))))
+    combined=merge(list(reversed(feed_rows(data))), read(CBR_BUNDLE,cbr=True))
+
+    def added_order(series):
+        sid=series['catalog_id']
+        # TF2 used reserved file IDs, but entered after PDF catalog #38
+        # and before #39. New sources use the next chronological ID.
+        return (38 if sid in {901,902} else sid, sid)
+
+    return sorted(combined,key=added_order,reverse=True)
 
 def feed_rows(data):
     base=read(BUNDLE)

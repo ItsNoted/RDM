@@ -98,6 +98,48 @@ class OptionalComicCatalogTests(TestCase):
             self.assertEqual(client.get('/api/comics/transfers').json(),[])
             self.assertFalse(any((path/'comics').iterdir()))
 
+    def test_recent_catalog_additions_rank_above_the_historical_mixed_batch(self):
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)
+            source=comic_catalog.read(comic_catalog.BUNDLE)[0]
+            newest=deepcopy(source)
+            newest.update(slug='new-test-source', catalog_id=250,
+                          cover='/static/comic-catalog-covers/new-test-source.webp',
+                          run_year=1930)
+            (path/'comic-catalog-cache.json').write_text(json.dumps({'version':1,'series':[newest]}))
+            app=FastAPI()
+            with patch.dict(os.environ, {'RDM_COMICS_ROOT': str(path/'comics'),
+                                         'RDM_CATALOG_AUTO_CHECK': '0'}):
+                comics.register(app,path,lambda *_a,**_kw:self.fail('Unexpected network request'),
+                                paused=lambda:False,auto_clear=lambda:False)
+            rows=TestClient(app).get('/api/comics?catalog=1').json()['series_list']
+            ids=[s['catalog_id'] for s in rows if s.get('optional')]
+            self.assertEqual(ids[0],250)
+            self.assertGreater(ids.index(902),ids.index(39))
+            self.assertEqual(ids[ids.index(902):ids.index(902)+3],[902,901,38])
+            self.assertTrue(all(s.get('optional') for s in rows[:len(ids)]))
+            self.assertTrue(all(not s.get('optional') for s in rows[len(ids):]))
+
+    def test_comic_feed_rechecks_only_after_two_hours(self):
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)
+            cache=path/'comic-catalog-cache.json'
+            cache.write_text('{}')
+            os.utime(cache,(100,100))
+            with patch.dict(os.environ, {'RDM_CATALOG_AUTO_CHECK':'1'}), \
+                 patch.object(comic_catalog.time,'time',return_value=100), \
+                 patch.object(comic_catalog.time,'monotonic',return_value=10) as now, \
+                 patch.object(comic_catalog.threading,'Thread') as worker:
+                updates=comic_catalog.Updates(path,lambda *_a,**_kw:None)
+                now.return_value=7209
+                self.assertFalse(updates.kick())
+                worker.assert_not_called()
+                now.return_value=7210
+                self.assertTrue(updates.kick())
+                worker.return_value.start.assert_called_once()
+                self.assertEqual(updates.next,14410)
+                updates.lock.release()
+
     def test_feed_keeps_previous_sources_and_rejects_unsafe_changes(self):
         current=comic_catalog.read(comic_catalog.BUNDLE)
         first=deepcopy(current[0]); first['catalog_id']=250;first['slug']='new-example';first['cover']='/static/comic-catalog-covers/new-example.webp'

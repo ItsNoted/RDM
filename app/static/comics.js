@@ -85,6 +85,7 @@
  let live=null;
  const titleURL = (series=live) => common+'/'+series.slug;
  const allSeries=()=>[live,...(live.series_list||[])];
+ const sourcesNewestFirst=()=>allSeries().slice().sort((a,b)=>Number(Boolean(b.optional))-Number(Boolean(a.optional)));
  const issueById=number=>allSeries().flatMap(s=>s.issues||[]).find(issue=>issue.number===Number(number));
  function renderFileView(){
   const title=live.title+' ('+live.run_year+')';
@@ -97,7 +98,7 @@
  }
  const freeComicTag=s=>(s.free===true?'<span class="tag free" title="Free to download">Free</span>':'')+(s.verified===true?' <span class="tag" title="Complete issues verified by download">Verified</span>':'');
  function renderSources(){
-  const sources=allSeries().filter(s=>s.added);
+  const sources=sourcesNewestFirst().filter(s=>s.added);
   const count=sources.length, issues=sources.reduce((n,s)=>n+Number(s.count),0);
   const summary='<strong>'+issues+'</strong> cataloged '+(issues===1?'issue':'issues')+' across <strong>'+count+'</strong> configured comic '+(count===1?'source':'sources');
   const rows=sources.map(s=>'<li><div class="source-list-name"><a href="'+titleURL(s)+'">'+esc(s.title)+'</a><small>'+(s.format==='PDF'?'Curated PDF archive':s.format==='Mixed'?'PDF and CBZ archive':'Publisher archive')+' · '+esc(s.license)+' '+freeComicTag(s)+'</small></div><div class="source-list-count">'+plural(Number(s.count),'issue')+'</div><div class="source-list-status">'+plural(Number(s.saved),'saved comic')+'</div><div class="source-list-actions">'+(s.slug===live.slug?'<button class="source-text" type="button" data-comic-scan aria-label="Rescan '+esc(s.title)+'"><span>Rescan</span></button>':'')+'<a class="source-text" href="'+titleURL(s)+'">View issues</a></div></li>').join('');
@@ -124,7 +125,7 @@
   const grid='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
   const list='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01';
   const control=(mode,path,label)=>'<button type="button" aria-pressed="'+(layout===mode)+'" data-comic-layout="'+mode+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+label+'</span></button>';
-  const sources=allSeries().slice().sort((a,b)=>Number(Boolean(b.optional))-Number(Boolean(a.optional)));
+  const sources=sourcesNewestFirst();
   const total=sources.reduce((n,s)=>n+Number(s.count||0),0);
   const rows=sources.map((s,index)=>{
    let host='';try{host=new URL(s.source).hostname}catch{}
@@ -137,7 +138,7 @@
    const count=s.count?plural(Number(s.count),'issue'):'Issue count not yet checked';
    return '<li data-index="'+index+'" data-year="'+Number(s.run_year||0)+'" data-added="'+(s.added?'yes':'')+'" data-tone="'+(s.format==='PDF'?'violet':'mint')+'" data-match="'+esc([s.title,host,s.description,s.license,s.run_year].join(' ').toLowerCase())+'"><div class="source-catalog-content">'+cover+'<div class="source-catalog-kicker"><span>'+kind+'</span>'+freeComicTag(s)+'</div><strong class="source-catalog-name">'+esc(s.title)+'</strong><small class="source-catalog-host">'+esc(host)+'</small><p class="source-catalog-description">'+esc(s.description)+'</p></div><div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>'+count+'</b><span class="source-catalog-year" title="Series start year">· '+(s.run_year?'Started '+esc(s.run_year):'Year unknown')+'</span></div></div>'+action+'</div></li>';
   }).join('');
-  content.innerHTML='<section class="source-pack-page" aria-labelledby="source-pack-title"><a class="source-detail-back" href="/admin/sources/comics">← All sources</a><div class="source-list-header"><div><h1 id="source-pack-title">Source Catalog</h1><p><strong>'+total+'</strong> issues across <strong>'+sources.length+'</strong> comic sources</p></div><div class="source-catalog-layout" role="group" aria-label="Catalog layout">'+control('grid',grid,'Grid')+control('list',list,'List')+'</div></div><div class="source-filter-row"><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…" value="'+esc(catalogQuery)+'"><select data-comic-filter aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option></select></div>'+tabs('/admin/sources/catalog',catalog)+'<div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite"></p><div class="source-catalog-tools"><select data-comic-order aria-label="Sort source catalog"><option value="">Catalog order</option><option value="new">Start year: newest first</option><option value="old">Start year: oldest first</option></select></div></div><p role="status" data-comic-status></p><ul class="source-pack-results" data-layout="'+layout+'">'+rows+'</ul></section>';
+  content.innerHTML='<section class="source-pack-page" aria-labelledby="source-pack-title"><a class="source-detail-back" href="/admin/sources/comics">← All sources</a><div class="source-list-header"><div><h1 id="source-pack-title">Source Catalog</h1><p><strong>'+total+'</strong> issues across <strong>'+sources.length+'</strong> comic sources</p></div><div class="source-catalog-layout" role="group" aria-label="Catalog layout">'+control('grid',grid,'Grid')+control('list',list,'List')+'</div></div><div class="source-filter-row"><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…" value="'+esc(catalogQuery)+'"><select data-comic-filter aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option></select></div>'+tabs('/admin/sources/catalog',catalog)+'<div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite"></p><div class="source-catalog-tools"><select data-comic-order aria-label="Sort source catalog"><option value="">Recently added</option><option value="new">Start year: newest first</option><option value="old">Start year: oldest first</option></select></div></div><p role="status" data-comic-status></p><ul class="source-pack-results" data-layout="'+layout+'">'+rows+'</ul></section>';
   content.querySelector('[data-comic-filter]').value=catalogFilter;
   content.querySelector('[data-comic-order]').value=catalogSort;
   filterComicCatalog();
