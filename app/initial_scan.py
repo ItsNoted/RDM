@@ -3,6 +3,7 @@ import logging
 import threading
 
 LOG = logging.getLogger(__name__)
+PAUSE_BETWEEN_SCANS = 1.0
 SKIP_KINDS = frozenset({'direct', 'pdfmagaz', 'freemagazinespdf'})
 
 
@@ -58,6 +59,8 @@ class InitialScan:
         while not self.stop.is_set():
             try:
                 if self.run_next():
+                    if self.stop.wait(PAUSE_BETWEEN_SCANS):
+                        return
                     continue
             except Exception:
                 LOG.exception('Could not process initial scan queue')

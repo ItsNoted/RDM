@@ -1,4 +1,4 @@
-import os, tempfile, unittest, sqlite3
+import os, tempfile, unittest, sqlite3, threading, time
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
@@ -93,6 +93,74 @@ class TestMDM(unittest.TestCase):
             with self.assertRaises(m.HTTPException) as exc:
                 m.add_catalog_source('not-a-source-key')
             self.assertEqual(exc.exception.status_code,404)
+
+    def test_add_all_new_is_idempotent_and_retains_existing_settings(self):
+        dated='2026-12-23T10:05:00Z'
+        def entry(name, batch=None, day=None, kind='publisher'):
+            return dict(name=name,url='https://example.org/'+name,kind=kind,category='Computing & Gaming',
+                        starter=False,enabled=True,catalog_batch=batch,added_on=day)
+        pack={'keep':entry('keep',dated),'first':entry('first',dated),'second':entry('second',dated),
+              'older':entry('older',day='2026-12-23'),'direct':entry('direct',dated,kind='direct')}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'bulk.sqlite3'), patch.object(m,'SOURCE_PACK_BY_KEY',pack), patch.object(m.initial_scanner,'start'), patch.object(m.initial_scanner,'notify') as notify, patch.object(m.daily_scanner,'start'):
+            m.init()
+            keep=m.source('Customized',pack['keep']['url'],'publisher','Science & Technology')
+            m.set_source_enabled(keep,m.SourceEnabled(enabled=False))
+            original=m.sql('SELECT * FROM sources WHERE id=?',(keep,),True)
+            with TestClient(m.app,base_url='http://localhost') as guest:
+                self.assertEqual(guest.post('/api/sources/catalog/add-all-new',json={'batch':dated}).status_code,401)
+            with signed_in() as client:
+                path='/api/sources/catalog/add-all-new'
+                self.assertEqual(client.post(path,json={'batch':'2026-12-23'}).status_code,409)
+                response=client.post(path,json={'batch':dated})
+                self.assertEqual(response.status_code,200,response.text)
+                added=response.json()
+                self.assertEqual((added['added'],added['queued']),(3,2))
+                self.assertEqual(added['source_ids']['keep'],keep)
+                self.assertNotIn('older',added['source_ids'])
+                self.assertIsNone(m.sql('SELECT id FROM sources WHERE url=?',(pack['older']['url'],),True))
+                self.assertEqual(m.sql('SELECT * FROM sources WHERE id=?',(keep,),True),original)
+                repeat=client.post(path,json={'batch':dated}).json()
+                self.assertEqual(repeat,{'added':0,'queued':0,'source_ids':added['source_ids']})
+                self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
+            notify.assert_called_once()
+
+    def test_initial_scan_cadence_serializes_outbound_source_work(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'paced.sqlite3'):
+            m.init()
+            first=m.source('First fixture','https://example.org/first','publisher','Computing & Gaming',queue_initial=True)
+            second=m.source('Second fixture','https://example.org/second','publisher','Computing & Gaming',queue_initial=True)
+            manual=m.source('Manual fixture','https://example.org/manual','publisher','Computing & Gaming')
+            entered=threading.Event()
+            release=threading.Event()
+            done=threading.Event()
+            log=[]
+            def mock_scan(sid):
+                log.append(('start',sid,time.monotonic()))
+                if sid==first:
+                    entered.set()
+                    release.wait(5)
+                m.sql("UPDATE sources SET status='1 PDF links found' WHERE id=?",(sid,))
+                log.append(('end',sid,time.monotonic()))
+                if sid==second: done.set()
+            worker=m.initial_scan.InitialScan(m.sql,m.lock,mock_scan,lambda:False)
+            worker.start()
+            try:
+                self.assertTrue(entered.wait(4))
+                for start in (lambda:m.scan_source(manual),m.scan_all):
+                    with self.assertRaises(m.HTTPException) as ex:
+                        start()
+                    self.assertEqual(ex.exception.status_code,409)
+                self.assertEqual([(step,sid) for step,sid,_ in log],[('start',first)])
+                release.set()
+                self.assertTrue(done.wait(5))
+                self.assertEqual([(step,sid) for step,sid,_ in log],[
+                    ('start',first),('end',first),('start',second),('end',second)])
+                self.assertGreaterEqual(log[2][2]-log[1][2],0.95)
+                self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
+            finally:
+                release.set()
+                worker.close()
+                worker.thread.join(3)
 
     def test_initial_scan_waits_for_manual_scan_batch(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'manual.sqlite3'):
