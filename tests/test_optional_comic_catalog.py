@@ -86,7 +86,7 @@ class OptionalComicCatalogTests(TestCase):
                 self.assertEqual(kwargs['no_redirects'],True)
                 return Response()
             updater=comic_catalog.Updates(tmp,fetch);updater.lock.acquire();updater.refresh()
-            self.assertEqual(len(comic_catalog.rows(tmp)),len(current)+1)
+            self.assertEqual(len(comic_catalog.feed_rows(tmp)),len(current)+1)
             cache=(tmp/'comic-catalog-cache.json').read_bytes()
             first['issues'][0]['url']='https://127.0.0.1/private.pdf'
             data=json.dumps({'version':1,'series':[first]}).encode()

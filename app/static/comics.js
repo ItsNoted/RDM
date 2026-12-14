@@ -100,11 +100,11 @@
   const sources=allSeries().filter(s=>s.added);
   const count=sources.length, issues=sources.reduce((n,s)=>n+Number(s.count),0);
   const summary='<strong>'+issues+'</strong> cataloged '+(issues===1?'issue':'issues')+' across <strong>'+count+'</strong> configured comic '+(count===1?'source':'sources');
-  const rows=sources.map(s=>'<li><div class="source-list-name"><a href="'+titleURL(s)+'">'+esc(s.title)+'</a><small>'+(s.format==='PDF'?'Curated PDF archive':'Publisher archive')+' · '+esc(s.license)+' '+freeComicTag(s)+'</small></div><div class="source-list-count">'+plural(Number(s.count),'issue')+'</div><div class="source-list-status">'+plural(Number(s.saved),'saved comic')+'</div><div class="source-list-actions">'+(s.slug===live.slug?'<button class="source-text" type="button" data-comic-scan aria-label="Rescan '+esc(s.title)+'"><span>Rescan</span></button>':'')+'<a class="source-text" href="'+titleURL(s)+'">View issues</a></div></li>').join('');
+  const rows=sources.map(s=>'<li><div class="source-list-name"><a href="'+titleURL(s)+'">'+esc(s.title)+'</a><small>'+(s.format==='PDF'?'Curated PDF archive':s.format==='Mixed'?'PDF and CBZ archive':'Publisher archive')+' · '+esc(s.license)+' '+freeComicTag(s)+'</small></div><div class="source-list-count">'+plural(Number(s.count),'issue')+'</div><div class="source-list-status">'+plural(Number(s.saved),'saved comic')+'</div><div class="source-list-actions">'+(s.slug===live.slug?'<button class="source-text" type="button" data-comic-scan aria-label="Rescan '+esc(s.title)+'"><span>Rescan</span></button>':'')+'<a class="source-text" href="'+titleURL(s)+'">View issues</a></div></li>').join('');
   const row=rows?'<ul class="source-list comic-source-list" aria-label="Configured comic sources">'+rows+'</ul>':'<p class="source-list-note comic-sources-empty">No comic sources configured. <a href="'+catalog+'">Browse the comic catalog</a> to add one.</p>';
   content.innerHTML='<div class="source-list-page">'+RdmLibraryShell.header('comics','sources')+
     '<div class="source-list-header sources-shared-tools"><div><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><a class="source-text" href="'+catalog+'">Browse source catalog</a></div></div>'+
-    '<p class="source-list-note">Comic scans find issues without downloading them. Curated PDF archives list individually verified files.</p>'+row+'<p class="source-list-note" role="status" data-comic-status></p></div>';
+    '<p class="source-list-note">Comic scans find issues without downloading them. Curated archives list individually verified files.</p>'+row+'<p class="source-list-note" role="status" data-comic-status></p></div>';
  }
  let catalogQuery='', catalogFilter='', catalogSort='';
  function filterComicCatalog(){
@@ -128,7 +128,7 @@
   const total=sources.reduce((n,s)=>n+Number(s.count||0),0);
   const rows=sources.map((s,index)=>{
    let host='';try{host=new URL(s.source).hostname}catch{}
-   const kind=s.format==='PDF'?'PDF archive':'Publisher archive';
+   const kind=s.format==='PDF'?'PDF archive':s.format==='Mixed'?'PDF and CBZ archive':'Publisher archive';
    const href=titleURL(s);
    const action=s.added?'<a class="source-catalog-action is-added" href="'+href+'" aria-label="'+esc('View '+s.title)+'">Added</a>':
     s.slug===live.slug?'<button type="button" class="source-catalog-action" data-comic-scan aria-label="'+esc('Add '+s.title)+'"><span>Add</span></button>':

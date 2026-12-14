@@ -4,3 +4,6 @@ uvicorn==0.48.0
 requests==2.32.5
 beautifulsoup4==4.14.3
 PyMuPDF==1.26.7
+
+libarchive-c==5.3
+Pillow==13.0.0

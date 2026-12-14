@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "series": [
+    {
+      "slug": "team-fortress-2-main-comics",
+      "catalog_id": 901,
+      "title": "Team Fortress 2: Main Comics",
+      "run_year": 2013,
+      "source": "https://www.teamfortress.com/comics.php",
+      "description": "Valve\u2019s seven-issue story follows the mercenaries after Mann Co. changes hands. The three later issues save as CBZ.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/team-fortress-2-main-comics.webp",
+      "hosts": [
+        "steamcdn-a.akamaihd.net"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 68,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/tf01_ring_of_fired/download/tf01_ring_of_fired.pdf?v=1",
+          "title": "Ring of Fired"
+        },
+        {
+          "issue_number": 2,
+          "pages": 70,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/tf02_unhappy_returns/download/tf02_unhappy_returns.pdf?v=1",
+          "title": "Unhappy Returns"
+        },
+        {
+          "issue_number": 3,
+          "pages": 75,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/tf03_cold_day_in_hell/download/tf03_cold_day_in_hell.pdf?v=1",
+          "title": "A Cold Day in Hell"
+        },
+        {
+          "issue_number": 4,
+          "pages": 113,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/tf04_blood_in_the_water/download/tf04_blood_in_the_water.pdf?v=2",
+          "title": "Blood in the Water"
+        },
+        {
+          "issue_number": 5,
+          "pages": 80,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/tf05_old_wounds/download/tfcomics5.cbr?v=2",
+          "title": "Old Wounds"
+        },
+        {
+          "issue_number": 6,
+          "pages": 274,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/tf06_thenakedandthedead/download/tf2_thenakedandthedead.cbr?v=4",
+          "title": "The Naked and the Dead"
+        },
+        {
+          "issue_number": 7,
+          "pages": 330,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/tf07_thedayshavewornaway/download/tf2_thedayshavewornaway.cbr?v=4",
+          "title": "The Days Have Worn Away"
+        }
+      ]
+    },
+    {
+      "slug": "team-fortress-2-update-comics",
+      "catalog_id": 902,
+      "title": "Team Fortress 2: Update Comics",
+      "run_year": 2012,
+      "source": "https://www.teamfortress.com/comics.php",
+      "description": "Eight full, downloadable tie-in stories from Valve\u2019s game updates. Other web-only strips are not part of this selection.",
+      "license": "Publisher-hosted",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/team-fortress-2-update-comics.webp",
+      "hosts": [
+        "steamcdn-a.akamaihd.net"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 43,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/bloodbrothers/download/alamosuspenstories.pdf",
+          "title": "Blood Brothers"
+        },
+        {
+          "issue_number": 2,
+          "pages": 33,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/fateworsethanchess/download/fateworsethanchess.pdf",
+          "title": "A Fate Worse Than Chess"
+        },
+        {
+          "issue_number": 3,
+          "pages": 19,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/doommates/download/doommates.pdf",
+          "title": "Doom-Mates"
+        },
+        {
+          "issue_number": 4,
+          "pages": 20,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/gravematters/download/gravematters.pdf?v=1",
+          "title": "Grave Matters"
+        },
+        {
+          "issue_number": 5,
+          "pages": 28,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/shadowboxers/download/shadowboxers.pdf?v=1",
+          "title": "Shadow Boxers"
+        },
+        {
+          "issue_number": 6,
+          "pages": 18,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/thecontract/download/thecontract.cbr?v=1",
+          "title": "The Contract"
+        },
+        {
+          "issue_number": 7,
+          "pages": 12,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/bloodmoney/download/bloodmoney.cbr?v=1",
+          "title": "Blood Money"
+        },
+        {
+          "issue_number": 8,
+          "pages": 53,
+          "url": "https://steamcdn-a.akamaihd.net/apps/tf2/theshowdown/download/tf2_the_showdown.cbr",
+          "title": "The Showdown"
+        }
+      ]
+    }
+  ]
+}

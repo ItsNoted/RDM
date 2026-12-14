@@ -4,6 +4,8 @@ import re
 import json
 import secrets
 import time
+import subprocess
+import zipfile
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -15,6 +17,7 @@ from fastapi.responses import FileResponse, Response
 
 import storage_layout
 import comic_catalog
+import comic_cbr
 
 MANIFEST = 'comic-pdf-sources.json'
 MAX_BYTES = 320 * 1024 * 1024
@@ -85,14 +88,15 @@ def collection(root, data):
             n=issue['issue_number']; uid=(series['catalog_id'] if series.get('optional') else KNOWN[series['slug']][0])*1000+n
             edition=issue.get('edition') or f'#{n:03d}'
             if not re.fullmatch(r'[\w #.-]{1,32}',edition): raise ValueError('Invalid comic edition')
-            filename=f'{folder} {edition}.pdf'
+            cbr=urlsplit(issue['url']).path.lower().endswith('.cbr')
+            filename=f'{folder} {edition}.'+('cbz' if cbr else 'pdf')
             dest=storage_layout.ensure_within(root/folder/filename,root)
             try: size=dest.stat().st_size if dest.is_file() else 0
             except OSError: size=0
-            return {**issue,'hosts':series.get('hosts'),'number':uid,'series':series['title'],'slug':series['slug'],'format':'PDF','filename':filename,
+            return {**issue,'hosts':series.get('hosts'),'number':uid,'series':series['title'],'slug':series['slug'],'format':('CBZ' if cbr else 'PDF'),'filename':filename,
                     'cover':f'/api/comics/issues/{uid}/pages/1' if size else '', 'saved':bool(size),'size_bytes':size,'dest':dest}
         series['issues']=[issue_row(issue) for issue in series['issues']]
-        series.update(count=len(series['issues']),added=comic_catalog.enabled(data,series),format='PDF',saved=sum(i['saved'] for i in series['issues']),
+        series.update(count=len(series['issues']),added=comic_catalog.enabled(data,series),format=('Mixed' if any(i['format']=='CBZ' for i in series['issues']) else 'PDF'),saved=sum(i['saved'] for i in series['issues']),
                     cover=comic_catalog.cover_for(series) if series.get('optional') else comic_catalog.starter_cover(series['slug']))
         return series
     return [public(series) for series in [*comic_catalog.rows(data),*rows(data)]]
@@ -137,38 +141,62 @@ def save(issue,fetch,progress):
         return
     dest.parent.mkdir(parents=True,exist_ok=True)
     temp=dest.parent/('.comic-pdf-'+secrets.token_hex(12))
+    cbr=issue.get('format')=='CBZ'
+    converted=dest.parent/('.comic-cbz-'+secrets.token_hex(12))
     try:
-        limit=380*1024*1024 if issue['slug']=='spiral-accord-book-one' else MAX_BYTES
-        deadline=time.monotonic()+240
+        limit=comic_cbr.MAX_ARCHIVE if cbr else (380*1024*1024 if issue['slug']=='spiral-accord-book-one' else MAX_BYTES)
+        deadline=time.monotonic()+(600 if cbr else 240)
         with downloadable(issue,fetch) as response,temp.open('xb') as out:
             total=response.headers.get('Content-Length') or ''
             total=int(total) if total.isdigit() else 0
             if total>limit:
-                raise ValueError('Comic PDF exceeds the size limit')
+                raise ValueError('Comic file exceeds the size limit')
             n=0; last=0
             for chunk in response.iter_content(128*1024):
                 n+=len(chunk)
                 if n>limit or time.monotonic()>deadline:
-                    raise ValueError('Comic PDF exceeded its limits')
-                if n==len(chunk) and not chunk.startswith(b'%PDF-'):
-                    raise ValueError('Comic source did not return a PDF')
+                    raise ValueError('Comic file exceeded its limits')
+                if n==len(chunk) and not chunk.startswith(comic_cbr.MAGIC if cbr else b'%PDF-'):
+                    raise ValueError('Comic source did not return the expected file type')
                 out.write(chunk)
-                step=min(99,int(100*n/total)) if total else 0
+                step=min(85 if cbr else 99,int((85 if cbr else 100)*n/total)) if total else 0
                 if step>last:
                     progress(step);last=step
             if total and total!=n:
-                raise ValueError('Truncated comic PDF')
-        with verified_document(temp,issue['pages']) as doc:
-            render_page(doc,1);render_page(doc,doc.page_count)
-        os.link(temp,dest,follow_symlinks=False)
+                raise ValueError('Truncated comic download')
+        if cbr:
+            progress(85)
+            try:
+                comic_cbr.convert(temp,converted,issue['pages'])
+            except subprocess.TimeoutExpired as err:
+                raise ValueError('Comic conversion took too long') from err
+            with zipfile.ZipFile(converted) as zip_file:
+                comic_cbr.pages(zip_file,issue['pages'])
+            progress(99)
+            os.link(converted,dest,follow_symlinks=False)
+        else:
+            with verified_document(temp,issue['pages']) as doc:
+                render_page(doc,1);render_page(doc,doc.page_count)
+            os.link(temp,dest,follow_symlinks=False)
     finally:
         temp.unlink(missing_ok=True)
+        converted.unlink(missing_ok=True)
 
 def reader(issue):
+    if issue.get('format')=='CBZ':
+        with zipfile.ZipFile(issue['dest']) as archive:
+            total=len(comic_cbr.pages(archive,issue['pages']))
+        return dict(number=issue['issue_number'],title=issue['title'],series=issue['series'],pages=total,edition=issue.get('edition'))
     with verified_document(issue['dest'],issue['pages']) as doc:
         return dict(number=issue['issue_number'],title=issue['title'],series=issue['series'],pages=doc.page_count,edition=issue.get('edition'))
 
 def page(issue, number):
+    if issue.get('format')=='CBZ':
+        with zipfile.ZipFile(issue['dest']) as archive:
+            entry=comic_cbr.pages(archive,issue['pages']).get(number)
+            if entry is None:raise HTTPException(404,'Comic page not found')
+            b,mime=archive.read(entry[0]),entry[1]
+        return Response(b,media_type=mime,headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
     with verified_document(issue['dest'],issue['pages']) as doc:
         if not 1<=number<=doc.page_count:
             raise HTTPException(404,'Comic page not found')
@@ -176,4 +204,4 @@ def page(issue, number):
     return Response(b,media_type='image/jpeg',headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
 
 def file(issue):
-    return FileResponse(issue['dest'],filename=issue['filename'],media_type='application/pdf')
+    return FileResponse(issue['dest'],filename=issue['filename'],media_type='application/vnd.comicbook+zip' if issue.get('format')=='CBZ' else 'application/pdf')
