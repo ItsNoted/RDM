@@ -8,6 +8,8 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 
 > [!NOTE]
 > **RDM is built for discovery, not as a reading app.** Use it to find reading material, browse available issues, and organize the PDFs you save. You can open a PDF in RDM, but it doesn’t replace your preferred reader.
+>
+> **For reading:** [Okular](https://okular.kde.org/) is a free, open-source desktop PDF reader for Windows and Linux. [Komga](https://komga.org/) is a self-hosted web app for reading PDFs in your browser.
 
 | Page | What it does |
 | --- | --- |
