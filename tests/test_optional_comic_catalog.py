@@ -17,7 +17,7 @@ import comics
 class OptionalComicCatalogTests(TestCase):
     def test_thumbnails_and_counts(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)
-        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(20,143))
+        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(21,148))
         for s in catalog:
             self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
             self.assertEqual(comic_catalog.cover_for(s),s['cover'])
@@ -37,7 +37,7 @@ class OptionalComicCatalogTests(TestCase):
             self.assertEqual([i['issue_number'] for i in series['issues']],list(range(1,count+1)))
             self.assertFalse(any(i['url'] in old_urls for i in series['issues']))
 
-    def test_independent_game_runs_match_published_editions(self):
+    def test_recent_runs_match_published_editions(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)
         by_slug={s['slug']:s for s in catalog}
         brothers=by_slug['brothers-keeper']
@@ -47,6 +47,9 @@ class OptionalComicCatalogTests(TestCase):
         negation=by_slug['futures-guardian-negation']
         self.assertEqual([i['issue_number'] for i in negation['issues']], [25, 26, 27, 28])
         self.assertEqual([i['pages'] for i in negation['issues']], [32, 28, 30, 50])
+        bestiary=by_slug['bestiary-chronicles']
+        self.assertEqual([i['issue_number'] for i in bestiary['issues']], list(range(1,6)))
+        self.assertEqual([i['pages'] for i in bestiary['issues']], [40, 40, 52, 34, 78])
         urls=[i['url'] for s in catalog for i in s['issues']]
         self.assertEqual(len(urls),len(set(urls)))
 
