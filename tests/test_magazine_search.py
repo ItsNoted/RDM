@@ -33,6 +33,7 @@ class SearchMagazineTest(TestCase):
         self.assertEqual([x['url'] for x in o['items']],
                          ['https://archive.org/details/Edge_Gaming',
                           'https://archive.org/details/EDGE.N001.1993.10-Escapade'])
+        self.assertEqual(o['total'],44)
         self.assertTrue(o['more'])
         self.assertEqual([(x['kind'],x['year'],x['languages']) for x in o['items']],
                          [('Archive listing','2010',['English','French']),('Collection','1993',[])])

@@ -127,4 +127,4 @@ def search(value, page, get=requests.get):
                           languages=language_names(item.get('language')),
                           kind='Collection' if item.get('mediatype')=='collection' else 'Archive listing',
                           url='https://archive.org/details/'+key))
-    return dict(items=items, page=page, more=page<MAX_PAGE and page*LIMIT<total)
+    return dict(items=items, total=total, page=page, more=page<MAX_PAGE and page*LIMIT<total)
