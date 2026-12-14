@@ -1672,6 +1672,42 @@
       "hosts": [
         "pota.goatley.com"
       ]
+    },
+    {
+      "slug": "adas-adventures-in-science",
+      "catalog_id": 59,
+      "title": "Ada's Adventures in Science",
+      "run_year": 2018,
+      "source": "https://lco.global/education/comicbooks/",
+      "description": "Ada Jenkins asks big questions, discovers robotic telescopes and finds out how scientists work together. All three English comics by Edward Gomez and Laura Sorvala. Cover art by Laura Sorvala.",
+      "license": "CC BY-NC-ND 4.0; Edward Gomez and Laura Sorvala, cover reproduced at thumbnail size",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/adas-adventures-in-science.webp",
+      "hosts": [
+        "static.darkmattersheep.net"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 8,
+          "url": "https://static.darkmattersheep.net/adacomics/No_Stupid_Questions_A5_single_web.pdf",
+          "title": "There's No Such Thing as a Stupid Question"
+        },
+        {
+          "issue_number": 2,
+          "pages": 8,
+          "url": "https://static.darkmattersheep.net/adacomics/Robotic_Telescopes_comic_v1.pdf",
+          "title": "Robotic Telescopes: How to Find Cool Stuff in Space"
+        },
+        {
+          "issue_number": 3,
+          "pages": 8,
+          "url": "https://static.darkmattersheep.net/adacomics/discoveries_comic_a4.pdf",
+          "title": "Discoveries Only Happen by Working Together"
+        }
+      ]
     }
   ]
 }
