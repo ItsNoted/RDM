@@ -73,7 +73,7 @@
    count=series.length;
    rows=series.map(s=>{
     const bytes=s.issues.reduce((total,issue)=>total+Number(issue.size_bytes||0),0);
-    const cover=s.issues.find(issue=>issue.cover)?.cover;
+    const cover=s.cover||s.issues.find(issue=>issue.cover)?.cover;
     return row(seriesURL(s.slug),cover,s.title.slice(0,2),s.title,plural(s.issues.length,'saved issue')+' · '+formatSize(bytes),'Open');
    }).join('');
   }

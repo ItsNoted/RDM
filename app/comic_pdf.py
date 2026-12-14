@@ -93,7 +93,7 @@ def collection(root, data):
                     'cover':f'/api/comics/issues/{uid}/pages/1' if size else '', 'saved':bool(size),'size_bytes':size,'dest':dest}
         series['issues']=[issue_row(issue) for issue in series['issues']]
         series.update(count=len(series['issues']),added=comic_catalog.enabled(data,series),format='PDF',saved=sum(i['saved'] for i in series['issues']),
-                    cover=comic_catalog.cover_for(series) if series.get('optional') else next((row['cover'] for row in series['issues'] if row['cover']), ''))
+                    cover=comic_catalog.cover_for(series) if series.get('optional') else comic_catalog.starter_cover(series['slug']))
         return series
     return [public(series) for series in [*comic_catalog.rows(data),*rows(data)]]
 

@@ -22,6 +22,15 @@ class OptionalComicCatalogTests(TestCase):
             self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
             self.assertEqual(comic_catalog.cover_for(s),s['cover'])
 
+    def test_every_starter_has_real_local_cover_art(self):
+        self.assertEqual(len(comic_catalog.RESERVED),12)
+        for slug in comic_catalog.RESERVED:
+            url=comic_catalog.starter_cover(slug)
+            self.assertTrue(url.endswith('/'+slug+'.webp'))
+            data=(comic_catalog.BUNDLE.parent / url.lstrip('/')).read_bytes()
+            self.assertEqual(data[:4],b'RIFF')
+            self.assertEqual(data[8:12],b'WEBP')
+
     def test_explicit_add_indexes_without_downloads(self):
         with TemporaryDirectory() as tmp:
             path=Path(tmp)

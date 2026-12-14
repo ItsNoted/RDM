@@ -135,6 +135,9 @@ def enable(data,slug):
     atomic(data/f"comic-catalog-enabled-{s['catalog_id']}.txt",slug.encode())
     return s
 
+def starter_cover(slug):
+    return '/static/comic-catalog-covers/'+slug+'.webp' if slug in RESERVED else ''
+
 def cover_for(series):
     cover=series['cover']
     path=BUNDLE.parent/cover.lstrip('/')

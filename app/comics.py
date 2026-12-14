@@ -112,8 +112,7 @@ def register(app, data, fetch, *, paused, auto_clear):
     def series(with_issues=False):
         rows = index()
         result = dict(slug=SLUG,free=True,verified=True,title=TITLE,run_year=RUN_YEAR,description=DESC,license=LICENSE,source=SOURCE,
-                      count=len(rows),added=bool(rows),cover=page_url(rows[0]) if rows else
-                      page_url(dict(name='ep01_Potion-of-Flight',number=1)),
+                      count=len(rows),added=bool(rows),cover=comic_catalog.starter_cover(SLUG),
                       saved=sum(path_for(row['number']).is_file() for row in rows))
         if with_issues:
             result['issues']=[dict(number=row['number'], title=row['title'], pages=row['pages']+2,cover=page_url(row),
@@ -153,7 +152,7 @@ def register(app, data, fetch, *, paused, auto_clear):
         pdfs=pdf_series()
         files.extend(public_pdf(i) for s in pdfs for i in s['issues'] if i['saved'])
         saved_slugs={i['slug'] for i in files}
-        result['series_list']=[{k:s[k] for k in ('slug','title','run_year')}
+        result['series_list']=[{k:s[k] for k in ('slug','title','run_year','cover')}
                                for s in [result,*pdfs] if s['slug'] in saved_slugs]
         result['issues']=files
         result['count']=len(files)
