@@ -28,13 +28,13 @@ class TestMDM(unittest.TestCase):
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             original=m.sql('SELECT id,url FROM sources ORDER BY id LIMIT 1',one=True)
             m.sql('UPDATE sources SET enabled=0 WHERE id=?',(original['id'],))
-            self.assertEqual(m.add_source_pack(),dict(added=109,total=133))
-            self.assertEqual(m.add_source_pack(),dict(added=0,total=133))
+            self.assertEqual(m.add_source_pack(),dict(added=106,total=130))
+            self.assertEqual(m.add_source_pack(),dict(added=0,total=130))
             self.assertEqual(m.sql('SELECT enabled FROM sources WHERE id=?',(original['id'],),True)['enabled'],0)
             self.assertEqual(m.sql('SELECT count(*) AS n FROM issues',one=True)['n'],4)
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             m.init()
-            self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],133)
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],130)
     def test_grouping(self):
         a=m.issue(None,'Test Magazine','Issue 1','2024-01','https://example.com/one.pdf'); b=m.issue(None,'test magazine','Issue 2','2024-02','https://example.com/two.pdf'); self.assertEqual(m.sql('SELECT publication_id FROM issues WHERE id=?',(a,),True),m.sql('SELECT publication_id FROM issues WHERE id=?',(b,),True))
     def test_routes(self):
