@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
 import catalog_previews
+import catalog_feed
 import verified_publishers
 import publisher_profiles
 import farm_publishers
@@ -80,8 +81,8 @@ def issue(sid,publication,title,date,url,cover='',page='',description='',catalog
         if catalog_only:
             existing=c.execute('SELECT id FROM issues WHERE page=?',(page,)).fetchone()
             if existing: return existing[0]
-        src=c.execute('SELECT url FROM sources WHERE id=?',(sid,)).fetchone()
-        free=int(not catalog_only and bool(rights or (src and src[0] in FREE_URLS)))
+        src=c.execute('SELECT url,kind FROM sources WHERE id=?',(sid,)).fetchone()
+        free=int(not catalog_only and bool(rights or (src and (src[0] in FREE_URLS or src[1]==catalog_feed.KIND))))
         r=c.execute('INSERT OR IGNORE INTO issues(source_id,publication,title,date,url,cover,page,description,publication_id,catalog_only,rights,free) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(sid,name,title,date,url,cover,page,description,pid,int(catalog_only),rights,free))
         if free and cover and urlparse(cover).scheme=='https':
             c.execute("UPDATE issues SET cover=? WHERE url=? AND source_id=? AND coalesce(cover,'')='' AND catalog_only=0",(cover,url,sid))
@@ -90,9 +91,17 @@ def issue(sid,publication,title,date,url,cover='',page='',description='',catalog
 
 def add_pack_entries(c, starter_only=False, queue_initial=False, entries=None):
     added = queued = 0
-    for x in SOURCE_PACK if entries is None else entries:
+    entries = SOURCE_PACK if entries is None else tuple(entries)
+    seen = ({catalog_feed.url_key(u) for (u,) in c.execute('SELECT url FROM sources')}
+            if any(x['kind']==catalog_feed.KIND for x in entries) else None)
+    for x in entries:
         if starter_only and not x['starter']:
             continue
+        if x['kind']==catalog_feed.KIND:
+            normalized=catalog_feed.url_key(x['url'])
+            if normalized in seen:
+                continue
+            seen.add(normalized)
         pending = queue_initial and x['enabled'] and x['kind'] not in initial_scan.SKIP_KINDS
         row = c.execute(
             '''INSERT INTO sources(name,url,kind,category,enabled,status,initial_scan_pending) VALUES(?,?,?,?,?,?,?)
@@ -206,14 +215,18 @@ def validate_url(url):
     for a in socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),type=socket.SOCK_STREAM):
         if not ipaddress.ip_address(a[4][0]).is_global: raise ValueError('Private or reserved addresses are blocked.')
 
-def fetch(url, *, timeout=(12,25)):
+def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False):
     s=requests.Session(); s.trust_env=False
+    origin=(urlparse(url).scheme,urlparse(url).netloc)
     try:
         for _ in range(7):
             validate_url(url)
             r=s.get(url,stream=True,timeout=timeout,allow_redirects=False,headers={'User-Agent':'MDM/0.1 personal magazine manager','Accept-Encoding':'identity'})
             if r.is_redirect:
-                url=urljoin(url,r.headers['Location']); r.close(); continue
+                url=urljoin(url,r.headers['Location']); r.close()
+                if no_redirects or (same_origin and (urlparse(url).scheme,urlparse(url).netloc)!=origin):
+                    raise ValueError('Unexpected external redirect')
+                continue
             r.raise_for_status(); return r
         raise ValueError('Too many redirects')
     except: s.close(); raise
@@ -279,8 +292,14 @@ def download(jid, iid, dest, event):
         item=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
         automatic=sql('SELECT origin FROM jobs WHERE id=?',(jid,),True)['origin']=='automatic'
         update_job(jid,status='downloading')
-        r=fetch(item['url'])
+        src=sql('SELECT url,kind FROM sources WHERE id=?',(item['source_id'],),True)
+        strict=bool(src and src['kind']==catalog_feed.KIND)
+        if strict and catalog_feed.document_url(src['url'],item['url'])!=item['url']:
+            raise ValueError('This catalog file is no longer an eligible publisher PDF')
+        r=fetch(item['url'],no_redirects=True) if strict else fetch(item['url'])
         if 'html' in r.headers.get('Content-Type','').lower():
+            if strict:
+                r.close(); raise ValueError('Publisher did not return a direct PDF')
             if automatic:
                 r.close(); raise ValueError('Publisher did not return a direct PDF')
             if item['rights']:
@@ -571,6 +590,15 @@ def scan(sid):
                 for item in archives.modernist(fetch,html,s):
                     issue(sid,**item); count+=1
             sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',(f'{count} public-domain PDFs found (bounded scan)',sid)); return
+        if s['kind']==catalog_feed.KIND:
+            catalog_feed.publisher_url(s['url'])
+            with fetch(s['url'],no_redirects=True) as r:
+                if r.url!=s['url']:
+                    raise ValueError('Unexpected publisher redirect')
+                count=catalog_feed.scan(html(r),s,issue,issue_date)
+            status=f'{count} PDF links found' if count else 'No matching issues found; check archive or adapter'
+            sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',(status,sid))
+            return
         with fetch(s['url']) as r: soup=html(r); base=r.url
         count=0
         if s['kind']=='raspberrypi' and s['url'] not in verified_publishers.KEYS:
@@ -600,6 +628,24 @@ def scan(sid):
         sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',(((f'{count} catalog issues found' if s['kind'] in ('pdfmagaz','freemagazinespdf') else f'{count} PDF links found') if count else 'No matching issues found; check archive or adapter'),sid))
     except Exception as e: sql('UPDATE sources SET status=?,last_scan=CURRENT_TIMESTAMP WHERE id=?',('Error: '+str(e)[:180],sid))
 
+catalog_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed.json',source_categories.LABELS,fetch)
+BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in SOURCE_PACK}
+BUNDLED_URL_KEYS={catalog_feed.url_key(x['url']) for x in SOURCE_PACK}
+
+def catalog_entries():
+    entries=dict(SOURCE_PACK_BY_KEY)
+    for entry in catalog_updates.items():
+        key=sha256(entry['url'].encode()).hexdigest()[:24]
+        if (key not in entries and catalog_feed.url_key(entry['url']) not in BUNDLED_URL_KEYS
+                and catalog_feed.name_key(entry['name']) not in BUNDLED_NAMES):
+            entries[key]=entry
+    return entries
+
+def configured_catalog_id(entry, configured, normalized):
+    if entry['kind']==catalog_feed.KIND:
+        return normalized.get(catalog_feed.url_key(entry['url']))
+    return configured.get(entry['url'])
+
 auth = Auth(DATA / "auth.sqlite3")
 daily_scanner=daily_scan.DailyScan(sql,lock,scan)
 initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: daily_scanner.running)
@@ -608,11 +654,14 @@ async def mdm_lifespan(_app):
     auth.initialize()
     initial_scanner.start()
     daily_scanner.start()
+    if os.environ.get('RDM_CATALOG_AUTO_CHECK','1')!='0':
+        catalog_updates.start()
     try:
         yield
     finally:
         initial_scanner.close()
         daily_scanner.close()
+        catalog_updates.close()
 
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
 app.middleware('http')(auth.middleware)
@@ -673,10 +722,12 @@ def state(compact:bool=False, about:int=0):
         i['cover_kind']='publisher' if publisher else 'page' if local else ''
         i['cover_backup']=local if local and publisher and local!=publisher else ''
     publications=sql('SELECT id,name,name_key FROM publications ORDER BY name COLLATE NOCASE')
+    live_descriptions={catalog_feed.name_key(x['name']):x['description']
+                       for x in catalog_updates.items()} if about else {}
     for publication in publications:
         key=publication.pop('name_key')
-        if publication['id']==about and key in PUBLICATION_DESCRIPTIONS:
-            publication['description']=PUBLICATION_DESCRIPTIONS[key]
+        if publication['id']==about and (description:=PUBLICATION_DESCRIPTIONS.get(key,live_descriptions.get(key))):
+            publication['description']=description
     sources=sql('SELECT * FROM sources ORDER BY id')
     missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources})
     return dict(source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),daily_scan=daily_scanner.status(),download_paused=queue_paused,download_parallelism=download_parallelism,library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sources,source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
@@ -761,7 +812,9 @@ def source_catalog():
         "WHERE source_id IS NOT NULL AND (date GLOB '[0-9][0-9][0-9][0-9]' OR date GLOB '[0-9][0-9][0-9][0-9]-*') "
         "AND CAST(substr(date,1,4) AS INTEGER) BETWEEN 1000 AND ? GROUP BY source_id", (current_year+1,))}
     items = []
-    for key,x in SOURCE_PACK_BY_KEY.items():
+    entries=catalog_entries()
+    normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
+    for key,x in entries.items():
         titles = [dict(**t, description=PUBLICATION_DESCRIPTIONS.get(unicodedata.normalize('NFKC',' '.join(t['name'].split())).casefold(),''))
                   for t in x.get('titles', ())]
         description = x.get('description') or (titles[0]['description'] if len(titles)==1 else '')
@@ -773,7 +826,7 @@ def source_catalog():
         cover_link=x.get('cover_link') or ''
         if urlparse(cover_link).scheme!='https':
             cover_link=''
-        source_id=configured.get(x['url'])
+        source_id=configured_catalog_id(x,configured,normalized)
         snapshot_year=x.get('latest_issue_year')
         snapshot_year=snapshot_year if type(snapshot_year) is int and 1000<=snapshot_year<=current_year+1 else 0
         latest_issue_year=max(known_years.get(source_id,0),snapshot_year) or None
@@ -783,7 +836,13 @@ def source_catalog():
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
                           cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link,
                           preview_url=f'/api/sources/catalog/{key}/cover' if catalog_preview_urls(x) else ''))
-    return {'items':items}
+    return {'items':items,'feed':catalog_updates.status(),
+            'latest_batch':max((catalog_recency(x) for x in entries.values()),default='')}
+
+@app.post('/api/sources/catalog/check')
+def check_source_catalog():
+    result=catalog_updates.refresh(force=True)
+    return {'result':result,'feed':catalog_updates.status()}
 
 class CatalogBatchIn(BaseModel):
     batch:str=Field(min_length=1,max_length=80)
@@ -793,27 +852,33 @@ def catalog_recency(entry):
 
 @app.post('/api/sources/catalog/add-all-new')
 def add_all_new_catalog_sources(x:CatalogBatchIn):
-    latest = max((catalog_recency(entry) for entry in SOURCE_PACK_BY_KEY.values()),default='')
+    entries=catalog_entries()
+    latest = max((catalog_recency(entry) for entry in entries.values()),default='')
     if not latest or x.batch != latest:
         raise HTTPException(409,'The latest catalog batch changed. Refresh the Source Catalog and try again.')
-    batch = {key:entry for key,entry in SOURCE_PACK_BY_KEY.items() if catalog_recency(entry)==latest}
+    batch = {key:entry for key,entry in entries.items() if catalog_recency(entry)==latest}
     with connect(DB) as c:
         c.execute('BEGIN IMMEDIATE')
         added,queued = add_pack_entries(c,queue_initial=True,entries=batch.values())
         configured = {row[0]:row[1] for row in c.execute('SELECT url,id FROM sources')}
-        source_ids = {key:configured[entry['url']] for key,entry in batch.items()}
+        normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
+        source_ids = {key:configured_catalog_id(entry,configured,normalized) for key,entry in batch.items()}
     if queued: initial_scanner.notify()
     return {'added':added,'queued':queued,'source_ids':source_ids}
 
 @app.post('/api/sources/catalog/{key}')
 def add_catalog_source(key:str):
-    entry = SOURCE_PACK_BY_KEY.get(key)
+    entry = catalog_entries().get(key)
     if entry is None:
-        raise HTTPException(404,'Source not in the bundled pack')
+        raise HTTPException(404,'Source not available in the Source Catalog')
     with connect(DB) as c:
         c.execute('BEGIN IMMEDIATE')
         added,queued = add_pack_entries(c,queue_initial=True,entries=(entry,))
-        sid = c.execute('SELECT id FROM sources WHERE url=?',(entry['url'],)).fetchone()[0]
+        if entry['kind']==catalog_feed.KIND:
+            key=catalog_feed.url_key(entry['url'])
+            sid=next(i for u,i in c.execute('SELECT url,id FROM sources') if catalog_feed.url_key(u)==key)
+        else:
+            sid=c.execute('SELECT id FROM sources WHERE url=?',(entry['url'],)).fetchone()[0]
     if queued: initial_scanner.notify()
     return {'id':sid,'added':bool(added),'queued':bool(queued)}
 

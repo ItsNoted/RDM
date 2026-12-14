@@ -8,7 +8,7 @@ const titleSorts=publicOverview?['issues','az','new','old']:['issues','added','n
 const titleDefaultSort=titleSorts.includes(requestedTitleSort)?requestedTitleSort:(publicOverview?'issues':'added');
 let data={issues:[],publications:[],sources:[],jobs:[],folder:'',root:''},query='',sort=discoveryOverview||publicOverview?titleDefaultSort:'new',matches=null,searchToken=0,timer,ready=false,decade='',remotePage=1,remoteResults=null,remoteBusy=false;
 const link=(url,label,cls='')=>`<a class="btn ${cls}" href="${e(url)}">${label}</a>`;
-const kinds={web:'Website',rss:'RSS feed',direct:'Direct PDF',raspberrypi:'Raspberry Pi archive',nested:'Nested archive',pdfmagaz:'PDFMagaz (catalog only)',freemagazinespdf:'Free Magazines PDF (catalog only)',publisher:'Publisher archive',publisher_nested:'Publisher issue pages',public_archive:'Public-domain archive',modernist:'Modernist Journals'};
+const kinds={web:'Website',rss:'RSS feed',direct:'Direct PDF',raspberrypi:'Raspberry Pi archive',nested:'Nested archive',pdfmagaz:'PDFMagaz (catalog only)',freemagazinespdf:'Free Magazines PDF (catalog only)',publisher:'Publisher archive',publisher_nested:'Publisher issue pages',catalog_publisher:'Publisher archive',public_archive:'Public-domain archive',modernist:'Modernist Journals'};
 async function api(url,method='GET',body,signal){const r=await fetch('/api'+url,{method,signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(r.status===401){location.assign('/login');throw Error('Sign in required')}if(!r.ok){const j=await r.json();throw Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail))}return r.json()}
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('show'),4500)}
 async function act(fn){try{await fn();await refresh()}catch(err){toast(err.message)}}
@@ -367,7 +367,7 @@ function sourcesList(){
  }).join('');
  return '<div class="source-list-page"><div class="source-list-header"><div><h1>Sources</h1><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><button type="button" class="source-text" '+(enabled?'':'disabled ')+' onclick="act(async()=>{const r=await api(\'/sources/scan-all\',\'POST\');toast(r.count+\' sources queued\')})">'+sourceIcon('scan')+'<span>Scan all</span></button><a class="source-text" href="/admin/sources/new">'+sourceIcon('add')+'<span>Add source</span></a><a class="source-text" href="/admin/sources/catalog">Browse source catalog</a></div></div><div class="source-filter-row"><input class="search" id="source-filter" type="search" aria-label="Search sources" placeholder="Search sources…" autocomplete="off" value="'+e(sourceFilter)+'"><select id="source-category-filter" aria-label="Filter by category"><option value="">All categories</option>'+sourceCategoryOptions()+'</select><span id="source-filter-count" role="status"></span></div><p class="source-list-note">Scans look for issues without downloading them. Scan all skips disabled and catalog-only sources.</p><ul class="source-list" aria-label="Configured sources">'+(rows||'<li>No sources configured.</li>')+'</ul><p id="source-filter-empty" class="source-list-note" hidden>No sources match this search or category.</p></div>';
 }
-async function renderSourceCatalog(c){
+async function renderSourceCatalog(c,restore={}){
  if(c.querySelector('.source-pack-page'))return;
  let layout='grid';
  try{if(localStorage.getItem('rdm-source-catalog-layout')==='list')layout='list'}catch{}
@@ -387,16 +387,46 @@ async function renderSourceCatalog(c){
    <select aria-label="Filter catalog by category"><option value="">All categories</option></select>
    <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="new">New</option></select>
   </div>
-  <div class="source-catalog-sortbar"><p class="source-list-note" role="status" aria-live="polite">Loading source catalog…</p>
+  <div class="source-catalog-updatebar"><p class="source-catalog-update-state" role="status" aria-live="polite">Reading update status…</p>
+   <button type="button" class="source-catalog-check">Check for updates</button></div>
+  <div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite">Loading source catalog…</p>
    <div class="source-catalog-tools"><button type="button" class="source-catalog-add-new" hidden disabled>Add all new</button>
    <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select></div></div>
   <ul class="source-pack-results"></ul>
  </section>`;
- const page=c.querySelector('.source-pack-page'), list=page.querySelector('ul'), status=page.querySelector('[role=status]');
+ const page=c.querySelector('.source-pack-page'), list=page.querySelector('ul'), status=page.querySelector('.source-catalog-match-status');
  const filters=page.querySelector('.source-filter-row'), search=filters.querySelector('input'), [category,mode]=filters.querySelectorAll('select');
+ const check=page.querySelector('.source-catalog-check'), updateStatus=page.querySelector('.source-catalog-update-state');
  const toggles=page.querySelectorAll('[data-catalog-layout]'), order=page.querySelector('.source-catalog-sortbar select');
  const addNew=page.querySelector('.source-catalog-add-new');
- let addingNew=false;
+ let addingNew=false, addingSingle=0, checking=false;
+ let syncButtons=()=>{};
+ function showUpdate(feed){
+  if(feed?.stale){
+   updateStatus.textContent=feed.available?'Updates unavailable. Showing the last saved catalog.':'Updates unavailable. Showing the bundled catalog.';
+   return;
+  }
+  if(feed?.checked_at){
+   const when=new Date(feed.checked_at);
+   updateStatus.textContent='Last checked '+when.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+  }else updateStatus.textContent='Updates are checked daily.';
+ }
+ check.addEventListener('click',async ()=>{
+  if(checking||addingNew||addingSingle)return;
+  checking=true;check.disabled=true;check.textContent='Checking…';
+  updateStatus.textContent='Checking for catalog updates…';syncButtons();
+  try{
+   const r=await api('/sources/catalog/check','POST');
+   if(!page.isConnected)return;
+   if(r.result==='busy'){updateStatus.textContent='A catalog check is already in progress.';return;}
+   if(r.result==='offline'){showUpdate(r.feed);return;}
+   const saved={query:search.value,category:category.value,mode:mode.value,order:order.value,focusCheck:true};
+   c.replaceChildren();
+   await renderSourceCatalog(c,saved);
+   if(r.result==='updated')toast('Catalog updated. New sources are ready to review.');
+  }catch(err){if(page.isConnected)updateStatus.textContent='Could not check for updates. Try again.';}
+  finally{checking=false;check.disabled=false;check.textContent='Check for updates';syncButtons();}
+ });
  const setLayout=next=>{
   layout=next;list.dataset.layout=layout;
   for(const toggle of toggles)toggle.setAttribute('aria-pressed',String(toggle.dataset.catalogLayout===layout));
@@ -407,10 +437,11 @@ async function renderSourceCatalog(c){
   try{localStorage.setItem('rdm-source-catalog-layout',layout)}catch{}
  });
  try{
-  const {items}=await api('/sources/catalog');
+  const {items,feed,latest_batch}=await api('/sources/catalog');
+  showUpdate(feed);
   const recency=x=>x?.catalog_batch||x?.added_on||'';
   const sorted=items.sort((a,b)=>recency(b).localeCompare(recency(a))||a.name.localeCompare(b.name));
-  const latest=recency(sorted[0]);
+  const latest=latest_batch||recency(sorted[0]);
   for(const name of [...new Set(items.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b))){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
@@ -448,19 +479,22 @@ async function renderSourceCatalog(c){
    </li>`;
   }).join('');
   filters.hidden=false;order.hidden=false;
-  order.addEventListener('change',()=>{
+  const sortCatalog=()=>{
    const mode=order.value;
    const rows=[...list.children].sort((a,b)=>
     (mode==='added'?0:compareYears(Number(a.dataset.year),Number(b.dataset.year),mode))||Number(a.dataset.index)-Number(b.dataset.index));
    for(const row of rows)list.append(row);
-  });
+  };
+  order.addEventListener('change',sortCatalog);
   const newAvailable=()=>[...list.children].filter(row=>row.dataset.new==='yes'&&row.dataset.added!=='yes').length;
   const updateAddNew=()=>{
    const count=newAvailable();
    addNew.hidden=!latest;
-   addNew.disabled=addingNew||!count;
+   addNew.disabled=addingNew||checking||!!addingSingle||!count;
+   check.disabled=addingNew||checking||!!addingSingle;
    addNew.textContent=addingNew?'Adding…':count?'Add all new ('+count+')':'All new sources added';
   };
+  syncButtons=updateAddNew;
   const filter=()=>{
    const query=search.value.toLowerCase().trim();let found=0, available=0;
    for(const row of list.children){
@@ -477,7 +511,7 @@ async function renderSourceCatalog(c){
   };
   addNew.addEventListener('click',async ()=>{
    const count=newAvailable();
-   if(addingNew||!count||!confirm('Add '+count+' source'+(count===1?'':'s')+' from the latest batch? Eligible sources will scan without downloading PDFs.'))return;
+   if(addingNew||checking||addingSingle||!count||!confirm('Add '+count+' source'+(count===1?'':'s')+' from the latest batch? Eligible sources will scan without downloading PDFs.'))return;
    addingNew=true;updateAddNew();
    try{
     const r=await api('/sources/catalog/add-all-new','POST',{batch:latest});
@@ -490,12 +524,16 @@ async function renderSourceCatalog(c){
    }catch(err){status.textContent=err.message;}
    finally{addingNew=false;updateAddNew();}
   });
+  search.value=restore.query||'';
+  if(restore.category&&Array.from(category.options).some(option=>option.value===restore.category))category.value=restore.category;
+  mode.value=restore.mode||'';order.value=restore.order||'added';sortCatalog();
   search.addEventListener('input',filter);category.addEventListener('change',filter);mode.addEventListener('change',filter);filter();updateAddNew();
+  if(restore.focusCheck)check.focus({preventScroll:true});
   list.addEventListener('click',async event=>{
    const button=event.target.closest('button[data-source-pack-key]');
-   if(!button||button.disabled||addingNew)return;
+   if(!button||button.disabled||addingNew||checking)return;
    const row=button.closest('li'), span=button.querySelector('span'), name=row.querySelector('strong').textContent;
-   button.disabled=true;span.textContent='Adding…';
+   button.disabled=true;span.textContent='Adding…';addingSingle++;updateAddNew();
    try{
     const r=await api('/sources/catalog/'+encodeURIComponent(button.dataset.sourcePackKey),'POST');
     markAdded(row,r.id);updateAddNew();
@@ -503,6 +541,7 @@ async function renderSourceCatalog(c){
     filter();row.querySelector('a.source-catalog-action')?.focus();
     toast(r.queued?name+' added and queued for scanning.':name+' is configured.');
    }catch(err){button.disabled=false;span.textContent='Add';status.textContent=err.message;}
+   finally{addingSingle--;updateAddNew();}
   });
  }catch(err){status.textContent=err.message;}
 }
@@ -538,7 +577,7 @@ function sourceDetail(s){
   <section class="source-detail-titles" aria-labelledby="source-detail-titles"><h2 id="source-detail-titles">Publications</h2>${rows?'<ul>'+rows+'</ul>':'<p>No publications cataloged from this source yet.</p>'}</section>
  </article>`;
 }
-function sourceForm(){return heading('MANAGEMENT','Add source','Add an authorized magazine archive, feed or PDF.')+`<div class="panel settings"><form id="sourceForm"><label>Name</label><input name="name" required placeholder="Publication name"><label>Source URL</label><input name="url" type="url" required placeholder="https://publisher.example/issues"><label for="source-category">Category</label><select id="source-category" name="category" required><option value="">Choose a category</option>${sourceCategoryOptions()}</select><label>Source type</label><select name="kind">${Object.entries(kinds).map(([k,v])=>`<option value="${k}">${e(v)}</option>`).join('')}</select><p class="small">New archives and feeds are scanned when saved. Direct PDFs are listed without downloading. Catalog-only sites still require a manual scan.</p><div class="formactions">${link('/admin/sources','Cancel')}<button class="primary">Save source</button></div></form></div>`}
+function sourceForm(){return heading('MANAGEMENT','Add source','Add an authorized magazine archive, feed or PDF.')+`<div class="panel settings"><form id="sourceForm"><label>Name</label><input name="name" required placeholder="Publication name"><label>Source URL</label><input name="url" type="url" required placeholder="https://publisher.example/issues"><label for="source-category">Category</label><select id="source-category" name="category" required><option value="">Choose a category</option>${sourceCategoryOptions()}</select><label>Source type</label><select name="kind">${Object.entries(kinds).filter(([k])=>k!=='catalog_publisher').map(([k,v])=>`<option value="${k}">${e(v)}</option>`).join('')}</select><p class="small">New archives and feeds are scanned when saved. Direct PDFs are listed without downloading. Catalog-only sites still require a manual scan.</p><div class="formactions">${link('/admin/sources','Cancel')}<button class="primary">Save source</button></div></form></div>`}
 function filesView(){
   const folder=new URLSearchParams(location.search).get('folder')||'';
   const prefix=folder?folder+'/':'';

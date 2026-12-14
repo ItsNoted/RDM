@@ -444,3 +444,8 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 .source-catalog-add-new:disabled{color:var(--muted);cursor:default}
 
 .source-catalog-issue-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .32rem}.source-catalog-year{color:var(--muted);font-size:.75rem;white-space:nowrap}
+
+.source-catalog-updatebar{display:flex;align-items:center;justify-content:space-between;gap:.35rem .7rem;flex-wrap:wrap;margin:.2rem 0 .5rem;padding:.2rem 0 .45rem;border-bottom:1px solid var(--line)}
+.source-catalog-update-state{color:var(--muted);font-size:.78rem;margin:0;min-width:0;overflow-wrap:anywhere}
+.source-catalog-check{font-size:.8rem;min-height:44px;padding:.35rem .6rem;color:var(--accent)}
+.source-catalog-check:disabled{color:var(--muted)}
