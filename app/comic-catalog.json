@@ -1275,6 +1275,120 @@
       "hosts": [
         "dl.dropboxusercontent.com"
       ]
+    },
+    {
+      "slug": "nier-wildstorm",
+      "title": "NieR: The WildStorm Miniseries",
+      "run_year": 2010,
+      "source": "https://ricardo-sanchez.com/portfolio/nier/",
+      "description": "All three issues of the Square Enix and WildStorm miniseries by Ricardo Sanchez. The comics explore the characters and story behind the original NieR action RPG.",
+      "license": "Creator-hosted; rights retained by their owners",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/nier-wildstorm.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 10,
+          "url": "https://www.ricardo-sanchez.com/freecomics/Nier-comic_1_US.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 10,
+          "url": "https://www.ricardo-sanchez.com/freecomics/Nier-comic_2_US.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 10,
+          "url": "https://www.ricardo-sanchez.com/freecomics/Nier-comic_3_US.pdf"
+        }
+      ],
+      "catalog_id": 42,
+      "hosts": [
+        "www.ricardo-sanchez.com"
+      ]
+    },
+    {
+      "slug": "nasa-astrobiology",
+      "title": "NASA Astrobiology: Graphic Histories",
+      "run_year": 2010,
+      "source": "https://science.nasa.gov/astrobiology/learning-resources/graphic-histories/",
+      "description": "Nine English-language comics about NASA’s search for life in the universe. Includes the updated editions of the Solar System issues and NASA’s mobile PDF releases.",
+      "license": "NASA-published",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/nasa-astrobiology.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "The Origin of Science",
+          "pages": 20,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue1_2Ed_Aug2026_LowRes.pdf",
+          "edition": "2nd edition"
+        },
+        {
+          "issue_number": 2,
+          "title": "Missions to Mars",
+          "pages": 40,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Issue2_6Ed_Aug19_2026_Low.pdf",
+          "edition": "6th edition"
+        },
+        {
+          "issue_number": 3,
+          "title": "Missions to the Inner Solar System",
+          "pages": 36,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue3_4Ed_2026_Mobile.pdf",
+          "edition": "4th edition"
+        },
+        {
+          "issue_number": 4,
+          "title": "Missions to the Outer Solar System",
+          "pages": 44,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue4_Ed4_Aug2026_LowRes.pdf",
+          "edition": "4th edition"
+        },
+        {
+          "issue_number": 5,
+          "title": "Astrobiology and the Earth",
+          "pages": 32,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue5_Ed2_Aug2026_Mobile.pdf",
+          "edition": "2nd edition"
+        },
+        {
+          "issue_number": 6,
+          "title": "Living Beyond the Solar System",
+          "pages": 48,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue6_2ndEdition_Aug19_2026_LowRes.pdf",
+          "edition": "2nd edition"
+        },
+        {
+          "issue_number": 7,
+          "title": "Prebiotic Chemistry and the Origin of Life",
+          "pages": 44,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology_Issue7_Ed1_Mobile_2026.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Biosignatures",
+          "pages": 28,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology%20Graphic%20Histories%20Issue%208%20Edition%201%20lowres.pdf"
+        },
+        {
+          "issue_number": 9,
+          "title": "Becoming an Astrobiologist",
+          "pages": 28,
+          "url": "https://assets.science.nasa.gov/content/dam/science/psd/astrobiology/graphic-histories/Astrobiology%20Graphic%20Histories%20Issue%209%20Edition%201%20lowres.pdf"
+        }
+      ],
+      "catalog_id": 43,
+      "hosts": [
+        "assets.science.nasa.gov"
+      ]
     }
   ]
 }

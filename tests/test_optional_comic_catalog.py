@@ -17,7 +17,7 @@ import comics
 class OptionalComicCatalogTests(TestCase):
     def test_thumbnails_and_counts(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)
-        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(21,148))
+        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(23,160))
         for s in catalog:
             self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
             self.assertEqual(comic_catalog.cover_for(s),s['cover'])
@@ -50,6 +50,11 @@ class OptionalComicCatalogTests(TestCase):
         bestiary=by_slug['bestiary-chronicles']
         self.assertEqual([i['issue_number'] for i in bestiary['issues']], list(range(1,6)))
         self.assertEqual([i['pages'] for i in bestiary['issues']], [40, 40, 52, 34, 78])
+        nier=by_slug['nier-wildstorm']
+        self.assertEqual([i['pages'] for i in nier['issues']], [10, 10, 10])
+        nasa=by_slug['nasa-astrobiology']
+        self.assertEqual([i['issue_number'] for i in nasa['issues']], list(range(1,10)))
+        self.assertEqual(nasa['hosts'], ['assets.science.nasa.gov'])
         urls=[i['url'] for s in catalog for i in s['issues']]
         self.assertEqual(len(urls),len(set(urls)))
 
