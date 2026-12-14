@@ -378,6 +378,7 @@ async function renderSourceCatalog(c,restore={}){
  c.innerHTML=`<section class="source-pack-page" aria-labelledby="source-pack-title">
   <a class="source-detail-back" href="/admin/sources">← All sources</a>
   <div class="source-list-header"><div><h1 id="source-pack-title">Source Catalog</h1>
+  <p id="source-catalog-insight" role="status" hidden></p>
   <p>Browse publisher archives and add just the ones you want.</p></div>
    <div class="source-catalog-layout" role="group" aria-label="Catalog layout">
     <button type="button" data-catalog-layout="grid">${icon('grid')}<span>Grid</span></button>
@@ -439,6 +440,23 @@ async function renderSourceCatalog(c,restore={}){
  try{
   const {items,feed,latest_batch}=await api('/sources/catalog');
   showUpdate(feed);
+  const titleKeys=new Set();
+  let issueTotal=0, unknownIssueCounts=false, unnamedArchiveTitles=false;
+  for(const entry of items){
+   const count=entry.issue_count;
+   if(Number.isSafeInteger(count)&&count>=0)issueTotal+=count;
+   else unknownIssueCounts=true;
+   const names=(entry.titles||[]).map(title=>title.name).filter(Boolean);
+   const collection=entry.kind==='public_archive'||entry.kind==='modernist';
+   if(collection&&(!names.length||entry.titles.reduce((sum,title)=>sum+(title.issue_count||0),0)<count))unnamedArchiveTitles=true;
+   if(!names.length&&!collection)names.push(entry.name);
+   for(const name of names)titleKeys.add(name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase());
+  }
+  const titleTotal=titleKeys.size;
+  const insight=page.querySelector('#source-catalog-insight');
+  const issueLabel=issueTotal===1?'issue':'issues', titleLabel=titleTotal===1?'title':'titles';
+  insight.innerHTML='<strong>'+issueTotal.toLocaleString()+'</strong> '+(unknownIssueCounts?'known ':'')+issueLabel+' across <strong>'+titleTotal.toLocaleString()+'</strong> '+(unnamedArchiveTitles?'listed ':'')+titleLabel+(unnamedArchiveTitles?' · Also counts issues from shared archives':'');
+  insight.hidden=false;
   const recency=x=>x?.catalog_batch||x?.added_on||'';
   const sorted=items.sort((a,b)=>recency(b).localeCompare(recency(a))||a.name.localeCompare(b.name));
   const latest=latest_batch||recency(sorted[0]);
