@@ -282,7 +282,7 @@ function renderDiscoverSummaries(){
   return added(a,b);
  });
  $('#resultTitle').textContent=query.trim()?rows.length+' matching '+(rows.length===1?'title':'titles'):'Magazines';
- const metrics=[['Titles',discoverSummaries.total,'read'],['Downloaded',discoverSummaries.saved,'download'],['Library size',fmt(discoverSummaries.saved_bytes),'storage']];
+ const metrics=[['Titles',discoverSummaries.total,'read'],['Issues Downloaded',discoverSummaries.saved,'download'],['Library size',fmt(discoverSummaries.saved_bytes),'storage']];
  $('#stats').innerHTML=metrics.map(([label,value,icon])=>'<div><dt>'+pubIcon(icon)+'<span>'+e(label)+'</span></dt><dd>'+e(value.toLocaleString())+'</dd></div>').join('');
  cards.innerHTML=rows.map(t=>{
   const dest='/discover/'+t.id, count=t.count+' '+(t.count===1?'issue':'issues');
@@ -295,7 +295,7 @@ function renderDiscoverSummaries(){
 function discoverTotals(){
  const titles=new Set(), saved=data.issues.filter(i=>i.downloaded);
  for(const i of data.issues){if(!i.rights&&i.publication_id)titles.add(i.publication_id)}
- const metrics=[['Titles',titles.size],['Downloaded',saved.length],['Library size',fmt(saved.reduce((n,i)=>n+(Number(i.size)||0),0))]];
+ const metrics=[['Titles',titles.size],['Issues Downloaded',saved.length],['Library size',fmt(saved.reduce((n,i)=>n+(Number(i.size)||0),0))]];
  return metrics.map(([label,value])=>'<div><dt>'+e(label)+'</dt><dd>'+e(typeof value==='number'?value.toLocaleString():value)+'</dd></div>').join('');
 }
 function publicDomainOverview(){
