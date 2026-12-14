@@ -20,9 +20,12 @@ def archive_host(url):
 
 
 def download_url(fetch, page, max_bytes):
-    ids = ITEMS.get(page, ())
+    return public_pdf(fetch,ITEMS.get(page, ()),max_bytes)
+
+
+def public_pdf(fetch, ids, max_bytes):
     for identifier in ids:
-        if not re.fullmatch(r'[A-Za-z0-9_-]{1,100}', identifier):
+        if not re.fullmatch(r'[A-Za-z0-9_.-]{1,120}', identifier) or identifier in ('.','..'):
             continue
         try:
             with fetch(f'https://archive.org/metadata/{identifier}', timeout=(6, 12), no_redirects=True) as response:

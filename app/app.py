@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
+import archive_catalog
 import catalog_previews
 import catalog_feed
 import nintendo_power
@@ -306,7 +307,17 @@ def download(jid, iid, dest, event):
                 raise ValueError('This issue is no longer available for direct download in the curated catalog')
         elif strict and catalog_feed.document_url(src['url'],item['url'])!=item['url']:
             raise ValueError('This catalog file is no longer an eligible publisher PDF')
-        if src and src['url']==nintendo_power.URL and src['kind']==nintendo_power.KIND:
+        if src and src['kind']==archive_catalog.KIND:
+            source=archive_catalog.ENTRIES.get(src['url'])
+            if automatic or not source or item['url'] not in source['paths']:
+                raise ValueError('This unverified archive PDF is not available for this download')
+            identifier=source['paths'][item['url']]
+            target=nintendo_power.public_pdf(fetch,(identifier,),MAX) if identifier else item['url']
+            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            if 'html' in r.headers.get('Content-Type','').lower():
+                r.close()
+                raise ValueError('Archive did not return a direct PDF')
+        elif src and src['url']==nintendo_power.URL and src['kind']==nintendo_power.KIND:
             if automatic or item['url']!=item['page']:
                 raise ValueError('Nintendo Power only supports manually requested archive downloads')
             target=nintendo_power.download_url(fetch,item['page'],MAX)
@@ -626,6 +637,20 @@ def sync_curated_index(s):
 def scan(sid):
     s=sql('SELECT * FROM sources WHERE id=?',(sid,),True)
     try:
+        if s['kind']==archive_catalog.KIND:
+            entry=archive_catalog.ENTRIES.get(s['url'])
+            if not entry:
+                raise ValueError('This archive index is not available')
+            with connect(DB) as db:
+                pid=publication_id(entry['name'],db)
+                db.executemany(
+                    '''INSERT OR IGNORE INTO issues(source_id,publication,publication_id,title,date,url,page,description,free)
+                       VALUES(?,?,?,?,?,?,?,?,0)''',
+                    ((sid,entry['name'],pid,title,stamp,pdf,page,entry['description'])
+                     for title,stamp,pdf,page in entry['rows']))
+                db.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
+                           (f"{entry['issue_count']} unverified archive listings",sid))
+            return
         if s['kind']==nintendo_power.KIND and s['url']==nintendo_power.URL:
             with connect(DB) as db:
                 pid=publication_id(nintendo_power.NAME,db)
@@ -714,6 +739,7 @@ def catalog_entries():
         description=nintendo_power.DESCRIPTION,issue_count=len(nintendo_power.ROWS),
         latest_issue_year=2012,added_on='2026-12-14',checked_on='2026-12-14',
         catalog_batch='2026-12-14T02:35:00Z',starter=False,enabled=True)
+    entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in archive_catalog.ENTRIES.values())
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in feed_catalog_items())
     return entries
 
@@ -812,6 +838,8 @@ def state(compact:bool=False, about:int=0):
                        for x in feed_catalog_items()} if about else {}
     if about:
         live_descriptions[catalog_feed.name_key(nintendo_power.NAME)]=nintendo_power.DESCRIPTION
+        live_descriptions.update((catalog_feed.name_key(x['name']),x['description'])
+                                 for x in archive_catalog.ENTRIES.values())
     for publication in publications:
         key=publication.pop('name_key')
         if publication['id']==about and (description:=PUBLICATION_DESCRIPTIONS.get(key,live_descriptions.get(key))):
