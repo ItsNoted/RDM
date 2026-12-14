@@ -12,7 +12,7 @@ These are small catalog thumbnails of published cover art. They do not change th
 | Astrobiology Graphic Histories | [Issue 1](https://science.nasa.gov/astrobiology/learning-resources/graphic-histories/), NASA Astrobiology. |
 | Fodongo | [Issue 10](https://fodongo.ca/), Jectoons’ free-culture anthology. |
 | Wolf’s Head | [Issue 1](https://wolfs-head.vonallan.com/2024/11/Read-WOLFS-HEAD-issue-1-comic-book-for-free-on-the-Internet-Archive.html), cover by Von Allan. |
-| GOTB Infrastructure Comics | [Inside the Cloud](https://gotbconsulting.com/comics/library/), kids-edition cover from GOTB Consulting; catalog issue links remain the teen editions. |
+| GOTB Infrastructure Comics | [Inside the Cloud](https://gotbconsulting.com/comics/library/), teen-edition cover supplied from GOTB Consulting. |
 | Wintermoot | [Book Three: Arête and Anthrome](https://wintermoot.com/), supplied cover, Nathan Shafer. |
 | VeeFriends | [Issue 17](https://veefriends.com/comics), VeeFriends. |
 | Space Ranger Fred | [Stories From His Little Red Rocket, Issue 1](https://www.spacerangerfred.com/freebies/space-ranger-fred-comic-books/), creator’s comic archive. |
