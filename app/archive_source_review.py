@@ -1,6 +1,7 @@
 """On-demand review of public Archive magazine metadata; no issue files are fetched."""
 from collections import OrderedDict
 from dataclasses import dataclass
+from hashlib import sha256
 import json
 from pathlib import PurePosixPath
 import re
@@ -16,7 +17,7 @@ from magazine_search import ArchiveUnavailable, ENDPOINT, IDENTIFIER, item_key
 KIND = 'archive_metadata_only'  # Stable storage identifier for older installations.
 MIN_ISSUES = 5
 MAX_PDF = 500 * 1024 * 1024
-PACK_KEY = re.compile(r'#rdm-issue-(\d{1,4})-(\d{1,5})\Z')
+PACK_KEY = re.compile(r'#rdm-issue-(\d{1,4})-(\d{1,5})(?:-([0-9a-f]{16}))?\Z')
 MAX_ISSUES = 650
 MAX_BYTES = 4 * 1024 * 1024
 TTL = 600
@@ -95,6 +96,52 @@ def issue_number(title, series):
     return (int(vol[1]) if vol else 0, number) if number else None
 
 
+# A filename must begin with a title and immediately identify the issue.
+# Digits in subtitles, dates alone and generic filenames are not evidence.
+FILE_LABEL = re.compile(
+    r'^(.{2,100}?)[\s._–—-]+(?:(?:vol(?:ume)?\.?[\s._-]*\d{1,4})[\s,._-]+)?'
+    r'(?:(?:issue|number|no)\.?[\s._-]*|n(?=\d)|#\s*)?([0-9]{1,5})(?![^\W_])', re.I)
+GENERIC_SERIES = {'issue', 'issues', 'magazines', 'scan', 'scans', 'periodical',
+                  'periodicals','unknown','file','files','various','misc','various titles'}
+
+
+def pack_series(title, files):
+    """Prefer the named series, or infer one consistent series from filenames."""
+    declared = series_label(title)
+    groups = {}
+    for filename, *_ in files:
+        stem = PurePosixPath(filename).stem
+        match = FILE_LABEL.match(stem)
+        if not match:
+            continue
+        label = ' '.join(match[1].replace('_',' ').strip(' ._-–—').split())
+        key = series_label(label)
+        if len(key)<3 or key in GENERIC_SERIES or not any(c.isalpha() for c in key):
+            continue
+        if not (number := issue_number(stem,key)):
+            continue
+        _, numbers = groups.setdefault(key,(label,set()))
+        numbers.add(number)
+    viable = [(key,label) for key,(label,numbers) in groups.items() if len(numbers)>=MIN_ISSUES]
+    # Even a small second recurring title makes this a mixed archive.
+    if viable and (len(viable)>1 or any(len(numbers)>=2 and key!=viable[0][0]
+                                      for key,(_,numbers) in groups.items())):
+        raise ValueError('This pack contains more than one magazine. Choose a single-title archive.')
+    if not viable or declared==viable[0][0]:
+        return declared,title,None
+    matched={n for name,*_ in files if (n:=issue_number(PurePosixPath(name).stem,declared))}
+    if len(matched)>=MIN_ISSUES:
+        return declared,title,None
+    key,label=viable[0]
+    return key,label,sha256(key.encode()).hexdigest()[:16]
+
+
+def pack_issue_key(stem, series, inferred):
+    if inferred and not words(stem).startswith(series+' '):
+        return None
+    return issue_number(stem,series)
+
+
 def issue_date(date, title):
     stamp = re.match(r'^((?:18|19|20)\d{2})(?:-(0[1-9]|1[0-2]))?(?:-|T|$)', scalar(date))
     if stamp:
@@ -165,9 +212,11 @@ def download_target(source_url, ref, get=requests.get):
         raise ValueError('This Archive item does not contain an issue PDF.')
     candidates = list(pdf_files(payload,originals=bool(pack)))
     if pack:
-        key = tuple(map(int,pack.groups()))
-        series = series_label(scalar(md.get('title')) or item)
-        candidates = [f for f in candidates if issue_number(PurePosixPath(f[0]).stem,series)==key]
+        key = int(pack[1]),int(pack[2])
+        series, _, signature = pack_series(scalar(md.get('title')) or item,candidates)
+        if pack[3]!=signature:
+            raise ValueError('The magazine files in this pack changed. Check the archive again.')
+        candidates = [f for f in candidates if pack_issue_key(PurePosixPath(f[0]).stem,series,signature)==key]
     else:
         collections = md.get('collection')
         if source not in (collections if isinstance(collections,list) else [collections]):
@@ -229,11 +278,14 @@ def _inspect(item, page, get):
             raise ArchiveUnavailable
         if len(files) > 8000:
             raise ValueError('This pack is too large to check at once.')
-        for filename, _, _ in pdf_files(payload, originals=True):
+        candidates = list(pdf_files(payload, originals=True))
+        series, title, signature = pack_series(title,candidates)
+        ending = '-'+signature if signature else ''
+        for filename, _, _ in candidates:
             basename = PurePosixPath(filename).stem
-            if not (key := issue_number(basename, series)):
+            if not (key := pack_issue_key(basename,series,signature)):
                 continue
-            remember(key, issue_date('',basename), f'{page}#rdm-issue-{key[0]}-{key[1]}', page, True)
+            remember(key, issue_date('',basename), f'{page}#rdm-issue-{key[0]}-{key[1]}{ending}', page, True)
         if not records and (key := EXPLICIT.search(title)):
             number = int(key[1] or key[2])
             if number:
