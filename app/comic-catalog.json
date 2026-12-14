@@ -1390,6 +1390,114 @@
       "hosts": [
         "www.moosekidcomics.com"
       ]
+    },
+    {
+      "slug": "jupiter-invincible",
+      "title": "Jupiter Invincible",
+      "run_year": 2021,
+      "source": "https://www.priyashakti.com/jupiter",
+      "description": "Yusef Komunyakaa’s historical-fantasy series follows Jupiter, an enslaved man who gains immortality. All four available issues come from the creator’s free PDF editions.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/jupiter-invincible.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 20,
+          "url": "https://dl.dropboxusercontent.com/s/6arb3meeelkrjxb/Jupiter_Invincible1.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 22,
+          "url": "https://dl.dropboxusercontent.com/s/zffoob1y6fspvc2/Jupiter_Invincible2.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 21,
+          "url": "https://dl.dropboxusercontent.com/s/oa7mpkexfs76lrd/Jupiter_Invincible3.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 22,
+          "url": "https://dl.dropboxusercontent.com/scl/fi/u3sjmodyzzkqlysz8wwsa/Jupiter_Invincible4.pdf?rlkey=97yj3m04bfslm5uhmq96nqisx"
+        }
+      ],
+      "catalog_id": 47,
+      "hosts": [
+        "dl.dropboxusercontent.com"
+      ]
+    },
+    {
+      "slug": "power-of-priya",
+      "title": "Power of Priya",
+      "run_year": 2014,
+      "source": "https://www.priyashakti.com/",
+      "description": "Eight standalone English comics following Indian superhero Priya and her flying tiger Sahas, beginning with Priya’s Shakti. The stories address gender-based violence and other social issues.",
+      "license": "Publisher-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/power-of-priya.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Priya's Shakti",
+          "pages": 32,
+          "url": "https://dl.dropboxusercontent.com/s/bizbxh74xcni1os/priyashakti.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Priya's Mirror",
+          "pages": 40,
+          "url": "https://dl.dropboxusercontent.com/s/rb9tojrbpwmw9k4/priyasmirror.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Priya and the Lost Girls",
+          "pages": 44,
+          "url": "https://dl.dropboxusercontent.com/s/xxcyvepmhu4855y/priya_lost_girls.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Priya's Mask",
+          "pages": 15,
+          "url": "https://dl.dropboxusercontent.com/s/vsd8pqiprna9onu/Priyas_Mask_Comic_English.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Priya and the Wolves",
+          "pages": 14,
+          "url": "https://dl.dropboxusercontent.com/s/9blbowj9b432gy4/priya_and_the_wolves.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Priya and the Swarm",
+          "pages": 76,
+          "url": "https://dl.dropboxusercontent.com/s/1yxndqafxkugrsj/Priya_Swarm_English.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "Priya and the Twirling Wind",
+          "pages": 18,
+          "url": "https://dl.dropboxusercontent.com/s/t7sdzdjlt709jwz/priya_twirling_wind.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Priya and Sahas",
+          "pages": 34,
+          "url": "https://dl.dropboxusercontent.com/scl/fi/qkmg8sh05d7di11dejex8/priya_sahas.pdf?rlkey=41uqpdzlfut0qe4m2qfli11m7"
+        }
+      ],
+      "catalog_id": 48,
+      "hosts": [
+        "dl.dropboxusercontent.com"
+      ]
     }
   ]
 }

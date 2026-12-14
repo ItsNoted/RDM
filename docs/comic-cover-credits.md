@@ -35,3 +35,5 @@ The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning)
 - **The Bestiary Chronicles:** [Campfire's issue 4 cover](https://campfirenyc.com/comics/), *The Letter Home*, Steve Coulson. CC BY-NC 4.0; downscaled to a thumbnail. The publisher identifies the artwork as AI-assisted.
 - **Sabzi Squad:** [The Big Book of Sabzi Squad](https://forgebyte.app/books/#sabzi), cover by Haider Ali. Downscaled as an identifying catalog thumbnail.
 - **Moose Kid Comics:** [Issue 1 cover](https://www.moosekidcomics.com/issue-1/) from Jamie Smart's original downloadable edition. Rights remain with the creators; downscaled as an identifying catalog thumbnail.
+- **Jupiter Invincible:** [Issue 1 cover](https://www.priyashakti.com/jupiter) from the creators' free PDF release, illustrated by Ashley A. Woods. Downscaled as an identifying catalog thumbnail.
+- **Power of Priya:** [Priya's Shakti cover](https://www.priyashakti.com/priyas-shakti) from the creators' free English PDF, illustrated by Dan Goldman. Downscaled as an identifying catalog thumbnail.
