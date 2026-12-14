@@ -41,3 +41,6 @@ The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning)
 - **ElfQuest: Two-Spear:** [Issue 1 cover](https://elfquest.com/eq-library/eq-ts/) from the creators' Reading Room. Original WaRP Graphics cover, downscaled as an identifying catalog thumbnail.
 - **ElfQuest: Siege at Blue Mountain:** [Issue 1 cover](https://elfquest.com/eq-library/eq-sabm/) from the creators' Reading Room. Original Apple Press cover, downscaled as an identifying catalog thumbnail.
 - **ElfQuest: Kings of the Broken Wheel:** [Issue 1 cover](https://elfquest.com/eq-library/eq-kobw/) from the creators' Reading Room. Original WaRP Graphics cover, downscaled as an identifying catalog thumbnail.
+- **ElfQuest: Jink:** [Issue 1 cover](https://elfquest.com/eq-library/eq-jk/) from the creators' Reading Room. Original WaRP Graphics cover, downscaled as an identifying catalog thumbnail.
+- **ElfQuest: The Rebels:** [Issue 1 cover](https://elfquest.com/eq-library/eq-re/) from the creators' Reading Room. Original WaRP Graphics cover, downscaled as an identifying catalog thumbnail.
+- **ElfQuest: Shards:** [Issue 1 cover](https://elfquest.com/eq-library/eq-sh/) from the creators' Reading Room. Original WaRP Graphics cover, downscaled as an identifying catalog thumbnail.
