@@ -457,3 +457,15 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 #downloadHistoryForm{margin-top:1.25rem}
 .download-history-switch{display:flex;align-items:center;gap:.65rem}
 .download-history-switch input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--accent)}
+
+.settings-page{max-width:800px}
+.settings-section{padding:1.25rem 0;border-top:1px solid var(--line)}
+.settings-section h2{font-size:1.12rem;margin:0 0 .45rem}
+.settings-section h3{font-size:.98rem;margin:0 0 .3rem}
+.settings-section p{margin:.4rem 0 .7rem;color:var(--muted)}
+.settings-section .formactions{justify-content:flex-start;margin-top:.75rem}
+.settings-section form:not([action="/logout"]){max-width:40rem}
+.settings-section #download-parallelism{width:auto;max-width:100%}
+.settings-section pre{margin:.65rem 0;overflow:auto;max-width:100%;color:var(--muted)}
+.settings-subsection{margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line);scroll-margin-top:4rem}
+.settings-page .account-settings p{margin:0}
