@@ -178,3 +178,7 @@ The Comics catalog lists newly added sources first and checks the project's offi
 To submit an optional comic source, open a pull request for `app/comic-catalog.json`. Use a new stable catalog ID, the full run with at least three verified direct issue PDFs, and a small source cover at `app/static/comic-catalog-covers/<slug>.webp`. Keep the existing IDs, issue numbers, and storage names unchanged. Do not submit full comic files.
 
 Download an issue when you want it. RDM saves PDF and CBZ comics (publisher CBR downloads are converted to CBZ) in the separate persistent volume at `/comics`. **My Library → Comics** groups your saved issues by series in Grid and List views. You can also view the files under **Files → Comics**, follow transfers in **Downloads**, and compare saved and cataloged issues in **Insights**.
+
+### Reviewed comic download notices
+
+The daily comic link check is advisory and cannot publish notices or remove sources. After manually confirming an unresolved download problem, maintainers can update `app/comic-download-notices.json`. Entries are keyed by the existing comic source slug. Use `{"issues":[2]}` for a specific issue number, or `{"source":true}` only for a verified source-wide problem. Remove the entry or affected issue number after confirming a repair. The comic catalog refresh picks up this list along with its normal two-hour GitHub check. Notices never hide a listing, block a retry, or affect saved comics.
