@@ -3069,5 +3069,689 @@
       "https://web.ornl.gov/info/reporter/no160/fall_2016.pdf",
       "https://web.ornl.gov/info/reporter/no159/summer_2016.pdf"
     ]
+  },
+  {
+    "name": "HispaBrick Magazine",
+    "url": "https://www.hispabrickmagazine.com/magazines/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 28,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "HispaBrick Magazine",
+        "issue_count": 28
+      }
+    ],
+    "latest_issue_year": 2025,
+    "preview_pdfs": [
+      "https://www.hispabrickmagazine.com/pdfs/HBM039_EN/HBM039_EN.pdf",
+      "https://www.hispabrickmagazine.com/pdfs/HBM034_EN/HBM034_EN.pdf"
+    ]
+  },
+  {
+    "name": "Girls, on Film",
+    "url": "https://www.girlsonfilmzine.com/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 34,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Girls, on Film",
+        "issue_count": 34
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://www.girlsonfilmzine.com/_files/ugd/ad69be_4370ae4db74748ad807f58c8d70ee92a.pdf",
+      "https://www.girlsonfilmzine.com/_files/ugd/ad69be_5d4a9563166645d9a5edd56e4139be71.pdf"
+    ]
+  },
+  {
+    "name": "PHSC News",
+    "url": "https://phsc.ca/camera/newsletter/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 17,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "PHSC News",
+        "issue_count": 17
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://phsc.ca/camera/wp-content/uploads/2026/03/PHSC-News-26-1-1.pdf",
+      "https://phsc.ca/camera/wp-content/uploads/2026/04/PHSC-News-26-2.pdf"
+    ]
+  },
+  {
+    "name": "Ship’s Log",
+    "url": "https://tampabayshipmodelsociety.org/newsletter/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 53,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Ship’s Log",
+        "issue_count": 53
+      }
+    ],
+    "latest_issue_year": 2026
+  },
+  {
+    "name": "The Nova Scotia Post",
+    "url": "https://www.nsstampclub.ca/newsletter.htm",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 24,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The Nova Scotia Post",
+        "issue_count": 24
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://www.nsstampclub.ca/newsletter/nssc2610.pdf",
+      "https://www.nsstampclub.ca/newsletter/nssc2609.pdf"
+    ]
+  },
+  {
+    "name": "E-Gobrecht",
+    "url": "https://lsccweb.org/EGobrecht",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 78,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "E-Gobrecht",
+        "issue_count": 78
+      }
+    ],
+    "latest_issue_year": 2025,
+    "preview_pdfs": [
+      "https://lsccweb.org/Portals/2/Documents/eGobrecht-Archive/242-E-Gobrecht-Volume21-Issue3.pdf",
+      "https://lsccweb.org/Portals/2/Documents/eGobrecht-Archive/241-E-Gobrecht-Volume21-Issue2.pdf"
+    ]
+  },
+  {
+    "name": "RPG Review",
+    "url": "https://rpgreview.net/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 8,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "RPG Review",
+        "issue_count": 8
+      }
+    ],
+    "preview_pdfs": [
+      "https://rpgreview.net/files/rpgreview_56.pdf",
+      "https://rpgreview.net/files/rpgreview_54.pdf"
+    ]
+  },
+  {
+    "name": "The Gamer’s Closet",
+    "url": "https://novag.org/newsletters/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 11,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The Gamer’s Closet",
+        "issue_count": 11
+      }
+    ],
+    "latest_issue_year": 2009,
+    "preview_pdfs": [
+      "https://novag.org/newsletters/TheGamersCloset56.pdf",
+      "https://novag.org/newsletters/TheGamersCloset54.pdf"
+    ]
+  },
+  {
+    "name": "& Magazine",
+    "url": "https://and-mag.com/magazine.html",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 14,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "& Magazine",
+        "issue_count": 14
+      }
+    ],
+    "preview_pdfs": [
+      "https://and-mag.com/pubs/and-mag-i01.pdf",
+      "https://and-mag.com/pubs/and-mag-i04.pdf"
+    ]
+  },
+  {
+    "name": "SPACE Newsletter",
+    "url": "https://space.atari.org/pdf/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 322,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "SPACE Newsletter",
+        "issue_count": 322
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://space.atari.org/pdf/news2612.pdf",
+      "https://space.atari.org/pdf/news2611.pdf"
+    ]
+  },
+  {
+    "name": "North Texas PC News",
+    "url": "https://ntpcug.org/newsletter-archive/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 197,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "North Texas PC News",
+        "issue_count": 197
+      }
+    ],
+    "latest_issue_year": 2016,
+    "preview_pdfs": [
+      "https://ntpcug.org/wp-content/uploads/Newsletters/2016/NTPCUG%20-%202016-02.pdf",
+      "https://ntpcug.org/wp-content/uploads/Newsletters/2016/NTPCUG%20-%202016-03.pdf"
+    ]
+  },
+  {
+    "name": "PBM Unearthed",
+    "url": "https://playbymail.net/PBMUnearthed/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 29,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "PBM Unearthed",
+        "issue_count": 29
+      }
+    ],
+    "preview_pdfs": [
+      "https://playbymail.net/PBMUnearthed/PBM-Unearthed-Issue-10.pdf",
+      "https://playbymail.net/PBMUnearthed/PBM-Unearthed-Issue-13.pdf"
+    ]
+  },
+  {
+    "name": "Ctrl-ZINE",
+    "url": "https://ctrl-c.club/~loghead/ctrl-zine.html",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 25,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Ctrl-ZINE",
+        "issue_count": 25
+      }
+    ],
+    "preview_pdfs": [
+      "https://ctrl-c.club/~loghead/zine/Ctrl-ZINE.Issue.25.pdf",
+      "https://ctrl-c.club/~loghead/zine/Ctrl-ZINE.Issue.24.pdf"
+    ]
+  },
+  {
+    "name": "AmigaMAD",
+    "url": "https://amiga.zone/mag/downloads/2",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 5,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "AmigaMAD",
+        "issue_count": 5
+      }
+    ],
+    "latest_issue_year": 2018,
+    "cover_url": "https://amiga.zone/thumbs/amigamad-62-2018-01.png",
+    "cover_credit": "AmigaMAD",
+    "cover_link": "https://amiga.zone/mag/downloads/2"
+  },
+  {
+    "name": "Kilobyte Magazine",
+    "url": "https://retro.wtf/kilobytemagazine/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 8,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Kilobyte Magazine",
+        "issue_count": 8
+      }
+    ],
+    "latest_issue_year": 2021,
+    "preview_pdfs": [
+      "https://retro.wtf/kilobyte_magazin/KilobyteMagazine2021-1.pdf",
+      "https://retro.wtf/kilobyte_magazin/KilobyteMagazine2020-2.pdf"
+    ]
+  },
+  {
+    "name": "The Micro Model Railway Dispatch",
+    "url": "https://micromodelrailwaydispatch.com/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 22,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The Micro Model Railway Dispatch",
+        "issue_count": 22
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://micromodelrailwaydispatch.com/wp-content/uploads/2026/09/Autumn-2026-final.pdf",
+      "https://micromodelrailwaydispatch.com/wp-content/uploads/2026/03/Dispatch-spring-2026-final.pdf"
+    ],
+    "cover_url": "https://micromodelrailwaydispatch.com/wp-content/uploads/2026/09/Screenshot-2026-09-18-at-6.39.10%E2%80%AFAM-1024x770.png",
+    "cover_credit": "The Micro Model Railway Dispatch",
+    "cover_link": "https://micromodelrailwaydispatch.com/"
+  },
+  {
+    "name": "IPMS Seattle Chapter News",
+    "url": "https://www.ipms-seattle.org/newsletter-archive.php",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 12,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "IPMS Seattle Chapter News",
+        "issue_count": 12
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://www.ipms-seattle.org/newsletters/2026Newsletters/2026November.pdf",
+      "https://www.ipms-seattle.org/newsletters/2026Newsletters/2026September.pdf"
+    ]
+  },
+  {
+    "name": "Federation of Model Engineering Societies Newsletter",
+    "url": "https://fmes.org.uk/newsletters-library/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 52,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Federation of Model Engineering Societies Newsletter",
+        "issue_count": 52
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://fmes.org.uk/wp-content/uploads/2026/02/FMES-Newsletter-February-2026.pdf",
+      "https://fmes.org.uk/wp-content/uploads/2026/05/FMES-Newsletter-May-2026.pdf"
+    ]
+  },
+  {
+    "name": "Rochester Skies",
+    "url": "https://rochesterskies.org/club-newsletters/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 34,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Rochester Skies",
+        "issue_count": 34
+      }
+    ],
+    "latest_issue_year": 2024,
+    "preview_pdfs": [
+      "https://rochesterskies.org/wp-content/uploads/2024/02/RAC-Issue-34.pdf",
+      "https://rochesterskies.org/wp-content/uploads/2023/10/RAC-Issue-33.pdf"
+    ]
+  },
+  {
+    "name": "RC Soaring Digest",
+    "url": "https://www.rcsoaringdigest.com/pdfs/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 204,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "RC Soaring Digest",
+        "issue_count": 204
+      }
+    ],
+    "latest_issue_year": 2023,
+    "preview_pdfs": [
+      "https://www.rcsoaringdigest.com/pdfs/RCSD-2018/RCSD-2018-01.pdf",
+      "https://www.rcsoaringdigest.com/pdfs/RCSD-2018/RCSD-2018-02.pdf"
+    ]
+  },
+  {
+    "name": "Plane Talk (Prop Masters R/C)",
+    "url": "https://propmastersrc.org/newsletter",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 12,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Plane Talk (Prop Masters R/C)",
+        "issue_count": 12
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://img1.wsimg.com/blobby/go/d5f4bdb4-b66e-45b4-8b27-eea39949e511/downloads/0d860f05-8b46-4d6d-8757-e0878e5641ac/2026-11%20NL.pdf?ver=1795651867674",
+      "https://img1.wsimg.com/blobby/go/d5f4bdb4-b66e-45b4-8b27-eea39949e511/downloads/44a0cd2b-359f-4cc7-860b-33881ccf4a13/2026-10%20NL.pdf?ver=1795651867674"
+    ]
+  },
+  {
+    "name": "Moss Motoring",
+    "url": "https://mossmotoring.com/archives/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 22,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Moss Motoring",
+        "issue_count": 22
+      }
+    ],
+    "latest_issue_year": 2025,
+    "preview_pdfs": [
+      "https://mossmotoring.com/wp-content/uploads/2025/09/BritishM-2509_WEB.pdf",
+      "https://mossmotoring.com/wp-content/uploads/2025/07/BritishM-2506_WEB.pdf"
+    ]
+  },
+  {
+    "name": "Booker Gliding Club Newsletter",
+    "url": "https://bookergliding.co.uk/newsletters",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 69,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Booker Gliding Club Newsletter",
+        "issue_count": 69
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://bookergliding.co.uk/wp-content/uploads/2026/07/Jul26.pdf",
+      "https://bookergliding.co.uk/members/Newsletters/Sep25.pdf"
+    ]
+  },
+  {
+    "name": "The O Scale Resource",
+    "url": "https://oscaleresource.com/WP/index.php/complete-back-issues/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 77,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The O Scale Resource",
+        "issue_count": 77
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://oscaleresource.com/Public/OSR_Magazine/2026/May_June_26_FULL.pdf",
+      "https://oscaleresource.com/Public/OSR_Magazine/2026/March_April_26_Full.pdf"
+    ]
+  },
+  {
+    "name": "The S Scale Resource",
+    "url": "https://sscaleresource.com/WP/back-issues/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 60,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The S Scale Resource",
+        "issue_count": 60
+      }
+    ],
+    "latest_issue_year": 2024,
+    "preview_pdfs": [
+      "https://sscaleresource.com/Public/SSR_Magazine/2024/August_September_2004.pdf",
+      "https://sscaleresource.com/Public/SSR_Magazine/2024/June_July_2024.pdf"
+    ]
+  },
+  {
+    "name": "Appalachian Hiker",
+    "url": "https://tidewateratc.com/copy-3/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 46,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "Appalachian Hiker",
+        "issue_count": 46
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://tidewateratc.com/wp-content/uploads/2026/09/NewsletterAug26Sep26.pdf",
+      "https://tidewateratc.com/wp-content/uploads/2026/01/NewsletterFeb26Mar26.pdf"
+    ]
+  },
+  {
+    "name": "The Barbless Hook",
+    "url": "https://tri-valleyflyfishers.org/Newsletter",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 24,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The Barbless Hook",
+        "issue_count": 24
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://tri-valleyflyfishers.org/resources/Documents/Newsletters/2026/January_2026_Newsletter.pdf",
+      "https://tri-valleyflyfishers.org/resources/Documents/Newsletters/2025/January_2025_Newsletter.pdf"
+    ]
+  },
+  {
+    "name": "The Flyline",
+    "url": "https://hawkeyeflyfishing.com/hffa-newsletter/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 35,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The Flyline",
+        "issue_count": 35
+      }
+    ],
+    "latest_issue_year": 2026,
+    "preview_pdfs": [
+      "https://hawkeyeflyfishing.com/LAB2/wp-content/uploads/2026/10/HFFA-Flyline-September-2026-Color.pdf",
+      "https://hawkeyeflyfishing.com/LAB2/wp-content/uploads/2026/07/HFFA-Flyline-June-2026-Color.pdf"
+    ]
+  },
+  {
+    "name": "The Waggle",
+    "url": "https://gcrb.org.au/newsletters/waggle-newsletter",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 15,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The Waggle",
+        "issue_count": 15
+      }
+    ],
+    "latest_issue_year": 2023,
+    "preview_pdfs": [
+      "https://gcrb.org.au/s/Waggle-Autumn-2023.pdf",
+      "https://gcrb.org.au/s/Waggle-Winter-2023.pdf"
+    ]
+  },
+  {
+    "name": "The Fortnightly Faff",
+    "url": "https://mercianmc.org.uk/faff/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 27,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:36:31Z",
+    "titles": [
+      {
+        "name": "The Fortnightly Faff",
+        "issue_count": 27
+      }
+    ],
+    "latest_issue_year": 2024,
+    "preview_pdfs": [
+      "https://mercianmc.org.uk/wp-content/uploads/2024/05/Faff_Feb_2024.pdf",
+      "https://mercianmc.org.uk/wp-content/uploads/2023/07/Faff_July_2023.pdf"
+    ]
   }
 ]

@@ -1179,5 +1179,240 @@
     "label": "^PDF$",
     "context_levels": 2,
     "context_pattern": "Number\\s+\\d+,?\\s+[^()]{2,40}?20\\d{2}"
+  },
+  {
+    "name": "HispaBrick Magazine",
+    "url": "https://www.hispabrickmagazine.com/magazines/",
+    "pdf": "/pdfs/HBM\\d{3}_EN/HBM\\d{3}_EN\\.pdf",
+    "nested": "/magazines/articles\\.php",
+    "label": "View the complete magazine PDF",
+    "max_pages": 36,
+    "title_pattern": "HBM(?P<num>\\d{3})_EN\\.pdf",
+    "title_template": "Issue {num}"
+  },
+  {
+    "name": "Girls, on Film",
+    "url": "https://www.girlsonfilmzine.com/",
+    "pdf": "/_files/ugd/ad69be_[a-f0-9]+\\.pdf"
+  },
+  {
+    "name": "PHSC News",
+    "url": "https://phsc.ca/camera/newsletter/",
+    "pdf": "/camera/wp-content/uploads/\\d{4}/\\d{2}/PHSC[-_]News[-_][^/]+\\.pdf",
+    "nested": "/camera/newsletter/vol-\\d+-[^/]+/",
+    "max_pages": 12,
+    "title_pattern": "PHSC[-_]News[-_](?P<vol>\\d+)[-_](?P<num>\\d+)",
+    "title_template": "Volume {vol}, Issue {num}",
+    "dedupe_titles": true
+  },
+  {
+    "name": "Ship’s Log",
+    "url": "https://tampabayshipmodelsociety.org/newsletter/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]*(?:TBSMS|Tampa)[^/]*\\.pdf",
+    "upgrade_http_hosts": [
+      "tampabayshipmodelsociety.org"
+    ],
+    "title_pattern": "/(?P<label>[^/]+)\\.pdf$",
+    "title_template": "{label}"
+  },
+  {
+    "name": "The Nova Scotia Post",
+    "url": "https://www.nsstampclub.ca/newsletter.htm",
+    "pdf": "/newsletter/nssc(?:0[0-9]|1[0-9]|2[0-6])(?:0[1-9]|1[0-2])\\.pdf",
+    "title_pattern": "nssc(?P<short_year>\\d{2})(?P<month>\\d{2})\\.pdf",
+    "short_year_base": 2000,
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "name": "E-Gobrecht",
+    "url": "https://lsccweb.org/EGobrecht",
+    "pdf": "/Portals/2/Documents/eGobrecht-Archive/\\d+-E-Gobrecht-Volume\\d+-Issue\\d+[^/]*\\.pdf",
+    "title_pattern": "Volume(?P<vol>\\d+)-Issue(?P<num>\\d+)",
+    "title_template": "Volume {vol}, Issue {num}"
+  },
+  {
+    "name": "RPG Review",
+    "url": "https://rpgreview.net/",
+    "pdf": "/files/rpgreview[-_]\\d+\\.pdf",
+    "upgrade_http_hosts": [
+      "rpgreview.net"
+    ],
+    "label": "^Download the PDF[!.]?$",
+    "title_pattern": "rpgreview[-_](?P<num>\\d+)",
+    "title_template": "Issue {num}",
+    "title_overrides": {
+      "rpgreview_57.pdf": "Issues 57–58",
+      "rpgreview_51.pdf": "Issues 51–52"
+    }
+  },
+  {
+    "name": "The Gamer’s Closet",
+    "url": "https://novag.org/newsletters/",
+    "pdf": "/newsletters/TheGamersCloset\\d+\\.pdf",
+    "title_pattern": "TheGamersCloset(?P<num>\\d+)",
+    "title_template": "Issue {num}"
+  },
+  {
+    "name": "& Magazine",
+    "url": "https://and-mag.com/magazine.html",
+    "pdf": "/pubs/and-mag-i\\d+\\.pdf",
+    "label": "^Download Issue #\\d+$"
+  },
+  {
+    "name": "SPACE Newsletter",
+    "url": "https://space.atari.org/pdf/",
+    "pdf": "/pdf/news(?:0[0-9]|1[0-9]|2[0-6])(?:0[1-9]|1[0-2])\\.pdf",
+    "title_pattern": "news(?P<short_year>\\d{2})(?P<month>\\d{2})",
+    "title_template": "{month_name} {year}",
+    "short_year_base": 2000
+  },
+  {
+    "name": "North Texas PC News",
+    "url": "https://ntpcug.org/newsletter-archive/",
+    "pdf": "/wp-content/uploads/Newsletters/20\\d{2}/[^/]+\\.pdf",
+    "label": "[A-Za-z]+\\s+20\\d{2}",
+    "normalize_paths": true
+  },
+  {
+    "name": "PBM Unearthed",
+    "url": "https://playbymail.net/PBMUnearthed/",
+    "pdf": "/PBMUnearthed/PBM-Unearthed-Issue-\\d+\\.pdf",
+    "title_pattern": "Issue-(?P<num>\\d+)",
+    "title_template": "Issue {num}"
+  },
+  {
+    "name": "Ctrl-ZINE",
+    "url": "https://ctrl-c.club/~loghead/ctrl-zine.html",
+    "pdf": "/~loghead/zine/Ctrl-ZINE\\.Issue\\.\\d+\\.pdf",
+    "label": "^Issue\\.\\d+$"
+  },
+  {
+    "name": "AmigaMAD",
+    "url": "https://amiga.zone/mag/downloads/2",
+    "pdf": "/download/file/(?:26|27|29|31|37)",
+    "label": "^Click here to download AmigaMAD #(58|59|60|61|62) \\(20\\d{2}-\\d{2}\\)$"
+  },
+  {
+    "name": "Kilobyte Magazine",
+    "url": "https://retro.wtf/kilobytemagazine/",
+    "pdf": "/kilobyte_magazin/KilobyteMagazine20\\d{2}-\\d+\\.pdf",
+    "nested": "/kilobyte-magazine-20\\d{2}-\\d+/?",
+    "label": "^PDF \\(click\\)$",
+    "max_pages": 12,
+    "title_pattern": "KilobyteMagazine(?P<year>20\\d{2})-(?P<num>\\d+)\\.pdf",
+    "title_template": "Issue {num}, {year}"
+  },
+  {
+    "name": "The Micro Model Railway Dispatch",
+    "url": "https://micromodelrailwaydispatch.com/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]+\\.pdf",
+    "exclude": "\\b(?:preview|sample|poster|index)\\b",
+    "upgrade_http_hosts": [
+      "micromodelrailwaydispatch.com"
+    ]
+  },
+  {
+    "name": "IPMS Seattle Chapter News",
+    "url": "https://www.ipms-seattle.org/newsletter-archive.php",
+    "pdf": "/newsletters/20\\d{2}Newsletters/20\\d{2}[A-Za-z]+\\.pdf",
+    "title_pattern": "(?P<year>20\\d{2})(?P<monthname>[A-Za-z]+)\\.pdf",
+    "title_template": "{monthname} {year}"
+  },
+  {
+    "name": "Federation of Model Engineering Societies Newsletter",
+    "url": "https://fmes.org.uk/newsletters-library/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]+\\.pdf",
+    "label": "^\\s*(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+20\\d{2}\\b",
+    "dedupe_titles": true
+  },
+  {
+    "name": "Rochester Skies",
+    "url": "https://rochesterskies.org/club-newsletters/",
+    "pdf": "/wp-content/(?:uploads/\\d{4}/\\d{2}|newsletters)/RAC-Issue-\\d+\\.pdf",
+    "title_pattern": "RAC-Issue-(?P<num>\\d+)",
+    "title_template": "Issue {num}",
+    "dedupe_titles": true
+  },
+  {
+    "name": "RC Soaring Digest",
+    "url": "https://www.rcsoaringdigest.com/pdfs/",
+    "pdf": "/pdfs/(?:new)?RCSD-20\\d{2}/(?:new)?RCSD-20\\d{2}-\\d{2}\\.pdf",
+    "nested": "/pdfs/(?:new)?RCSD-20\\d{2}/?",
+    "max_pages": 32,
+    "title_pattern": "RCSD-(?P<year>20\\d{2})-(?P<month>\\d{2})\\.pdf",
+    "title_template": "{month_name} {year}"
+  },
+  {
+    "name": "Plane Talk (Prop Masters R/C)",
+    "url": "https://propmastersrc.org/newsletter",
+    "pdf": "/blobby/go/d5f4bdb4-b66e-45b4-8b27-eea39949e511/downloads/[^/]+/[^/]+\\.pdf",
+    "pdf_hosts": [
+      "img1.wsimg.com"
+    ],
+    "label": "Newsletter\\s*[-–].*20\\d{2}"
+  },
+  {
+    "name": "Moss Motoring",
+    "url": "https://mossmotoring.com/archives/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/(?:BritishM|MossMotoring)[^/]+\\.pdf",
+    "nested": "/issue-\\d+-20\\d{2}/?",
+    "label": "Download.*PDF",
+    "max_pages": 36,
+    "upgrade_http_hosts": [
+      "mossmotorsltd.wpengine.com"
+    ],
+    "canonical_hosts": {
+      "mossmotorsltd.wpengine.com": "mossmotoring.com"
+    }
+  },
+  {
+    "name": "Booker Gliding Club Newsletter",
+    "url": "https://bookergliding.co.uk/newsletters",
+    "pdf": "/(?:members/Newsletters|wp-content/uploads/\\d{4}/\\d{2})/[^/]+\\.pdf",
+    "label": "(?:19|20)\\d{2}"
+  },
+  {
+    "name": "The O Scale Resource",
+    "url": "https://oscaleresource.com/WP/index.php/complete-back-issues/",
+    "pdf": "/Public/OSR_Magazine/20\\d{2}/[^/]+\\.pdf",
+    "label": ""
+  },
+  {
+    "name": "The S Scale Resource",
+    "url": "https://sscaleresource.com/WP/back-issues/",
+    "pdf": "/Public/SSR_Magazine/20\\d{2}/[^/]+\\.pdf",
+    "label": "Download PDF",
+    "upgrade_http_hosts": [
+      "sscaleresource.com"
+    ],
+    "normalize_paths": true
+  },
+  {
+    "name": "Appalachian Hiker",
+    "url": "https://tidewateratc.com/copy-3/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/[^/]*Newsletter[^/]*\\.pdf"
+  },
+  {
+    "name": "The Barbless Hook",
+    "url": "https://tri-valleyflyfishers.org/Newsletter",
+    "pdf": "/resources/Documents/Newsletters/20\\d{2}/[^/]+\\.pdf",
+    "title_pattern": "/(?P<edition>[^/]+)\\.pdf$",
+    "title_template": "{edition}"
+  },
+  {
+    "name": "The Flyline",
+    "url": "https://hawkeyeflyfishing.com/hffa-newsletter/",
+    "pdf": "/(?:LAB2/)?wp-content/uploads/\\d{4}/\\d{2}/[^/]+\\.pdf",
+    "label": "20\\d{2}\\s+Flyline$"
+  },
+  {
+    "name": "The Waggle",
+    "url": "https://gcrb.org.au/newsletters/waggle-newsletter",
+    "pdf": "/s/[^/]*Waggle[^/]*20\\d{2}[^/]*\\.pdf"
+  },
+  {
+    "name": "The Fortnightly Faff",
+    "url": "https://mercianmc.org.uk/faff/",
+    "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/Faff_[^/]+\\.pdf"
   }
 ]
