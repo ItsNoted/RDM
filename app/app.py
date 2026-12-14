@@ -141,6 +141,18 @@ def init():
             c.execute('UPDATE issues SET publication_id=? WHERE id=?',(pid,iid))
         c.execute("UPDATE issues SET free=1 WHERE catalog_only=0 AND (rights<>'' OR source_id IN (SELECT id FROM sources WHERE url IN ("+','.join('?' for _ in FREE_URLS)+'))) ',tuple(sorted(FREE_URLS)))
         c.execute('CREATE INDEX IF NOT EXISTS idx_issues_publication ON issues(publication_id)')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_issues_source ON issues(source_id)')
+        c.execute("CREATE INDEX IF NOT EXISTS idx_issues_saved ON issues(publication_id) WHERE local_path<>''")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_jobs_active ON jobs(id) WHERE history_hidden=0 AND status IN ('queued','downloading','processing')")
+        c.execute('CREATE TABLE IF NOT EXISTS view_revisions(name TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0)')
+        for table in ('issues', 'sources', 'publications', 'jobs'):
+            c.execute('INSERT OR IGNORE INTO view_revisions(name) VALUES(?)', (table,))
+            for action in ('INSERT', 'UPDATE', 'DELETE'):
+                # Byte progress and speed must not invalidate download history.
+                event = 'UPDATE OF status,history_hidden,error' if table == 'jobs' and action == 'UPDATE' else action
+                c.execute(f"""CREATE TRIGGER IF NOT EXISTS view_revision_{table}_{action}
+                    AFTER {event} ON {table} BEGIN
+                    UPDATE view_revisions SET revision=revision+1 WHERE name='{table}'; END""")
         c.execute("""UPDATE jobs SET status='interrupted',speed=0
                      WHERE status IN ('downloading','processing')
                         OR (status='queued' AND NOT EXISTS (
@@ -843,30 +855,120 @@ def old_publication_link(legacy_id: str):
 @app.get('/issues/{iid:int}/read')
 @app.get('/issues/{iid:int}/pdf')
 def home(): return FileResponse(BASE/'static/index.html',headers={'Cache-Control':'no-store'})
+ACTIVE_JOBS_SQL = "jobs.history_hidden=0 AND jobs.status IN ('queued','downloading','processing')"
+JOB_ROWS = "SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id"
+ISSUE_COLUMNS = "id,source_id,publication,publication_id,title,date,url,cover,page,description,local_path,size,pages,catalog_only,rights,free"
+LIST_COLUMNS = "id,source_id,publication,publication_id,title,date,cover,description,local_path,size,catalog_only,rights,free"
+SCOPES = {'full','meta','index','sources','source','discover','public','publication','library','files','issue','downloads','updates'}
+
+
+def issue_scope(scope, item):
+    if scope == 'issue':
+        return 'id=?', (item,)
+    if scope == 'publication' or (scope == 'library' and item):
+        return 'publication_id=?', (item,)
+    if scope == 'discover':
+        # Saved public-domain issues also contribute to the global library insight.
+        return "(rights='' OR local_path<>'')", ()
+    if scope == 'public':
+        return "rights<>''", ()
+    if scope in ('library', 'updates'):
+        return "publication_id IN (SELECT DISTINCT publication_id FROM issues WHERE local_path<>'')", ()
+    if scope == 'files':
+        return "local_path<>''", ()
+    if scope == 'full':
+        return '1=1', ()
+    return '0', ()
+
+
+def apply_cover(row, files=None):
+    def exists(name):
+        return name in files if files is not None else (COVERS/name).is_file()
+
+    iid=row['id']
+    local=f'/api/cover/{iid}' if exists(f'{iid}.png') else ''
+    publisher=row['cover'] or (local if local and exists(f'{iid}.publisher') else '')
+    row['image']=publisher or local
+    row['cover_kind']='publisher' if publisher else 'page' if local else ''
+    row['cover_backup']=local if local and publisher and local!=publisher else ''
+
+
+def cover_files():
+    with os.scandir(COVERS) as entries:
+        return {entry.name for entry in entries if entry.is_file()}
+
+
+def view_activity(scan=False):
+    revisions={row['name']: row['revision'] for row in sql('SELECT name,revision FROM view_revisions')}
+    # Cover generation writes files independently of the issue metadata.
+    revisions['covers']=str(COVERS.stat().st_mtime_ns)
+    return dict(revisions=revisions,daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
+                folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],
+                library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
+                active_jobs=sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC'))
+
+
+@app.get('/api/activity')
+def activity(scan:bool=False):
+    return view_activity(scan)
+
+
 @app.get('/api/state')
-def state(compact:bool=False, about:int=0):
-    issues=[] if compact else sql('SELECT id,source_id,publication,publication_id,title,date,url,cover,page,description,local_path,size,pages,catalog_only,rights,free FROM issues ORDER BY date DESC,id DESC')
-    for i in issues:
-        i['downloaded']=bool(i['local_path'] and Path(i['local_path']).is_file())
-        local=f'/api/cover/{i["id"]}' if (COVERS/f'{i["id"]}.png').is_file() else ''
-        publisher=i['cover'] or (local if local and (COVERS/f'{i["id"]}.publisher').is_file() else '')
-        i['image']=publisher or local
-        i['cover_kind']='publisher' if publisher else 'page' if local else ''
-        i['cover_backup']=local if local and publisher and local!=publisher else ''
-    publications=sql('SELECT id,name,name_key FROM publications ORDER BY name COLLATE NOCASE')
+def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
+    if scope not in SCOPES:
+        raise HTTPException(400,'Unknown state scope')
+    legacy=scope=='full'
+    header=view_activity(legacy or scope=='meta')
+    where,args=issue_scope(scope,item)
+    issues=[]
+    if not compact and where!='0':
+        columns=ISSUE_COLUMNS if scope in ('full','issue') else LIST_COLUMNS
+        issues=sql('SELECT '+columns+' FROM issues WHERE '+where+' ORDER BY date DESC,id DESC',args)
+        files=cover_files() if len(issues)>100 else None
+        for i in issues:
+            i['downloaded']=bool(i['local_path'] and Path(i['local_path']).is_file())
+            if scope != 'files':
+                apply_cover(i,files)
+            if scope not in ('full','files','issue'):
+                i.pop('local_path')
+                i.pop('cover')
+                i.pop('cover_kind')
+    publication_id=about or (item if scope in ('library','publication') else 0)
+    publications=sql('SELECT id,name,name_key FROM publications ORDER BY name COLLATE NOCASE') if legacy else (
+        sql('SELECT id,name,name_key FROM publications WHERE id=?',(publication_id,)) if publication_id else [])
     live_descriptions={catalog_feed.name_key(x['name']):x['description']
-                       for x in feed_catalog_items()} if about else {}
-    if about:
+                       for x in feed_catalog_items()} if publication_id else {}
+    if publication_id:
         live_descriptions[catalog_feed.name_key(nintendo_power.NAME)]=nintendo_power.DESCRIPTION
         live_descriptions.update((catalog_feed.name_key(x['name']),x['description'])
                                  for x in archive_catalog.ENTRIES.values())
     for publication in publications:
         key=publication.pop('name_key')
-        if publication['id']==about and (description:=PUBLICATION_DESCRIPTIONS.get(key,live_descriptions.get(key))):
+        if publication['id']==publication_id and (description:=PUBLICATION_DESCRIPTIONS.get(key,live_descriptions.get(key))):
             publication['description']=description
-    sources=sql('SELECT * FROM sources ORDER BY id')
-    missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources})
-    return dict(source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),daily_scan=daily_scanner.status(),download_paused=queue_paused,download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],issues=issues,publications=publications,sources=sources,source_categories=source_categories.LABELS,jobs=sql('SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id WHERE jobs.history_hidden=0 ORDER BY jobs.id DESC'),folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],root=str(ROOT),public_domain_cutoff=archives.cutoff())
+    sources=(sql('SELECT * FROM sources WHERE id=?',(item,)) if scope=='source' else
+             sql('SELECT id,category FROM sources') if scope=='discover' else
+             sql('SELECT * FROM sources ORDER BY id') if scope in ('full','sources','index') else [])
+    counts=sql('SELECT source_id,count(*) AS n FROM issues WHERE source_id IS NOT NULL GROUP BY source_id') if scope=='sources' else []
+    source_titles=sql("""SELECT p.id,p.name,count(*) AS n,EXISTS(
+                        SELECT 1 FROM issues other WHERE other.publication_id=p.id AND other.rights<>'') AS public
+                        FROM issues i JOIN publications p ON p.id=i.publication_id
+                        WHERE i.source_id=? GROUP BY p.id ORDER BY p.name COLLATE NOCASE""",(item,)) if scope=='source' else []
+    missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources}) if legacy else 0
+    if legacy or scope=='downloads':
+        job_filter,job_args=(' AND jobs.id=?',(item,)) if scope=='downloads' and item else ('',())
+        jobs=sql(JOB_ROWS+' WHERE jobs.history_hidden=0'+job_filter+' ORDER BY jobs.id DESC',job_args)
+    elif scope=='updates':
+        jobs=sql(JOB_ROWS+" WHERE jobs.history_hidden=0 AND jobs.status='complete'"
+                 " ORDER BY coalesce(nullif(jobs.completed_at,''),jobs.created) DESC,jobs.id DESC LIMIT 30")
+    else:
+        jobs=header['active_jobs']
+    return dict(**header,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
+                download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
+                issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,
+                source_categories=source_categories.LABELS,jobs=jobs,root=str(ROOT),public_domain_cutoff=archives.cutoff())
+
+
 @app.get('/api/indexer')
 def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999):
     if tag not in ('all','free','public-domain','unknown') or sort not in ('new','old','az') or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
@@ -889,8 +991,12 @@ def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,lim
     return dict(items=rows,total=total,page=page,limit=limit)
 
 @app.get('/api/search')
-def search(q:str=''):
-    return [x['id'] for x in sql('SELECT id FROM issues WHERE instr(lower(publication||" "||title||" "||date||" "||description||" "||body),lower(?))>0',(q,))]
+def search(q:str='',scope:str='full',item:int=0):
+    if scope not in SCOPES:
+        raise HTTPException(400,'Unknown search scope')
+    where,args=issue_scope(scope,item)
+    return [x['id'] for x in sql('SELECT id FROM issues WHERE '+where+
+             ' AND instr(lower(publication||" "||title||" "||date||" "||description||" "||body),lower(?))>0',(*args,q))]
 class SourceIn(BaseModel):
     name:str=Field(min_length=1,max_length=100); url:str=Field(min_length=8,max_length=2048); kind:str='web'; category:str|None=Field(default=None,max_length=50)
 @app.post('/api/sources')
@@ -939,6 +1045,25 @@ def catalog_source_cover(key:str):
         raise HTTPException(404,'Catalog preview unavailable')
     return FileResponse(cached,media_type='image/png',headers={'Cache-Control':'private, max-age=86400'})
 
+def source_cover_choices():
+    pictures=cover_files()
+    covers={}
+    query="""SELECT id,source_id,cover FROM issues WHERE source_id IS NOT NULL
+             ORDER BY source_id,date DESC,id DESC"""
+    for row in sql(query):
+        sid=row['source_id']
+        if sid in covers and len(covers[sid])>=6:
+            continue
+        if not row['cover'] and f"{row['id']}.png" not in pictures:
+            continue
+        apply_cover(row,pictures)
+        urls=covers.setdefault(sid,[])
+        for url in (row['image'],row['cover_backup']):
+            if url and re.match(r'(?i)^(https?://|/api/cover/\d+$)',url) and url not in urls and len(urls)<6:
+                urls.append(url)
+    return covers
+
+
 @app.get('/api/sources/catalog')
 def source_catalog():
     configured = {row['url']:row['id'] for row in sql('SELECT id,url FROM sources')}
@@ -949,6 +1074,7 @@ def source_catalog():
         "AND CAST(substr(date,1,4) AS INTEGER) BETWEEN 1000 AND ? GROUP BY source_id", (current_year+1,))}
     items = []
     entries=catalog_entries()
+    covers=source_cover_choices()
     normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
     for key,x in entries.items():
         titles = [dict(**t, description=PUBLICATION_DESCRIPTIONS.get(unicodedata.normalize('NFKC',' '.join(t['name'].split())).casefold(),''))
@@ -970,7 +1096,7 @@ def source_catalog():
                           configured_id=source_id,issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
                           latest_issue_year=latest_issue_year,
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
-                          cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link,
+                          issue_covers=covers.get(source_id,[]),cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link,
                           preview_url=f'/api/sources/catalog/{key}/cover' if catalog_preview_urls(x) else ''))
     return {'items':items,'feed':catalog_status(),
             'latest_batch':max((catalog_recency(x) for x in entries.values()),default='')}
