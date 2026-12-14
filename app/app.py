@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
+import catalog_previews
 import verified_publishers
 import publisher_profiles
 import farm_publishers
@@ -726,6 +727,31 @@ def add_source(x:SourceIn):
     if kind=='direct': issue(sid,x.name,x.name,'',x.url)
     if queued: initial_scanner.notify()
     return {'id':sid,'queued':queued}
+def catalog_preview_urls(entry):
+    if not entry:
+        return ()
+    source=entry['url']
+    profile=publisher_profiles.SOURCES.get(source,{})
+    hosts={urlparse(source).hostname,*profile.get('pdf_hosts',())}
+    accepted=[]
+    for url in entry.get('preview_pdfs',()):
+        parsed=urlparse(url)
+        if (parsed.scheme=='https' and parsed.netloc in hosts and
+                parsed.path.lower().endswith('.pdf') and url not in accepted):
+            accepted.append(url)
+    return tuple(accepted[:2])
+
+catalog_preview_store=catalog_previews.CatalogPreviews(
+    DATA/'catalog-previews',fetch,lambda data:pdf_pool.submit(catalog_previews.render_first_page,data).result(timeout=12))
+
+@app.get('/api/sources/catalog/{key}/cover')
+def catalog_source_cover(key:str):
+    urls=catalog_preview_urls(SOURCE_PACK_BY_KEY.get(key))
+    cached=catalog_preview_store.get(key,urls) if urls else None
+    if cached is None:
+        raise HTTPException(404,'Catalog preview unavailable')
+    return FileResponse(cached,media_type='image/png',headers={'Cache-Control':'private, max-age=86400'})
+
 @app.get('/api/sources/catalog')
 def source_catalog():
     configured = {row['url']:row['id'] for row in sql('SELECT id,url FROM sources')}
@@ -755,7 +781,8 @@ def source_catalog():
                           configured_id=source_id,issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
                           latest_issue_year=latest_issue_year,
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
-                          cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link))
+                          cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link,
+                          preview_url=f'/api/sources/catalog/{key}/cover' if catalog_preview_urls(x) else ''))
     return {'items':items}
 
 @app.post('/api/sources/catalog/{key}')
