@@ -2242,5 +2242,185 @@
         "issue_count": 20
       }
     ]
+  },
+  {
+    "name": "TRunnion",
+    "url": "https://www.tr-register.co.uk/trunnion-newsletter-archive",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 72,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "TRunnion",
+        "issue_count": 72
+      }
+    ]
+  },
+  {
+    "name": "Canadian Aviation Historical Society e-Newsletter",
+    "url": "https://www.cahs.com/e-newsletter-archive.html",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 43,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "Canadian Aviation Historical Society e-Newsletter",
+        "issue_count": 43
+      }
+    ]
+  },
+  {
+    "name": "The Alpiner",
+    "url": "https://www.issaquahalps.org/archive",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 233,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "The Alpiner",
+        "issue_count": 233
+      }
+    ]
+  },
+  {
+    "name": "DropZone",
+    "url": "https://harringtonmuseum.org.uk/harrington-aviation-museum-newsletters/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 33,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "DropZone",
+        "issue_count": 33
+      }
+    ]
+  },
+  {
+    "name": "Spalding & East Elloe Classic Car Club Newsletter",
+    "url": "https://seeccc.co.uk/newsletter-archive/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 38,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "Spalding & East Elloe Classic Car Club Newsletter",
+        "issue_count": 38
+      }
+    ]
+  },
+  {
+    "name": "Wakefield District Cycle Forum Newsletter",
+    "url": "https://cycling-wakefield.org.uk/newsletters/",
+    "kind": "publisher",
+    "category": "Outdoors & Wildlife",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 46,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "Wakefield District Cycle Forum Newsletter",
+        "issue_count": 46
+      }
+    ]
+  },
+  {
+    "name": "Nova",
+    "url": "https://rasc-vancouver.com/nova-newsletter-archive/",
+    "kind": "publisher",
+    "category": "Science & Technology",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 190,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "Nova",
+        "issue_count": 190
+      }
+    ]
+  },
+  {
+    "name": "Revolutions",
+    "url": "https://awgb.co.uk/revolutions-archive/",
+    "kind": "publisher",
+    "category": "Business & Trades",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 149,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "Revolutions",
+        "issue_count": 149
+      }
+    ]
+  },
+  {
+    "name": "The Ready Room",
+    "url": "https://mofts.org/ready-room/",
+    "kind": "publisher",
+    "category": "History & Culture",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 88,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "The Ready Room",
+        "issue_count": 88
+      }
+    ]
+  },
+  {
+    "name": "Ottawa PC Users’ Group Newsletter",
+    "url": "https://opcug.ca/newsletters/",
+    "kind": "publisher",
+    "category": "Computing & Gaming",
+    "enabled": true,
+    "starter": false,
+    "issue_count": 84,
+    "checked_on": "2026-12-13",
+    "added_on": "2026-12-13",
+    "catalog_batch": "2026-12-14T01:16:47Z",
+    "titles": [
+      {
+        "name": "Ottawa PC Users’ Group Newsletter",
+        "issue_count": 84
+      }
+    ]
   }
 ]

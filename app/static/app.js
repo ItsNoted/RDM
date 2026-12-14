@@ -374,15 +374,16 @@ async function renderSourceCatalog(c){
  });
  try{
   const {items}=await api('/sources/catalog');
-  const sorted=items.sort((a,b)=>(b.added_on||'').localeCompare(a.added_on||'')||a.name.localeCompare(b.name));
-  const latest=sorted[0]?.added_on||'';
+  const recency=x=>x?.catalog_batch||x?.added_on||'';
+  const sorted=items.sort((a,b)=>recency(b).localeCompare(recency(a))||a.name.localeCompare(b.name));
+  const latest=recency(sorted[0]);
   for(const name of [...new Set(items.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b))){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
   const addedLink=(id,name)=>`<a class="source-catalog-action is-added" href="/admin/sources/${id}" aria-label="${e('View '+name)}">Added</a>`;
   list.innerHTML=sorted.map(x=>{
-   const isNew=latest!==''&&x.added_on===latest, titles=x.titles||[];
+   const isNew=latest!==''&&recency(x)===latest, titles=x.titles||[];
    const issueCount=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?shownCount(x.issue_count):'Issue count not yet checked';
    let host='';try{host=new URL(x.url).hostname}catch{}
    return `<li data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
