@@ -33,3 +33,5 @@ The [Without Warning!](https://digital.darkhorse.com/series/566/without-warning)
 - **Future's Guardian: Negation:** [Battlerock Comics' issue 25 cover](https://battlerockcomics.com/comic-series/futures-guardian/), *The Weapon*. An unofficial fan comic.
 
 - **The Bestiary Chronicles:** [Campfire's issue 4 cover](https://campfirenyc.com/comics/), *The Letter Home*, Steve Coulson. CC BY-NC 4.0; downscaled to a thumbnail. The publisher identifies the artwork as AI-assisted.
+- **NieR: The WildStorm Miniseries:** [Issue 1 cover](https://ricardo-sanchez.com/portfolio/nier/) from writer Ricardo Sanchez's free digital edition. Square Enix and WildStorm; downscaled as an identifying catalog thumbnail.
+- **NASA Astrobiology: Graphic Histories:** [Issue 4 cover](https://science.nasa.gov/astrobiology/learning-resources/graphic-histories/), NASA/Aaron Gronstal. Downscaled as a catalog thumbnail; no NASA endorsement implied.
