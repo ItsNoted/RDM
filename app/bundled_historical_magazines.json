@@ -1,0 +1,697 @@
+{
+  "schema_version": 2,
+  "revision": 1,
+  "entries": [
+    {
+      "name": "The Liberator",
+      "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/",
+      "description": "American literary and political monthly with labor reporting, essays, fiction, poetry and illustrated covers. Complete 1918–1924 run.",
+      "category": "History & Culture",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 78,
+      "checked_on": "2026-12-15",
+      "latest_issue_year": 1924,
+      "catalog_batch": "2026-12-15T12:51:18Z",
+      "issues": [
+        {
+          "title": "The Liberator – October 1924",
+          "date": "1924-10",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/10/v7n10-w78-oct-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – September 1924",
+          "date": "1924-09",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/09/v7n09-w77-sep-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – August 1924",
+          "date": "1924-08",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/08/v7n08-w76-aug-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – July 1924",
+          "date": "1924-07",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/07/v7n07-w75-jul-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – June 1924",
+          "date": "1924-06",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/06/v7n06-w74-jun-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – May 1924",
+          "date": "1924-05",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/05/v7n05-w73-may-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – April 1924",
+          "date": "1924-04",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/04/v7n04-w72-apr-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – March 1924",
+          "date": "1924-03",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/03/v7n03-w71-mar-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – February 1924",
+          "date": "1924-02",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/02/v7n02-w70-feb-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – January 1924",
+          "date": "1924-01",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1924/01/v7n01-w69-jan-1924-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – December 1923",
+          "date": "1923-12",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/12/v6n12-w68-dec-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – November 1923",
+          "date": "1923-11",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/11/v6n11-w67-nov-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – October 1923",
+          "date": "1923-10",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/10/v6n10-w66-oct-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – September 1923",
+          "date": "1923-09",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/09/v6n09-w65-sep-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – August 1923",
+          "date": "1923-08",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/08/v6n08-w64-aug-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – July 1923",
+          "date": "1923-07",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/07/v6n07-w63-jul-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – June 1923",
+          "date": "1923-06",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/06/v6n06-w62-jun-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – May 1923",
+          "date": "1923-05",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/05/v6n05-w61-may-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – April 1923",
+          "date": "1923-04",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/04/v6n04-w60-apr-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – March 1923",
+          "date": "1923-03",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/03/v6n03-w59-mar-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – February 1923",
+          "date": "1923-02",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/02/v6n02-w58-feb-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – January 1923",
+          "date": "1923-01",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1923/01/v6n01-w57-jan-1923-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – November–December 1922",
+          "date": "1922-11",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/11-12/v5n11-12-w56-nov-dec-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – October 1922",
+          "date": "1922-10",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/10/v5n10-w55-oct-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – September 1922",
+          "date": "1922-09",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/09/v5n09-w54-sep-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – August 1922",
+          "date": "1922-08",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/08/v5n08-w53-aug-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – July 1922",
+          "date": "1922-07",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/07/v5n07-w52-jul-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – June 1922",
+          "date": "1922-06",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/06/v5n06-w51-jun-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – May 1922",
+          "date": "1922-05",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/05/v5n05-w50-may-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – April 1922",
+          "date": "1922-04",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/04/v5n04-w49-apr-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – March 1922",
+          "date": "1922-03",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/03/v5n03-w48-mar-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – February 1922",
+          "date": "1922-02",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/02/v5n02-w47-feb-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – January 1922",
+          "date": "1922-01",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1922/01/v5n01-w46-jan-1922-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – December 1921",
+          "date": "1921-12",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/12/v4n12-w45-dec-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – November 1921",
+          "date": "1921-11",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/11/v4n11-w44-nov-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – October 1921",
+          "date": "1921-10",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/10/v04n10-w43-oct-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – September 1921",
+          "date": "1921-09",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/09/v04n09-w42-sep-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – August 1921",
+          "date": "1921-08",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/08/v04n08-w41-aug-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – July 1921",
+          "date": "1921-07",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/07/v04n07-w40-jul-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – June 1921",
+          "date": "1921-06",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/06/v04n06-w39-jun-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – May 1921",
+          "date": "1921-05",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/05/v04n05-w38-may-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – April 1921",
+          "date": "1921-04",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/04/v04n04-w37-apr-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – March 1921",
+          "date": "1921-03",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/03/v4n03-w36-mar-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – February 1921",
+          "date": "1921-02",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/02/v04n02-w35-feb-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – January 1921",
+          "date": "1921-01",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1921/01/v4n01-w34-jan-1921-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – December 1920",
+          "date": "1920-12",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/12/v3n12-w33-dec-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – November 1920",
+          "date": "1920-11",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/11/v3n11-w32-nov-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – October 1920",
+          "date": "1920-10",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/10/v3n10-w31-oct-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – September 1920",
+          "date": "1920-09",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/09/v3n09-w30-sep-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – August 1920",
+          "date": "1920-08",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/08/v3n08-w29-aug-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – July 1920",
+          "date": "1920-07",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/07/v3n07-w28-jul-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – June 1920",
+          "date": "1920-06",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/06/v3n06-w27-jun-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – May 1920",
+          "date": "1920-05",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/05/v3n05-w26-may-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – April 1920",
+          "date": "1920-04",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/04/v3n04-w25-apr-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – March 1920",
+          "date": "1920-03",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/03/v3n03-w24-mar-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – February 1920",
+          "date": "1920-02",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/02/v3n02-w23-feb-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – January 1920",
+          "date": "1920-01",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1920/01/v3n01-w22-jan-1920-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – December 1919",
+          "date": "1919-12",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/11/v2n11-w21-dec-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – October 1919",
+          "date": "1919-10",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/10/v2n10-w20-oct-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – September 1919",
+          "date": "1919-09",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/09/v2n09-w19-sep-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – August 1919",
+          "date": "1919-08",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/08/v2n08-w18-aug-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – July 1919",
+          "date": "1919-07",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/07/v2n07-w17-jul-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – June 1919",
+          "date": "1919-06",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/06/v2n06-jun-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – May 1919",
+          "date": "1919-05",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/05/v2n05-may-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – April 1919",
+          "date": "1919-04",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/04/v2n04-apr-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – March 1919",
+          "date": "1919-03",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/03/v2n03-w36-mar-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – February 1919",
+          "date": "1919-02",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/02/v2n02-feb-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – January 1919",
+          "date": "1919-01",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1919/01/v2n01-w11-jan-1919-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – December 1918",
+          "date": "1918-12",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/10/v1n10-dec-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – November 1918",
+          "date": "1918-11",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/09/v1n09-nov-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – October 1918",
+          "date": "1918-10",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/08/v1n08-oct-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – September 1918",
+          "date": "1918-09",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/07/v1n07-sep-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – August 1918",
+          "date": "1918-08",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/06/v1n06-aug-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – July 1918",
+          "date": "1918-07",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/05/v1n05-jul-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – June 1918",
+          "date": "1918-06",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/04/v1n04-jun-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – May 1918",
+          "date": "1918-05",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/03/v1n03-may-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – April 1918",
+          "date": "1918-04",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/02/v1n02-apr-1918-liberator.pdf"
+        },
+        {
+          "title": "The Liberator – March 1918",
+          "date": "1918-03",
+          "url": "https://www.marxists.org/history/usa/culture/pubs/liberator/1918/01/v1n01-mar-1918-liberator.pdf"
+        }
+      ]
+    },
+    {
+      "name": "New Masses",
+      "url": "https://www.marxists.org/history/usa/pubs/new-masses/index.htm",
+      "description": "American literary and political monthly covering labor, culture, and the arts. Public-domain portion only, May 1926–December 1930.",
+      "category": "History & Culture",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 55,
+      "checked_on": "2026-12-15",
+      "latest_issue_year": 1930,
+      "catalog_batch": "2026-12-15T12:51:18Z",
+      "issues": [
+        {
+          "title": "New Masses – December 1930",
+          "date": "1930-12",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v06n07-dec-1930-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – November 1930",
+          "date": "1930-11",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v06n06-nov-1930-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – October 1930",
+          "date": "1930-10",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v06n05-oct-1930-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – September 1930",
+          "date": "1930-09",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v06n04-sep-1930-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – August 1930",
+          "date": "1930-08",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v06n03-aug-1930-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – July 1930",
+          "date": "1930-07",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v06n02-jul-1930-New%20Masses.pdf"
+        },
+        {
+          "title": "New Masses – June 1930",
+          "date": "1930-06",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v06n01-jun-1930-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – May 1930",
+          "date": "1930-05",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v05n12-may-1930-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – April 1930",
+          "date": "1930-04",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/NM-1930-04-apr.pdf"
+        },
+        {
+          "title": "New Masses – March 1930",
+          "date": "1930-03",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/v05n10-mar-1930-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – February 1930",
+          "date": "1930-02",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/NM-1930-02-feb.pdf"
+        },
+        {
+          "title": "New Masses – January 1930",
+          "date": "1930-01",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1930/NM-1930-01-jan.pdf"
+        },
+        {
+          "title": "New Masses – December 1929",
+          "date": "1929-12",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v05n07-dec-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – November 1929",
+          "date": "1929-11",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v05n06-nov-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – October 1929",
+          "date": "1929-10",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v05n05-oct-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – September 1929",
+          "date": "1929-09",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v05n04-sep-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – August 1929",
+          "date": "1929-08",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v05n03-aug-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – July 1929",
+          "date": "1929-07",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v05n02-jul-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – June 1929",
+          "date": "1929-06",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v05n01-jun-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – May 1929",
+          "date": "1929-05",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v04n12-may-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – April 1929",
+          "date": "1929-04",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v04n11-apr-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – March 1929",
+          "date": "1929-03",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v04n10-mar-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – February 1929",
+          "date": "1929-02",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v04n09-feb-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – January 1929",
+          "date": "1929-01",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1929/v04n08-jan-1929-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – December 1928",
+          "date": "1928-12",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v04n07-dec-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – November 1928",
+          "date": "1928-11",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v04n06-nov-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – October 1928",
+          "date": "1928-10",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v04n05-oct-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – September 1928",
+          "date": "1928-09",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v04n04-sep-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – August 1928",
+          "date": "1928-08",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v04n03-aug-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – July 1928",
+          "date": "1928-07",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v04n02-jul-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – June 1928",
+          "date": "1928-06",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v04n01-jun-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – April 1928",
+          "date": "1928-04",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v03n12-apr-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – March 1928",
+          "date": "1928-03",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v03n11-mar-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – February 1928",
+          "date": "1928-02",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v03n10-feb-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – January 1928",
+          "date": "1928-01",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1928/v03-09-jan-1928-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – December 1927",
+          "date": "1927-12",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v03n08-dec-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – November 1927",
+          "date": "1927-11",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v03n07-nov-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – October 1927",
+          "date": "1927-10",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v03n06-oct-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – September 1927",
+          "date": "1927-09",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v03n05-sep-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – August 1927",
+          "date": "1927-08",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v03n04-aug-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – July 1927",
+          "date": "1927-07",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v03n03-jul-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – June 1927",
+          "date": "1927-06",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v03n02-jun-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – May 1927",
+          "date": "1927-05",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v03n01-may-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – April 1927",
+          "date": "1927-04",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v02n06-apr-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – March 1927",
+          "date": "1927-03",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v02n05-mar-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – February 1927",
+          "date": "1927-02",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v02n04-feb-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – January 1927",
+          "date": "1927-01",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1927/v02n03-jan-1927-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – December 1926",
+          "date": "1926-12",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1926/v02n02-dec-1926-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – November 1926",
+          "date": "1926-11",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1926/v02n01-nov-1926-New-Masses.pdf"
+        },
+        {
+          "title": "New Masses – October 1926",
+          "date": "1926-10",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1926/v01n06-oct-1926-New-Masses-2nd-rev.pdf"
+        },
+        {
+          "title": "New Masses – September 1926",
+          "date": "1926-09",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1926/v01n05-sep-1926-New-Masses-2nd-rev.pdf"
+        },
+        {
+          "title": "New Masses – August 1926",
+          "date": "1926-08",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1926/v01n04-aug-1926-New-Masses-2nd-rev.pdf"
+        },
+        {
+          "title": "New Masses – July 1926",
+          "date": "1926-07",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1926/v01n03-jul-1926-New-Masses-5th-rev.pdf"
+        },
+        {
+          "title": "New Masses – June 1926",
+          "date": "1926-06",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1926/v01n02-jun-1926-New-Masses-2nd-rev.pdf"
+        },
+        {
+          "title": "New Masses – May 1926",
+          "date": "1926-05",
+          "url": "https://www.marxists.org/history/usa/pubs/new-masses/1926/v01n01-may-1926-New%20Masses-2nd-rev.pdf"
+        }
+      ]
+    }
+  ]
+}
