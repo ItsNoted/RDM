@@ -1798,6 +1798,54 @@
           "title": "Mission MeerKAT No. 6"
         }
       ]
+    },
+    {
+      "slug": "we-are-ai",
+      "catalog_id": 62,
+      "title": "We Are AI",
+      "run_year": 2021,
+      "source": "https://dataresponsibly.github.io/we-are-ai/comics/",
+      "description": "Five English educational comics explain what artificial intelligence is, how it learns from data, and how human choices shape its impact. By Julia Stoyanovich and Falaah Arif Khan, from the NYU Center for Responsible AI.",
+      "license": "CC BY-NC-ND 4.0 (https://creativecommons.org/licenses/by-nc-nd/4.0/); Julia Stoyanovich and Falaah Arif Khan (2021); complete cover page resized only.",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/we-are-ai.webp",
+      "hosts": [
+        "dataresponsibly.github.io"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 10,
+          "url": "https://dataresponsibly.github.io/we-are-ai/comics/vol1_en.pdf",
+          "title": "What Is AI?"
+        },
+        {
+          "issue_number": 2,
+          "pages": 15,
+          "url": "https://dataresponsibly.github.io/we-are-ai/comics/vol2_en.pdf",
+          "title": "Learning From Data"
+        },
+        {
+          "issue_number": 3,
+          "pages": 10,
+          "url": "https://dataresponsibly.github.io/we-are-ai/comics/vol3_en.pdf",
+          "title": "Who Lives, Who Dies, Who Decides?"
+        },
+        {
+          "issue_number": 4,
+          "pages": 13,
+          "url": "https://dataresponsibly.github.io/we-are-ai/comics/vol4_en.pdf",
+          "title": "All About That Bias"
+        },
+        {
+          "issue_number": 5,
+          "pages": 12,
+          "url": "https://dataresponsibly.github.io/we-are-ai/comics/vol5_en.pdf",
+          "title": "We Are AI"
+        }
+      ]
     }
   ]
 }
