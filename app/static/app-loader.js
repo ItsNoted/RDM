@@ -2,7 +2,7 @@
 (() => {
  if (document.documentElement.dataset.comics === 'true') return;
  const script = document.createElement('script');
- script.src = '/static/app.js?v=transfer-progress-2';
+ script.src = '/static/app.js?v=index-inline-1';
  script.addEventListener('error', () => {
   const content = document.querySelector('#content');
   if (content) content.textContent = 'RDM did not finish loading. Refresh to try again.';
