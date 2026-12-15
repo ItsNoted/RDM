@@ -45,6 +45,20 @@ class ArchiveDownloadTimeoutTests(unittest.TestCase):
                 m.fetch(url,**options)
                 self.assertEqual(client.get.call_args.kwargs['timeout'],expected)
 
+    def test_comic_stream_keeps_its_original_connection_timeout(self):
+        from comic_pdf import downloadable
+
+        cases=(
+            ('https://archive.org/download/fixture/Issue.pdf',(7,60)),
+            ('https://wolfs-head.vonallan.com/Issue.pdf',(7,18)),
+        )
+        for url,expected in cases:
+            with self.subTest(url=url),patch.object(m.requests,'Session') as session,patch.object(m,'validate_url'):
+                client=session.return_value
+                client.get.return_value.is_redirect=False
+                downloadable(dict(url=url,slug='wolfs-head'),m.fetch)
+                self.assertEqual(client.get.call_args.kwargs['timeout'],expected)
+
     def test_archive_flag_does_not_extend_timeout_after_leaving_archive(self):
         original='https://archive.org/download/example/Issue.pdf'
         publisher='https://example.org/download/example/Issue.pdf'
