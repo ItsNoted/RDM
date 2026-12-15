@@ -408,10 +408,12 @@ function comicDownloadRow(j){
  const labels={queued:'Queued',downloading:'Downloading',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'};
  const number=Number(j.number), n=Number(j.id);
  const title=e(j.title), progress=j.status==='downloading';
+ const max=Number(j.total), pages=Number(j.pages), known=Number.isFinite(max)&&max>0;
+ const meter=progress?'<progress aria-label="Comic download progress" '+(known?'max="'+max+'" value="'+Math.max(0,Math.min(max,pages||0))+'"':'')+'></progress>':'';
  const link='/discover/comics/'+encodeURIComponent(j.slug||'pepper-and-carrot');
  const series=e(j.series||'Pepper & Carrot'), format=e(j.format||'CBZ'), issue=Number(j.issue_number||number);
  const action=active(j)?removeDownloadControl(j,'comic'):j.status==='complete'?'<a href="/library/comics/'+number+'/read" data-transfer="comic-read-'+n+'">Read</a>':['failed','interrupted'].includes(j.status)?'<button type="button" data-transfer="comic-retry-'+n+'" onclick="retryComic('+number+',this)">Retry</button>':'';
- return '<li class="transfer-row'+(progress?' transfer-running':'')+'"><div class="transfer-issue"><a href="'+link+'">'+series+' · '+title+'</a><div class="transfer-meta">Comic · '+format+' · Issue #'+issue+'</div></div><div class="transfer-state"><span class="transfer-status '+(progress?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(labels[j.status]||j.status)+'</span>'+(j.total?'<span class="transfer-size">'+Number(j.pages)+' / '+Number(j.total)+' pages</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+(progress?'<progress aria-label="Comic download progress" max="'+Number(j.total)+'" value="'+Number(j.pages)+'"></progress>':'')+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
+ return '<li class="transfer-row'+(progress?' transfer-running':'')+'"><div class="transfer-issue"><a href="'+link+'">'+series+' · '+title+'</a><div class="transfer-meta">Comic · '+format+' · Issue #'+issue+'</div></div><div class="transfer-state"><span class="transfer-status '+(progress?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(labels[j.status]||j.status)+'</span>'+(known?'<span class="transfer-size">'+pages+' / '+max+' pages</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
 }
 async function retryComic(number,button){
  button.disabled=true;
