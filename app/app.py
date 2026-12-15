@@ -1318,6 +1318,11 @@ def source_catalog():
         curated_cover = ''
         if x.get('starter') and (BASE/'static'/'starter-magazine-covers'/f'{key}.webp').is_file():
             curated_cover = f'/static/starter-magazine-covers/{key}.webp'
+        bundled_credit = None
+        if x['kind']==catalog_feed.KIND_V2 and x['url']==catalog_feed.COMPUTER_ENTERTAINER_ARCHIVE:
+            curated_cover = '/static/licensed-catalog-covers/computer-entertainer.webp'
+            bundled_credit = 'Video Game History Foundation (CC BY 4.0; resized)'
+            cover_link = 'https://gamehistory.org/computerentertainer/'
         source_id=configured_catalog_id(x,configured,normalized)
         snapshot_year=x.get('latest_issue_year')
         snapshot_year=snapshot_year if type(snapshot_year) is int and 1000<=snapshot_year<=current_year+1 else 0
@@ -1326,7 +1331,7 @@ def source_catalog():
                           configured_id=source_id,issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
                           latest_issue_year=latest_issue_year,
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
-                          issue_covers=covers.get(source_id,[]),curated_cover=curated_cover,cover_url=cover_url,cover_credit=x.get('cover_credit') if cover_url else None,cover_link=cover_link,
+                          issue_covers=covers.get(source_id,[]),curated_cover=curated_cover,cover_url=cover_url,cover_credit=bundled_credit or (x.get('cover_credit') if cover_url else None),cover_link=cover_link,
                           preview_url=f'/api/sources/catalog/{key}/cover' if catalog_preview_urls(x) else ''))
     return {'items':items,'feed':catalog_status(),
             'latest_batch':max((catalog_recency(x) for x in entries.values()),default='')}

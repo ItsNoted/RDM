@@ -26,6 +26,7 @@ MAX_PDF_URL = 960
 MAX_INDEX_ISSUES = 500
 MAX_INDEX_TOTAL = 10000
 MAX_PDF_HOSTS = 8
+COMPUTER_ENTERTAINER_ARCHIVE = 'https://archive.gamehistory.org/folder/519c0dbd-0f5d-45fe-83c2-355a756391a9'
 RMA_ARCHIVE = 'https://sites.google.com/view/rmahome/rma01'
 RMA_PDF_HOST = 'drive.usercontent.google.com'
 RMA_PDF_URL = re.compile(r'https://drive\.usercontent\.google\.com/download\?id=[A-Za-z0-9_-]{20,80}&export=download')
@@ -142,12 +143,12 @@ class IndexedIssue(NamedTuple):
     url: str
 
 
-def _index_date(value, max_year):
+def _index_date(value, max_year, *, min_year=2000):
     if type(value) is not str or not re.fullmatch(r'[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?',value):
         raise ValueError('Use a year, ISO month, or ISO day for each index issue')
     year = int(value[:4])
     date.fromisoformat(value + ('-01-01' if len(value)==4 else '-01' if len(value)==7 else ''))
-    if not 2000 <= year <= max_year:
+    if not min_year <= year <= max_year:
         raise ValueError('Curated issue year is outside the supported range')
     return value
 
@@ -182,7 +183,8 @@ def _index_issues(entry, archive, max_year):
         if type(x) is not dict or set(x) != {'title','date','url'}:
             raise ValueError('Unknown curated issue fields')
         title = _plain(x['title'],1,180)
-        stamp = _index_date(x['date'],max_year)
+        stamp = (_index_date(x['date'],1990,min_year=1982) if archive==COMPUTER_ENTERTAINER_ARCHIVE
+                 else _index_date(x['date'],max_year))
         url = x['url']
         if archive==RMA_ARCHIVE and RMA_PDF_HOST in hosts and type(url) is str and RMA_PDF_URL.fullmatch(url):
             host = RMA_PDF_HOST
