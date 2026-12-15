@@ -26,6 +26,13 @@ MAX_PDF_URL = 960
 MAX_INDEX_ISSUES = 500
 MAX_INDEX_TOTAL = 10000
 MAX_PDF_HOSTS = 8
+CQ_ARCHIVE = 'https://archive.org/details/cq-amateur-radio'
+DLARC_RANGES = {CQ_ARCHIVE: (1945, 1963, 230)}
+DLARC_ITEM = {
+    CQ_ARCHIVE: re.compile(r'(?:cq-[1-9][0-9]?-(?:[1-9]|1[0-2])|cq-12-2_1956-02|cqjanuary196200unse)'),
+}
+DLARC_MIRROR = re.compile(r'(?:ia|dn)[0-9]{5,8}(?:\.[a-z]{2})?\.archive\.org')
+DLARC_FILENAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,150}\.pdf', re.I)
 COMPUTER_ENTERTAINER_ARCHIVE = 'https://archive.gamehistory.org/folder/519c0dbd-0f5d-45fe-83c2-355a756391a9'
 RMA_ARCHIVE = 'https://sites.google.com/view/rmahome/rma01'
 RMA_PDF_HOST = 'drive.usercontent.google.com'
@@ -165,13 +172,42 @@ def _index_path(url, pdf=False):
     return p
 
 
+def dlarc_parts(archive, url):
+    if archive not in DLARC_ITEM or type(url) is not str:
+        raise ValueError('Not a recognized DLARC index')
+    p = _index_path(url, pdf=True)
+    parts = p.path.split('/')
+    if (p.netloc != 'archive.org' or len(parts)!=4 or parts[1]!='download'
+            or not DLARC_ITEM[archive].fullmatch(parts[2]) or not DLARC_FILENAME.fullmatch(parts[3])):
+        raise ValueError('Use canonical DLARC issue files')
+    return parts[2], parts[3]
+
+
+def dlarc_download_matches(archive, original, candidate):
+    try:
+        identifier, filename = dlarc_parts(archive, original)
+        if candidate == original:
+            return True
+        p = urlsplit(candidate)
+        return bool(p.scheme=='https' and p.hostname and p.netloc==p.hostname
+                    and not p.query and not p.fragment
+                    and DLARC_MIRROR.fullmatch(p.hostname)
+                    and re.fullmatch(r'/(?:[0-9]{1,3}/)?items/'+re.escape(identifier+'/'+filename),p.path))
+    except (TypeError, ValueError):
+        return False
+
+
 def _index_issues(entry, archive, max_year):
     raw = entry['issues']
     hosts = entry.get('pdf_hosts',[])
-    if (type(raw) is not list or not 5 <= len(raw) <= MAX_INDEX_ISSUES
+    dlarc = DLARC_RANGES.get(archive)
+    limit = dlarc[2] if dlarc else MAX_INDEX_ISSUES
+    if (type(raw) is not list or not 5 <= len(raw) <= limit
             or len(raw)!=entry['issue_count'] or type(hosts) is not list or len(hosts)>MAX_PDF_HOSTS):
         raise ValueError('Curated issue count or PDF host list is not valid')
     allowed = {_index_path(archive).hostname}
+    if dlarc and hosts:
+        raise ValueError('A DLARC index uses only archive.org')
     for host in hosts:
         if (type(host) is not str or len(host)>253 or
                 public_origin('https://'+host).hostname!=host or host in allowed):
@@ -184,9 +220,13 @@ def _index_issues(entry, archive, max_year):
             raise ValueError('Unknown curated issue fields')
         title = _plain(x['title'],1,180)
         stamp = (_index_date(x['date'],1990,min_year=1982) if archive==COMPUTER_ENTERTAINER_ARCHIVE
+                 else _index_date(x['date'],dlarc[1],min_year=dlarc[0]) if dlarc
                  else _index_date(x['date'],max_year))
         url = x['url']
-        if archive==RMA_ARCHIVE and RMA_PDF_HOST in hosts and type(url) is str and RMA_PDF_URL.fullmatch(url):
+        if dlarc:
+            dlarc_parts(archive,url)
+            host = 'archive.org'
+        elif archive==RMA_ARCHIVE and RMA_PDF_HOST in hosts and type(url) is str and RMA_PDF_URL.fullmatch(url):
             host = RMA_PDF_HOST
         else:
             host = _index_path(url,pdf=True).hostname

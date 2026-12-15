@@ -37,6 +37,9 @@ def connect(path, timeout=30):
         with c: yield c
     finally: c.close()
 
+import mimetypes
+mimetypes.add_type('image/webp', '.webp')
+
 BASE=Path(__file__).resolve().parent
 SOURCE_PACK = tuple(json.loads((BASE / 'source_catalog.json').read_text(encoding='utf-8')))
 MAGAZINE_COVER_ART = json.loads((BASE / 'magazine_cover_art.json').read_text(encoding='utf-8'))
@@ -338,6 +341,7 @@ def download(jid, iid, dest, event):
         indexed=item['catalog_index_source']
         archive_reviewed=bool(src and src['kind']==archive_source_review.KIND and indexed==src['url'])
         strict=not archive_reviewed and bool(indexed or (src and src['kind'] in catalog_feed.KINDS))
+        dlarc=bool(indexed in catalog_feed.DLARC_RANGES and src and src['kind']==catalog_feed.KIND_V2 and src['url']==indexed)
         if not archive_reviewed and (indexed or (src and src['kind']==catalog_feed.KIND_V2)):
             entry=curated_updates.source(indexed) if indexed else None
             if (automatic or not src or src['kind']!=catalog_feed.KIND_V2 or src['url']!=indexed
@@ -371,9 +375,11 @@ def download(jid, iid, dest, event):
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
                 raise ValueError('Archive did not return a direct PDF')
+        elif dlarc:
+            r=fetch(item['url'],allowed_url=lambda candidate:catalog_feed.dlarc_download_matches(indexed,item['url'],candidate))
         else:
             r=fetch(item['url'],no_redirects=True) if strict else fetch(item['url'])
-        if strict and r.url!=item['url']:
+        if strict and r.url!=item['url'] and not (dlarc and catalog_feed.dlarc_download_matches(indexed,item['url'],r.url)):
             r.close(); raise ValueError('Unexpected publisher redirect')
         if 'html' in r.headers.get('Content-Type','').lower():
             if strict:

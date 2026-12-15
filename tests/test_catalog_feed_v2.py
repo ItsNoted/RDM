@@ -62,6 +62,29 @@ class Response:
 
 
 class CuratedTests(unittest.TestCase):
+    def test_dlarc_archive_direct_url_and_same_file_mirrors(self):
+        source=curated('CQ Amateur Radio')
+        source.update(url=feed.CQ_ARCHIVE,latest_issue_year=1945)
+        source.pop('pdf_hosts')
+        source['issues']=[dict(title=f'Issue {n}',date=f'1945-{n:02}',
+            url=f'https://archive.org/download/cq-1-{n}/cq-1-{n}.pdf') for n in range(1,6)]
+        feed.validate(manifest(1,source),LABELS,BASE_TIME,2)
+        original=source['issues'][0]['url']
+        for url in (original,'https://ia800806.us.archive.org/27/items/cq-1-1/cq-1-1.pdf',
+                    'https://dn721700.ca.archive.org/0/items/cq-1-1/cq-1-1.pdf'):
+            self.assertTrue(feed.dlarc_download_matches(feed.CQ_ARCHIVE,original,url))
+        for url in ('https://example.com/27/items/cq-1-1/cq-1-1.pdf',
+                    'https://ia800806.us.archive.org/27/items/cq-1-1/other.pdf',
+                    'https://ia800806.us.archive.org/27/items/cq-1-2/cq-1-1.pdf',
+                    'https://ia800806.us.archive.org/27/items/cq-1-1/cq-1-1.pdf?file=other',
+                    'https://ia800806.us.archive.org:80/27/items/cq-1-1/cq-1-1.pdf'):
+            self.assertFalse(feed.dlarc_download_matches(feed.CQ_ARCHIVE,original,url))
+        for key,value in (('url','https://archive.org/download/other-title/file.pdf'),('date','1944-01')):
+            bad=copy.deepcopy(source)
+            bad['issues'][0][key]=value
+            with self.assertRaises(ValueError):
+                feed.validate(manifest(1,bad),LABELS,BASE_TIME,2)
+
     def test_precise_and_partial_dates_and_explicit_publisher_hosts(self):
         source=curated()
         _,rows=feed.validate(manifest(1,entry('Legacy'),source),LABELS,BASE_TIME,2)

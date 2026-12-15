@@ -16,3 +16,13 @@ The magazine grid uses small, original typographic catalog art when no issue cov
 is available or when every supplied image fails to load. This is not publisher
 artwork. It adds no external requests, and a working real cover always takes
 precedence. The compact list and the comics catalog are unchanged.
+
+## CQ Amateur Radio
+
+The cover is the preserved front page of the January 1945 first issue
+of *CQ: The Radio Amateur's Journal*, published by Radio Magazines, Inc.
+The scan was resized without retouching. The [Internet Archive issue record](
+https://archive.org/details/cq-1-1) marks it [public domain](
+https://creativecommons.org/publicdomain/mark/1.0/). December 1963 was
+checked but the digitized front cover cuts off text at the left edge; the
+first issue's cover retains the full composition. RDM does not bundle the PDFs.
