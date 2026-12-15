@@ -5,6 +5,7 @@ const zipImportPage=root==='library'&&parts[1]==='import';
 const organizePage=root==='library'&&id&&parts[2]==='organize';
 const publicOverview=root==='public-domain'&&!id;
 const discoveryOverview=!id&&root==='discover';
+const inlineIssuePage=root==='indexer'&&!parts[1]||Boolean(id&&['discover','public-domain'].includes(root)&&isGroup);
 const requestedTitleSort=new URLSearchParams(location.search).get('sort');
 const titleSorts=publicOverview?['issues','az','new','old']:['issues','added','new','old','year-new','year-old','az'];
 const titleDefaultSort=titleSorts.includes(requestedTitleSort)?requestedTitleSort:(publicOverview?'issues':'added');
@@ -232,9 +233,9 @@ function pubIssueAction(i){
  const job=data.jobs.find(j=>j.issue_id===i.id&&active(j));
  const action=(path,icon,text)=>'<a class="pub-text-action" href="'+path+'">'+pubIcon(icon)+'<span>'+e(text)+'</span></a>';
  if(i.downloaded)return action('/issues/'+i.id+'/read','read','Read');
- if(job)return action('/downloads/'+job.id,'queue',job.total?Math.min(100,Math.floor(job.received/job.total*100))+'%':job.status==='queued'?'Queued':'In progress');
+ if(job||inlineDownloadPending.has(i.id))return '<span class="pub-text-action" role="status">'+pubIcon('queue')+'<span>'+(job?'Queued':'Queuing…')+'</span></span>';
  if(i.catalog_only)return action('/issues/'+i.id+'/pdf','attach','Attach PDF');
- return '<button type="button" class="pub-text-action" aria-label="'+e('Download '+i.title)+'" onclick="queue('+i.id+')">'+pubIcon('download')+'<span>Download</span></button>';
+ return '<button type="button" class="pub-text-action" aria-label="'+e('Download '+i.title)+'" data-inline-download="'+i.id+'" onclick="queueInlineIssue(this)">'+pubIcon('download')+'<span>Download</span></button>';
 }
 function publicationView(p){
  const archived=root==='public-domain';
@@ -900,8 +901,8 @@ function planPoll(){
  clearTimeout(pollTimer);
  if(!signingIn&&!document.hidden){
   const transferring=root==='downloads'&&data.active_jobs?.some(j=>j.status!=='queued');
-  const watchingIndex=root==='indexer'&&!parts[1]&&data.active_jobs?.length;
-  pollTimer=setTimeout(poll,Math.min(60000,(transferring||watchingIndex?2000:root==='downloads'?5000:8000)*2**failures));
+  const watchingInline=inlineIssuePage&&data.active_jobs?.length;
+  pollTimer=setTimeout(poll,Math.min(60000,(transferring||watchingInline?2000:root==='downloads'?5000:8000)*2**failures));
  }
 }
 async function poll(){
@@ -910,15 +911,15 @@ async function poll(){
  try{
   if(!ready){await refresh();return}
   if(refreshing)return;
-  const current=data,indexEpoch=indexQueueEpoch;
+  const current=data,requestEpoch=inlineDownloadEpoch;
   const snapshot=await api('/activity'+(section==='settings'?'?scan=true':''));
-  if(refreshing||data!==current||indexEpoch!==indexQueueEpoch)return;
+  if(refreshing||data!==current||requestEpoch!==inlineDownloadEpoch)return;
   updateBadges(snapshot);
   const stale=(dependencies[discoveryOverview?'discover':scope]||[]).some(key=>snapshot.revisions[key]!==data.revisions[key]);
   if(stale&&(!isLarge||Date.now()-lastSnapshot>=30000)){
    await refresh();
   }else{
-   const compare=scope==='downloads'?JSON.stringify:root==='indexer'&&!parts[1]?jobs=>JSON.stringify(jobs.map(j=>j.issue_id)):jobProgress;
+   const compare=scope==='downloads'?JSON.stringify:inlineIssuePage?jobs=>JSON.stringify(jobs.map(j=>j.issue_id)):jobProgress;
    const before=compare(data.active_jobs),after=compare(snapshot.active_jobs);
    const pauseChanged=data.download_paused!==snapshot.download_paused;
    data.active_jobs=snapshot.active_jobs;
@@ -1057,28 +1058,30 @@ function indexView(){
 }
 function indexPage(page){const p=new URLSearchParams(location.search);p.set('page',page);return location.pathname+'?'+p.toString()}
 function pager(page,more,label){return `<div class="indexPager"><span>${e(label)}</span><div class="actions">${page>1?link(indexPage(page-1),'← Previous'):''}${more?link(indexPage(page+1),'Next →'):''}</div></div>`}
-let indexLoading=false,indexReload=false,indexQueueEpoch=0;
-const indexPending=new Set();
+let indexLoading=false,indexReload=false,inlineDownloadEpoch=0;
+const inlineDownloadPending=new Set();
 function indexIssueAction(i){
  const job=data.jobs.find(j=>j.issue_id===i.id&&active(j));
  const contents=(icon,label)=>pubIcon(icon)+'<span>'+e(label)+'</span>';
  const action=(href,icon,label)=>'<a class="index-action" href="'+href+'">'+contents(icon,label)+'</a>';
  if(i.downloaded)return action('/issues/'+i.id+'/read','read','Read');
- if(job||indexPending.has(i.id))return '<span class="index-action index-queued" role="status">'+contents('queue',job?'Queued':'Queuing…')+'</span>';
+ if(job||inlineDownloadPending.has(i.id))return '<span class="index-action index-queued" role="status">'+contents('queue',job?'Queued':'Queuing…')+'</span>';
  if(i.catalog_only)return action('/issues/'+i.id+'/pdf','attach','Attach PDF');
  // A download changes queue state, so keep a keyboard-accessible native control.
- return '<button type="button" class="index-action" data-index-download="'+i.id+'" onclick="queueIndexIssue(this)">'+contents('download','Download')+'</button>';
+ return '<button type="button" class="index-action" data-inline-download="'+i.id+'" onclick="queueInlineIssue(this)">'+contents('download','Download')+'</button>';
 }
-async function queueIndexIssue(button){
- const id=Number(button.dataset.indexDownload);
- if(!Number.isSafeInteger(id)||id<=0||indexPending.has(id)||data.jobs.some(j=>j.issue_id===id&&active(j)))return;
- const cell=button.closest('td');
+async function queueInlineIssue(button){
+ const id=Number(button.dataset.inlineDownload);
+ if(!inlineIssuePage||!Number.isSafeInteger(id)||id<=0||inlineDownloadPending.has(id)||data.jobs.some(j=>j.issue_id===id&&active(j)))return;
+ const cell=button.closest('.pub-action,td');
  if(!cell)return;
- indexPending.add(id);
- cell.innerHTML=indexIssueAction({id});
+ const titleView=cell.classList.contains('pub-action');
+ const action=()=>titleView?pubIssueAction(data.issues.find(i=>i.id===id)||{id,title:''}):indexIssueAction({id});
+ inlineDownloadPending.add(id);
+ cell.innerHTML=action();
  try{
   const job=await api('/download/'+id,'POST');
-  indexQueueEpoch++;
+  inlineDownloadEpoch++;
   const queued={id:job.id,issue_id:id,status:'queued',received:0,total:0};
   data.jobs=[queued,...data.jobs.filter(j=>j.issue_id!==id)];
   data.active_jobs=[queued,...data.active_jobs.filter(j=>j.issue_id!==id)];
@@ -1088,8 +1091,9 @@ async function queueIndexIssue(button){
   // Reconcile duplicate or already-completed requests from another tab.
   await refresh().catch(()=>{});
  }finally{
-  indexPending.delete(id);
-  if(cell.isConnected)cell.innerHTML=indexIssueAction({id});
+  inlineDownloadPending.delete(id);
+  if(cell.isConnected)cell.innerHTML=action();
+  if(titleView)syncTitleBulk();
   planPoll();
  }
 }
