@@ -26,3 +26,5 @@ https://archive.org/details/cq-1-1) marks it [public domain](
 https://creativecommons.org/publicdomain/mark/1.0/). December 1963 was
 checked but the digitized front cover cuts off text at the left edge; the
 first issue's cover retains the full composition. RDM does not bundle the PDFs.
+
+- The Masses, November–December 1917. Cover from [The Tamiment Library and Robert F. Wagner Labor Archives, NYU Libraries](https://sites.dlib.nyu.edu/viewer/books/masses079/1), which identifies the cover images and issues as public domain. Entire cover composition preserved.
