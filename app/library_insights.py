@@ -5,6 +5,7 @@ from pathlib import Path
 import comics
 import comic_pdf
 import storage_layout
+import download_reliability
 
 _MAGAZINES = """
 SELECT COUNT(DISTINCT publication_id) titles, COUNT(*) issues,
@@ -45,5 +46,6 @@ def register(app, data, sql):
             'source_issues': sql("""SELECT COUNT(*) issues,
                 COUNT(CASE WHEN COALESCE(i.local_path,'')<>'' THEN 1 END) saved
                 FROM issues i JOIN sources s ON s.id=i.source_id""", one=True),
+            'download_reliability': download_reliability.snapshot(data,sql),
             'sources': sql("SELECT COUNT(*) total, COALESCE(SUM(CASE WHEN enabled=1 THEN 1 ELSE 0 END),0) enabled FROM sources", one=True)
         }

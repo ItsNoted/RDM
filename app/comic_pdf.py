@@ -1,5 +1,4 @@
 """Curated, fixed PDF comic editions. Keep originals intact and separate from magazine storage."""
-import os
 import re
 import json
 import secrets

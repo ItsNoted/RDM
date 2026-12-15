@@ -23,6 +23,16 @@ RESERVED = {'pepper-and-carrot','amoeba-adventures','prometheus-the-protoplasm',
 # Retired IDs must not be reused: older installations may still have
 # these releases in their additive cache or have saved files under them.
 WITHHELD_IDS = frozenset({50, 51, 52, 53, 54, 55})
+# Use the shared initials treatment in current clients; old clients use the canonical WebP assets.
+INITIALS_ONLY_SLUGS = frozenset({
+    'tales-from-stanford-solar',
+    'elfquest-two-spear',
+    'elfquest-siege-at-blue-mountain',
+    'elfquest-kings-of-the-broken-wheel',
+    'elfquest-jink',
+    'elfquest-the-rebels',
+    'elfquest-shards',
+})
 SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 HOST = re.compile(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}')
 
@@ -63,7 +73,7 @@ def parse(raw, *, cbr=False):
         if not all(s[k] is True for k in ('free','verified','optional')):
             raise ValueError('Not a verified optional source')
         host_for(s['source'])
-        if s['cover']!='/static/comic-catalog-covers/'+slug+'.webp':
+        if s['cover'] not in ('','/static/comic-catalog-covers/'+slug+'.webp'):
             raise ValueError('Invalid comic thumbnail path')
         hosts=s['hosts'];issues=s['issues']
         if not isinstance(hosts,list) or not 1<=len(hosts)<=8 or any(not isinstance(h,str) or not HOST.fullmatch(h) for h in hosts):
@@ -197,6 +207,8 @@ def starter_cover(slug):
 
 def cover_for(series):
     cover=series['cover']
+    if not cover or series['slug'] in INITIALS_ONLY_SLUGS:
+        return ''
     path=BUNDLE.parent/cover.lstrip('/')
     return cover if path.is_file() else ART+cover
 

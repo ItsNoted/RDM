@@ -29,3 +29,31 @@
 .insight-source{padding:1.2rem 0;border-top:1px solid var(--line);max-width:100%}
 .insight-source .insight-saved{max-width:40rem}
 .insight-source h2{margin-bottom:.35rem}
+
+.insight-reliability{border-top:1px solid var(--line);padding:1.3rem 0 1.6rem}
+.reliability-heading{display:flex;align-items:center;justify-content:space-between;gap:.4rem 1rem;flex-wrap:wrap}
+.reliability-heading h2,.reliability-heading h3{margin:0}
+.insight-reliability>p,.reliability-denom,.reliability-notes p{color:var(--muted);margin:.35rem 0 .8rem}
+.reliability-periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:.9rem 0 1.2rem}
+.reliability-period{padding:.8rem 1rem;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.reliability-period h3{font-size:.98rem;margin:0 0 .38rem}
+.reliability-rate{margin:0;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .55rem}
+.reliability-rate strong{color:var(--accent);font-size:clamp(1.45rem,4vw,2.1rem);line-height:1.25;font-variant-numeric:tabular-nums}
+.reliability-denom{margin:.12rem 0 .8rem}
+.reliability-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .5rem;margin:0}
+.reliability-outcomes dt{color:var(--muted);font-size:.82rem}
+.reliability-outcomes dd{font-weight:650;margin:0;font-variant-numeric:tabular-nums}
+.reliability-outcomes span,.reliability-retries span,.reliability-source-rate{color:var(--muted);font-weight:400}
+.reliability-retries{border-top:1px solid var(--line);padding:.65rem 0 0;margin:.7rem 0 0}
+.reliability-filter{display:flex;align-items:center;gap:.5rem;color:var(--muted)}
+.reliability-filter select{min-width:0;max-width:100%;padding:.38rem .45rem}
+.reliability-sources{list-style:none;padding:0;margin:.55rem 0}
+.reliability-sources li{border-top:1px solid var(--line);padding:.65rem 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.18rem .55rem;overflow-wrap:anywhere}
+.reliability-source-title small{display:block;color:var(--muted)}
+.reliability-source-rate{text-align:right}
+.reliability-source-rate strong{color:var(--text);font-variant-numeric:tabular-nums}
+.reliability-source-counts{grid-column:1/-1;color:var(--muted)}
+.reliability-notes{border-top:1px solid var(--line);padding-top:.65rem}
+.reliability-notes summary{cursor:pointer}
+.reliability-filter select:focus-visible,.reliability-notes summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:520px){.reliability-periods{grid-template-columns:minmax(0,1fr)}}

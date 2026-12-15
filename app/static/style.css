@@ -692,3 +692,14 @@ html:has(.library-shared){scrollbar-gutter:stable}
 
 .transfer-action .queue-remove{min-width:40px;color:var(--muted)}
 .transfer-action .queue-remove:hover,.transfer-action .queue-remove:focus-visible{color:#ffaaaa}
+
+/* Separate available and configured sources without adding badges to each card. */
+.source-pack-results[data-layout]>li[data-catalog-group] {
+ grid-column:1/-1;display:block;min-width:0;padding:.45rem 0 .22rem;
+ border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;
+}
+.source-pack-results>[data-catalog-group]:not(:first-child){margin-top:.6rem}
+.source-pack-results>[data-catalog-group]>h2{
+ margin:0;font-size:.9rem;font-weight:680;color:var(--muted);
+}
+.source-pack-results .source-catalog-action.is-added{white-space:normal;text-align:center}

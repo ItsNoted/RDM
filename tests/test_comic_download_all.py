@@ -22,7 +22,7 @@ class ComicDownloadAllTests(unittest.TestCase):
             data.mkdir()
             root = Path(d) / 'comics'
             app = FastAPI()
-            with patch.dict(os.environ, {'RDM_COMICS_ROOT': str(root)}):
+            with patch.object(Transfers, '_worker', return_value=None), patch.dict(os.environ, {'RDM_COMICS_ROOT': str(root)}):
                 saved_count = comics.register(app, data, lambda *a, **k: self.fail('Unexpected fetch'),
                                               paused=lambda: True, auto_clear=lambda: False)
             tracker = saved_count.retry_tracker
@@ -60,7 +60,10 @@ class ComicDownloadAllTests(unittest.TestCase):
 
     def test_one_worker_full_title_capacity_and_atomic_refusal(self):
         with tempfile.TemporaryDirectory() as d:
-            tracker = Transfers(Path(d)/'transfers.sqlite3', lambda: True, lambda: False)
+            # Admission is under test; no worker is needed while the queue is paused.
+            # Suppress that thread before deleting its temporary database.
+            with patch.object(Transfers, '_worker', return_value=None):
+                tracker = Transfers(Path(d)/'transfers.sqlite3', lambda: True, lambda: False)
             def items(begin,count):
                 for n in range(begin,begin+count):
                     yield n, 'Fixture', 20, lambda progress: self.fail('Paused worker ran'), lambda: False

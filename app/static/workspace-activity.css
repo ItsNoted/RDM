@@ -1,0 +1,33 @@
+.workspace-activity { position: relative; flex: none; margin-inline-start: auto; z-index: 7; }
+.workspace-activity > summary { display: flex; align-items: center; min-height: 34px; gap: .38rem; cursor: pointer; list-style: none; padding: .25rem .52rem; font-size: .8rem; border: 1px solid transparent; border-radius: 7px; white-space: nowrap; }
+.workspace-activity > summary::-webkit-details-marker { display: none; }
+.workspace-activity[open] > summary, .workspace-activity > summary:hover { border-color: var(--line,#363543); }
+.workspace-activity > summary:focus-visible, .activity-panel a:focus-visible { outline: 2px solid var(--accent,#8ae9c0); outline-offset: 2px; }
+#activityCount { display: none; }
+.workspace-activity[open] #activityCount:not(:empty) { display: inline; color: var(--accent,#8ae9c0); }
+.workspace-activity.has-work > summary > svg { color: #83e2ad; animation: workspace-activity-pulse 1.75s ease-in-out infinite; }
+@keyframes workspace-activity-pulse {
+  0%, 100% { opacity: .62; }
+  50% { opacity: 1; filter: drop-shadow(0 0 4px #83e2ad95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-activity.has-work > summary > svg { animation: none; }
+}
+#activityCount:not(:empty)::before { content: "· "; }
+.activity-panel { position: absolute; inset-block-start: calc(100% + .48rem); inset-inline-end: 0; width: min(354px,calc(100vw - 32px)); box-sizing: border-box; max-height: min(490px,72vh); overflow: auto; background: var(--panel,#171824); border: 1px solid var(--line,#363543); border-radius: 12px; box-shadow: 0 12px 34px #0008; padding: .95rem 1rem; }
+.activity-panel h2 { font-size: 1rem; margin: 0 0 .45rem; }
+.activity-panel h3 { font-size: .82rem; margin: .7rem 0 .25rem; }
+.activity-panel p { margin: .5rem 0; color: var(--muted,#aeb1c9); font-size: .82rem; }
+.activity-panel ul { list-style: none; margin: 0; padding: 0; }
+.activity-panel li { padding: .5rem 0; border-top: 1px solid var(--line,#363543); font-size: .86rem; overflow-wrap: anywhere; }
+.activity-panel a { display: inline-block; color: inherit; text-decoration: underline; text-underline-offset: .11em; margin: .1rem 0; }
+.activity-panel a:hover { color: var(--accent,#8ae9c0); }
+.activity-kind, .activity-detail, .activity-progress { font-size: .75rem; color: var(--muted,#aeb1c9); }
+.activity-progress { display: flex; align-items: center; gap: .5rem; white-space: nowrap; padding-top: .3rem; }
+.activity-progress progress { width: 100%; min-width: 36px; height: 8px; accent-color: var(--accent,#8ae9c0); }
+@media (max-width: 520px) {
+  .workspace-activity > summary { min-height: 40px; }
+  .workspace-activity[open]:has(#activityCount:not(:empty)) .activity-label { display: none; }
+  #activityCount:not(:empty)::before { content: none; }
+  main > header .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

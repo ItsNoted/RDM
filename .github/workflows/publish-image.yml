@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: direct Source Catalog navigation.
+# Release checkpoint: faster browsing, source grouping, queue feedback, and Insights.
 
 on:
   workflow_dispatch:
