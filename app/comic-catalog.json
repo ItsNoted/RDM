@@ -1846,6 +1846,42 @@
           "title": "We Are AI"
         }
       ]
+    },
+    {
+      "slug": "when-the-earth-geophysics",
+      "catalog_id": 63,
+      "title": "When the Earth",
+      "run_year": 2020,
+      "source": "https://www.ig.cas.cz/en/comics/",
+      "description": "Three English science comics follow a seismic wave, explore Earth’s magnetic field and explain how volcanoes form. Written by Lucie Lukačovičová and illustrated by Karolina Kučerová.",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); Karolina Kučerová and the Institute of Geophysics of the Czech Academy of Sciences; cover resized only.",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/when-the-earth-geophysics.webp",
+      "hosts": [
+        "www.ig.cas.cz"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 26,
+          "url": "https://www.ig.cas.cz/wp-content/uploads/2020/07/comics_for_home_printing_small_version.pdf",
+          "title": "When the Earth Quakes: The Story of a Seismic Wave"
+        },
+        {
+          "issue_number": 2,
+          "pages": 27,
+          "url": "https://www.ig.cas.cz/wp-content/uploads/2021/09/en_komplet_doma.pdf",
+          "title": "When the Earth Flares Up: The Story of the Geomagnetic Field"
+        },
+        {
+          "issue_number": 3,
+          "pages": 26,
+          "url": "https://www.ig.cas.cz/wp-content/uploads/2023/01/comics-3_en_komplet_domaci.pdf",
+          "title": "When the Earth Melts: The Story of a Volcano"
+        }
+      ]
     }
   ]
 }
