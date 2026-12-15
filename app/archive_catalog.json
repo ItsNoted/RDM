@@ -4799,5 +4799,287 @@
     ]
   ],
   "catalog_batch": "2026-12-15T16:52:54Z"
+},
+{
+  "name": "Game Informer",
+  "item": "game-informer-issue-78-october-1999_202408",
+  "category": "Computing & Gaming",
+  "description": "U.S. video game magazine with reviews, previews and features. Selected issues from January 2016 through October 2017.",
+  "latest_issue_year": 2017,
+  "issues": [
+    [
+      "Issue #273",
+      "2016-01",
+      "game-informer-issue-78-october-1999_202408",
+      "Game Informer Issue 273 (January 2016).pdf"
+    ],
+    [
+      "Issue #283",
+      "2016-11",
+      "game-informer-issue-78-october-1999_202408",
+      "Game Informer Issue 283 (November 2016).pdf"
+    ],
+    [
+      "Issue #285",
+      "2017-01",
+      "game-informer-issue-78-october-1999_202408",
+      "Game Informer Issue 285 (January 2017).pdf"
+    ],
+    [
+      "Issue #289",
+      "2017-05",
+      "game-informer-issue-78-october-1999_202408",
+      "Game Informer Issue 289 (May 2017).pdf"
+    ],
+    [
+      "Issue #292",
+      "2017-08",
+      "game-informer-issue-78-october-1999_202408",
+      "Game Informer Issue 292 (August 2017).pdf"
+    ],
+    [
+      "Issue #294",
+      "2017-10",
+      "game-informer-issue-78-october-1999_202408",
+      "Game Informer Issue 294 (October 2017).pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T18:23:27Z"
+},
+{
+  "name": "GameFan",
+  "item": "GameFan9700",
+  "category": "Computing & Gaming",
+  "description": "U.S. gaming magazine covering console games, imports and the industry. Selected issues from the original run.",
+  "latest_issue_year": 1999,
+  "issues": [
+    [
+      "Volume 5, issue 3",
+      "1997-03",
+      "GameFan9700",
+      "GameFan Vol. 5 - 03 (Mar 1997) Turok - Dinosaur Hunter.pdf"
+    ],
+    [
+      "Volume 5, issue 5",
+      "1997-05",
+      "GameFan9700",
+      "GameFan Vol. 5 - 05 (May 1997) Duke Nukem 3D and Quake.pdf"
+    ],
+    [
+      "Volume 6, issue 2",
+      "1998-02",
+      "GameFan9700",
+      "GameFan Vol. 6 - 02 (Feb 1998) Yoshi's Story and Resident Evil 2.pdf"
+    ],
+    [
+      "Volume 6, issue 4",
+      "1998-04",
+      "GameFan9700",
+      "GameFan Vol. 6 - 04 (Apr 1998) Burning Rangers.pdf"
+    ],
+    [
+      "Volume 7, issue 5",
+      "1999-05",
+      "GameFan9700",
+      "GameFan Vol. 7 - 05 (May 1999) Star Wars Episode I - The Phantom Menace.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T18:23:27Z"
+},
+{
+  "name": "PC Zone",
+  "item": "pczonemagazine",
+  "category": "Computing & Gaming",
+  "description": "British PC gaming magazine with reviews, previews and features. Selected original UK issues.",
+  "latest_issue_year": 2007,
+  "issues": [
+    [
+      "Issue #1",
+      "1993-04",
+      "PCZone001",
+      "PCZone-001.pdf"
+    ],
+    [
+      "Issue #5",
+      "1993-08",
+      "PCZone005",
+      "PCZone-005.pdf"
+    ],
+    [
+      "Issue #9",
+      "1993-12",
+      "PCZone009",
+      "PCZone-009.pdf"
+    ],
+    [
+      "Issue #31",
+      "1995-10",
+      "PCZone031Oct1995",
+      "PC Zone 031 (Oct 1995).pdf"
+    ],
+    [
+      "Issue #116",
+      "2002-06",
+      "PCZone_116_June_2002",
+      "PCZone_116_June_2002.pdf"
+    ],
+    [
+      "Issue #181",
+      "2007-06",
+      "pc-zone-181-june-2007",
+      "PC Zone 181 (June 2007).pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T18:23:27Z"
+},
+{
+  "name": "Computer and Video Games (UK)",
+  "item": "cvg-magazine",
+  "category": "Computing & Gaming",
+  "description": "British video game magazine with news, reviews and features. Selected original UK issues.",
+  "latest_issue_year": 1999,
+  "issues": [
+    [
+      "Issue #119",
+      "1991-10",
+      "Computer_Video_Games_Issue_119_1991-10_EMAP_Publishing_GB",
+      "Computer__Video_Games_Issue_119_1991-10_EMAP_Publishing_GB.pdf"
+    ],
+    [
+      "Issue #172",
+      "1996-03",
+      "Computer_and_Video_Games_Issue_172_1996-03_EMAP_Images_GB",
+      "Computer_and_Video_Games_Issue_172_1996-03_EMAP_Images_GB.pdf"
+    ],
+    [
+      "Issue #173",
+      "1996-04",
+      "Computer_and_Video_Games_Issue_173_1996-04_EMAP_Images_GB",
+      "Computer_and_Video_Games_Issue_173_1996-04_EMAP_Images_GB.pdf"
+    ],
+    [
+      "Issue #191",
+      "1997-10",
+      "Computer_and_Video_Games_Issue_191_1997-10_EMAP_Images_GB",
+      "Computer_and_Video_Games_Issue_191_1997-10_EMAP_Images_GB.pdf"
+    ],
+    [
+      "Issue #215",
+      "1999-10",
+      "Computer_and_Video_Games_Issue_215_1999-10_EMAP_Images_GB",
+      "Computer_and_Video_Games_Issue_215_1999-10_EMAP_Images_GB.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T18:23:27Z"
+},
+{
+  "name": "Dragon Magazine",
+  "item": "dragon-magazine-334",
+  "category": "Computing & Gaming",
+  "description": "Tabletop roleplaying articles and adventures from the early years of Dragon Magazine. Selected issues from 1978 to 1980.",
+  "latest_issue_year": 1980,
+  "issues": [
+    [
+      "Dragon Magazine #13 · 1978-04",
+      "1978-04",
+      "dragon-magazine-334",
+      "Dragon Magazine #013.pdf"
+    ],
+    [
+      "Dragon Magazine #16 · 1978-07",
+      "1978-07",
+      "dragon-magazine-334",
+      "Dragon Magazine #016.pdf"
+    ],
+    [
+      "Dragon Magazine #20 · 1978-11",
+      "1978-11",
+      "dragon-magazine-334",
+      "Dragon Magazine #020.pdf"
+    ],
+    [
+      "Dragon Magazine #23 · 1979-03",
+      "1979-03",
+      "dragon-magazine-334",
+      "Dragon Magazine #023.pdf"
+    ],
+    [
+      "Dragon Magazine #24 · 1979-04",
+      "1979-04",
+      "dragon-magazine-334",
+      "Dragon Magazine #024.pdf"
+    ],
+    [
+      "Dragon Magazine #26 · 1979-06",
+      "1979-06",
+      "dragon-magazine-334",
+      "Dragon Magazine #026.pdf"
+    ],
+    [
+      "Dragon Magazine #29 · 1979-09",
+      "1979-09",
+      "dragon-magazine-334",
+      "Dragon Magazine #029.pdf"
+    ],
+    [
+      "Dragon Magazine #36 · 1980-04",
+      "1980-04",
+      "dragon-magazine-334",
+      "Dragon Magazine #036.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T18:23:27Z"
+},
+{
+  "name": "Cinefantastique",
+  "item": "cinefantastiquemag",
+  "category": "History & Culture",
+  "description": "Film and television coverage focused on science fiction, horror and fantasy. Selected issues from August 2000 through February 2002.",
+  "latest_issue_year": 2002,
+  "issues": [
+    [
+      "Cinefantastique Vol. 32 No. 2 · 2000-08",
+      "2000-08",
+      "CinefantastiqueVol32No2Aug2000",
+      "Cinefantastique Vol 32 No 2 (Aug 2000).pdf"
+    ],
+    [
+      "Cinefantastique Vol. 32 No. 3 · 2000-10",
+      "2000-10",
+      "CinefantastiqueVol32No3Oct2000",
+      "Cinefantastique Vol 32 No 3 (Oct 2000).pdf"
+    ],
+    [
+      "Cinefantastique Vol. 33 No. 3 · 2001-06",
+      "2001-06",
+      "CinefantastiqueVol33No3Jun2001",
+      "Cinefantastique Vol 33 No 3 (Jun 2001).pdf"
+    ],
+    [
+      "Cinefantastique Vol. 33 No. 4 · 2001-08",
+      "2001-08",
+      "CinefantastiqueVol33No4Aug2001",
+      "Cinefantastique Vol 33 No 4 (Aug 2001).pdf"
+    ],
+    [
+      "Cinefantastique Vol. 33 No. 5 · 2001-10",
+      "2001-10",
+      "CinefantastiqueVol33No5Oct2001",
+      "Cinefantastique Vol 33 No 5 (Oct 2001).pdf"
+    ],
+    [
+      "Cinefantastique Vol. 33 No. 6 · 2001-12",
+      "2001-12",
+      "CinefantastiqueVol33No6Dec2001",
+      "Cinefantastique Vol 33 No 6 (Dec 2001).pdf"
+    ],
+    [
+      "Cinefantastique Vol. 34 No. 1 · 2002-02",
+      "2002-02",
+      "CinefantastiqueVol34No1Feb2002",
+      "Cinefantastique Vol 34 No 1 (Feb 2002).pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T18:23:27Z"
 }
 ]
