@@ -17,7 +17,7 @@ import comics
 class OptionalComicCatalogTests(TestCase):
     def test_thumbnails_and_counts(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)
-        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(33,207))
+        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(34,210))
         for s in catalog:
             self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
             self.assertEqual(comic_catalog.cover_for(s),s['cover'])
