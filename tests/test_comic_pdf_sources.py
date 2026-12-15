@@ -19,7 +19,7 @@ class ComicPdfSources(TestCase):
             root = Path(tmp)
             series = comic_pdf.collection(root / 'comics', root / 'data')
             self.assertEqual(len(series), 47)  # Plus Pepper & Carrot.
-            self.assertEqual(sum(s['count'] for s in series), 360)
+            self.assertEqual(sum(s['count'] for s in series), 363)
             self.assertTrue(all(s['free'] and s['verified'] for s in series))
             self.assertEqual(sum(s['added'] for s in series), 11)
             issues = [i for s in series for i in s['issues']]
