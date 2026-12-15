@@ -255,7 +255,7 @@ class CuratedTests(unittest.TestCase):
             direct=feed.CatalogFeed(root/'v1.json',LABELS,fetch,lambda:now)
             store=feed.CatalogFeed(root/'v2.json',LABELS,fetch,lambda:now,version=2)
             with patch.multiple(m,DB=root/'app.sqlite',ROOT=root/'pdfs',catalog_updates=direct,curated_updates=store,
-                                fetch=fetch),patch.object(m.auth,'path',root/'auth.sqlite'),                  patch.object(m.initial_scanner,'start'),patch.object(m.initial_scanner,'notify') as notify,                  patch.object(m.daily_scanner,'start'),patch.object(m,'schedule_download') as schedule,                  patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):
+                                fetch=fetch),patch.object(m.auth,'path',root/'auth.sqlite'),                  patch.object(m,'BUNDLED_HISTORICAL',{}),patch.object(m.initial_scanner,'start'),patch.object(m.initial_scanner,'notify') as notify,                  patch.object(m.daily_scanner,'start'),patch.object(m,'schedule_download') as schedule,                  patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):
                 m.ROOT.mkdir()
                 m.init()
                 with TestClient(m.app,base_url=HOST,follow_redirects=False) as c:
@@ -327,3 +327,25 @@ class CuratedTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+
+class HistoricalLiteraryIndexTests(unittest.TestCase):
+    def test_mia_exact_archive_pdf_and_edition_date_boundaries(self):
+        bundled = json.loads((Path(feed.__file__).parent/'bundled_historical_magazines.json').read_bytes())
+        for row in bundled['entries']:
+            archive = row['url']
+            first_url = row['issues'][0]['url']
+            first = row['issues'][0]['date']
+            year = row['latest_issue_year']
+            now = datetime.now(timezone.utc).timestamp()
+            feed.validate(manifest(7,row),LABELS,now,version=2,_bundled_historical=True)
+            with self.assertRaises(ValueError):
+                feed.validate(manifest(7,row),LABELS,now,version=2)
+            for field,value in (('date',f'{year+1}-01'),('date',first+'-01'),('date',first[:4]),
+                                ('date',first[:4]+'-01'),('url',first_url.replace('www.marxists.org','unused.example.com')),
+                                ('url',first_url[:-4]+'-hrcover.pdf'),('url',first_url+'?anything=1')):
+                bad={**row,'issues':[{**row['issues'][0],field:value},*row['issues'][1:]]}
+                with self.subTest(field=field,value=value),self.assertRaises(ValueError):
+                    feed.validate(manifest(7,bad),LABELS,now,version=2,_bundled_historical=True)
+            with self.assertRaises(ValueError):
+                feed.validate(manifest(7,{**row,'url':archive+'-other'}),LABELS,now,version=2,_bundled_historical=True)

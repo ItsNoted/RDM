@@ -404,7 +404,7 @@ def download(jid, iid, dest, event):
         strict=not archive_reviewed and bool(indexed or (src and src['kind'] in catalog_feed.KINDS))
         dlarc=bool(indexed in catalog_feed.DLARC_RANGES and src and src['kind']==catalog_feed.KIND_V2 and src['url']==indexed)
         if not archive_reviewed and (indexed or (src and src['kind']==catalog_feed.KIND_V2)):
-            entry=curated_updates.source(indexed) if indexed else None
+            entry=curated_source(indexed) if indexed else None
             if (automatic or not src or src['kind']!=catalog_feed.KIND_V2 or src['url']!=indexed
                     or not entry or not any(record.url==item['url'] for record in entry['issues'])):
                 raise ValueError('This issue is no longer available for direct download in the curated catalog')
@@ -739,7 +739,7 @@ ADAPTERS={'freemagazinespdf':discover_freemagazinespdf,'pdfmagaz':discover_pdfma
 
 def sync_curated_index(s):
     """Reconcile opted-in issue metadata from validated local data; no network."""
-    entry=curated_updates.source(s['url'])
+    entry=curated_source(s['url'])
     if entry is None:
         raise ValueError('No saved curated index is available for this source; check catalog updates')
     archive=s['url']
@@ -886,8 +886,13 @@ def scan(sid):
 
 catalog_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed.json',source_categories.LABELS,fetch)
 curated_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed-v2.json',source_categories.LABELS,fetch,version=2)
-BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in SOURCE_PACK}
-BUNDLED_URL_KEYS={catalog_feed.url_key(x['url']) for x in SOURCE_PACK}
+BUNDLED_HISTORICAL = catalog_feed.load_bundled_historical(
+    BASE/'bundled_historical_magazines.json',source_categories.LABELS,datetime.now(timezone.utc).timestamp())
+BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,*BUNDLED_HISTORICAL.values())}
+BUNDLED_URL_KEYS={catalog_feed.url_key(x['url']) for x in (*SOURCE_PACK,*BUNDLED_HISTORICAL.values())}
+
+def curated_source(url):
+    return BUNDLED_HISTORICAL.get(url) or curated_updates.source(url)
 
 def feed_catalog_items():
     # The legacy feed is independently cached and wins any duplicate identity
@@ -908,6 +913,7 @@ def catalog_entries():
         latest_issue_year=2012,added_on='2026-12-14',checked_on='2026-12-14',
         catalog_batch='2026-12-14T02:35:00Z',starter=False,enabled=True)
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in archive_catalog.ENTRIES.values())
+    entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in BUNDLED_HISTORICAL.values())
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in feed_catalog_items())
     return entries
 
