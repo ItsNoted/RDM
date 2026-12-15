@@ -1708,6 +1708,42 @@
           "title": "Discoveries Only Happen by Working Together"
         }
       ]
+    },
+    {
+      "slug": "luna-and-simon",
+      "catalog_id": 60,
+      "title": "Luna & Simon",
+      "run_year": 2021,
+      "source": "https://www.andthemicrobes.org/downloads",
+      "description": "Two siblings tumble into a world of tiny creatures and big adventures in these three complete science comics. Written by Edward Ross and Jamie Hall, with cover art by Edward Ross.",
+      "license": "CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/); Edward Ross and Jamie Hall; cover resized as an unaltered thumbnail",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/luna-and-simon.webp",
+      "hosts": [
+        "static1.squarespace.com"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 21,
+          "url": "https://static1.squarespace.com/static/6034d00d7a7f975d8fca1036/t/607b02b5530a150bae6063d8/1618674402567/Luna+and+Simon+-+Bizarre+Bacteria+and+Peculiar+Plasmids.pdf",
+          "title": "Bizarre Bacteria and Peculiar Plasmids"
+        },
+        {
+          "issue_number": 2,
+          "pages": 20,
+          "url": "https://static1.squarespace.com/static/6034d00d7a7f975d8fca1036/t/62a9f17f2ed02b2a4cc5bd09/1655304638524/Luna+and+Simon+-+Night+of+the+Killer+Phage+WEB+VERSION.pdf",
+          "title": "Night of the Killer Phage!"
+        },
+        {
+          "issue_number": 3,
+          "pages": 20,
+          "url": "https://static1.squarespace.com/static/6034d00d7a7f975d8fca1036/t/67e17f7eb5a6e56859e3e8e5/1742831513450/Luna+and+Simon+Phage+Invaders+WEB+VERSION.pdf",
+          "title": "Phage Invaders!"
+        }
+      ]
     }
   ]
 }
