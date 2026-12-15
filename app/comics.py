@@ -257,7 +257,7 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
         except (OSError,ValueError) as err:
             raise ValueError('A complete comic could not be saved. No partial issue was added.') from err
         finally:
-            if tmp: tmp.unlink(missing_ok=True)
+            if tmp: comic_transfers.cleanup_partials(tmp)
 
     for row in index():
         path=path_for(row['number'])

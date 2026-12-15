@@ -682,3 +682,6 @@ html:has(.library-shared){scrollbar-gutter:stable}
  .library-title-more nav a+a{border-top:1px solid var(--line)}
  .library-title-add:focus-visible,.library-title-more a:focus-visible,.library-title-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 }
+
+.transfer-action .queue-remove{min-width:40px;color:var(--muted)}
+.transfer-action .queue-remove:hover,.transfer-action .queue-remove:focus-visible{color:#ffaaaa}

@@ -136,7 +136,7 @@ def render_page(doc,page):
     return p.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False).tobytes('jpeg')
 
 def save(issue,fetch,progress):
-    from comic_transfers import checkpoint, publish
+    from comic_transfers import checkpoint, cleanup_partials, publish
     checkpoint(progress)
     dest=issue['dest']
     if dest.is_file():
@@ -183,8 +183,7 @@ def save(issue,fetch,progress):
                 render_page(doc,1);render_page(doc,doc.page_count)
             publish(progress,temp,dest)
     finally:
-        temp.unlink(missing_ok=True)
-        converted.unlink(missing_ok=True)
+        cleanup_partials(temp,converted)
 
 def reader(issue):
     if issue.get('format')=='CBZ':

@@ -20,6 +20,21 @@ def publish(progress, temporary, destination):
         os.link(temporary, destination, follow_symlinks=False)
 
 
+class PartialCleanupError(OSError):
+    pass
+
+
+def cleanup_partials(*paths):
+    failure = None
+    for path in paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as err:
+            failure = err
+    if failure:
+        raise PartialCleanupError('Could not remove the incomplete download.') from failure
+
+
 class Transfers:
     def __init__(self, path, paused, auto_clear, admission_lock=None):
         self.path = path
@@ -105,24 +120,38 @@ class Transfers:
             self._put_retries(rows)
         return len(rows)
 
+    def _cancel(self, db, jid):
+        if jid in self.running:
+            self.running[jid].set()
+            return True
+        db.execute("UPDATE jobs SET status='cancelled',error='',retry_state=0 WHERE id=?", (jid,))
+        return False
+
+    def cancel(self, jid):
+        with self.gate, self.db() as db:
+            active=db.execute("SELECT 1 FROM jobs WHERE id=? AND status IN ('queued','downloading','paused')", (jid,)).fetchone()
+            if not active:
+                raise HTTPException(409,'This download is no longer in the queue.')
+            stopping=self._cancel(db,jid)
+            self.gate.notify_all()
+        return {'ok':True,'active_stopping':stopping,'cleanup_failed':False}
+
     def stop_and_clear(self):
         """Called under the shared admission lock; workers own their partial files."""
         with self.gate, self.db() as db:
             affected=[r[0] for r in db.execute(
                 "SELECT id FROM jobs WHERE status IN ('queued','downloading','paused')")]
             db.execute("UPDATE jobs SET retry_state=0 WHERE status='failed' AND retry_state=1")
+            active_stopping=0
             for jid in affected:
-                if jid in self.running:
-                    self.running[jid].set()
-                else:
-                    db.execute("UPDATE jobs SET status='cancelled',error='',retry_state=0 WHERE id=?", (jid,))
+                active_stopping+=self._cancel(db,jid)
             while True:
                 try:
                     self.pending.get_nowait()
                 except Empty:
                     break
             self.gate.notify_all()
-        return len(affected)
+        return len(affected),active_stopping
 
     def _run(self, jid, total, run):
         event=threading.Event()
@@ -164,15 +193,18 @@ class Transfers:
         progress.checkpoint=check
         progress.publish=commit
         error=''
+        cleanup_error=''
         try:
             check()
             run(progress)
+        except PartialCleanupError as err:
+            cleanup_error=error=str(err)
         except Exception as err:
             error = err.detail if isinstance(err,HTTPException) and isinstance(err.detail,str) else "Could not download the complete comic."
         finally:
             with self.gate, self.db() as db:
                 if event.is_set():
-                    db.execute("UPDATE jobs SET status='cancelled',error='',retry_state=0 WHERE id=? AND status!='complete'", (jid,))
+                    db.execute("UPDATE jobs SET status='cancelled',error=?,retry_state=0 WHERE id=? AND status!='complete'", (cleanup_error,jid))
                 elif error:
                     db.execute("UPDATE jobs SET status='failed',error=? WHERE id=? AND status!='complete'", (error[:300],jid))
                 else:

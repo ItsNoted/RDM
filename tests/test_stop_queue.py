@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from comic_transfers import Transfers,checkpoint,publish
+from comic_transfers import Transfers,checkpoint,cleanup_partials,publish
 from test_mdm import m, signed_in
 
 
@@ -29,7 +29,50 @@ class SlowPdf:
 
 
 class StopQueueTest(unittest.TestCase):
+    def test_active_comic_cleanup_failure_in_canceled_history(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            tracker=Transfers(root/'comic.sqlite',lambda:False,lambda:False)
+            blocked=root/'unremovable'
+            blocked.mkdir()
+            other=root/'other.part'
+            other.touch()
+            ready=threading.Event()
+            release=threading.Event()
+
+            def run(progress):
+                ready.set()
+                try:
+                    if not release.wait(5):
+                        raise RuntimeError('fixture not released')
+                    checkpoint(progress)
+                finally:
+                    cleanup_partials(blocked,other)
+
+            tracker.enqueue(1,'Fixture',1,run)
+            try:
+                self.assertTrue(ready.wait(5))
+                self.assertEqual(tracker.stop_and_clear(),(1,1))
+                self.assertEqual(tracker.listing()[0]['status'],'downloading')
+            finally:
+                release.set()
+            for _ in range(200):
+                if tracker.listing()[0]['status']=='cancelled':
+                    break
+                time.sleep(.01)
+            row=tracker.listing()[0]
+            self.assertEqual(row['status'],'cancelled')
+            self.assertEqual(row['error'],'Could not remove the incomplete download.')
+            self.assertTrue(blocked.is_dir())
+            self.assertFalse(other.exists())
+
     def test_endpoint_stops_mixed_queue_preserves_pause_files_and_history(self):
+        self.check_mixed_queue()
+
+    def test_single_item_endpoints_remove_only_the_requested_jobs(self):
+        self.check_mixed_queue(single=True)
+
+    def check_mixed_queue(self,single=False):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
             tracker=Transfers(root/'comic.sqlite',lambda:m.queue_paused,lambda:False,m.lock)
@@ -85,9 +128,27 @@ class StopQueueTest(unittest.TestCase):
                     other=folder/'.mdm-999999.part';other.write_bytes(b'keep')
                     partial=folder/f'.mdm-{active}.part'
                     self.assertTrue(partial.exists())
+                    if single:
+                        waiting_url=f'/api/jobs/{queued}/cancel'
+                        comic_url=f'/api/comics/transfers/{running}/cancel'
+                        self.assertEqual(client.post(waiting_url,headers=headers).json(),
+                                         {'ok':True,'active_stopping':False,'cleanup_failed':False})
+                        self.assertEqual(client.post(comic_url,headers=headers).json(),
+                                         {'ok':True,'active_stopping':True,'cleanup_failed':False})
+                        self.assertFalse(orphan.exists())
+                        self.assertTrue(partial.exists())
+                        self.assertFalse(m.cancels[active].is_set())
+                        self.assertEqual(next(j for j in tracker.listing() if j['id']==comic_waiting)['status'],'queued')
+                        self.assertEqual(client.post(waiting_url,headers=headers).status_code,409)
+                        self.assertEqual(client.post(f'/api/jobs/{active}/cancel',headers=headers).json()['active_stopping'],True)
+                        self.assertEqual(client.post(f'/api/comics/transfers/{comic_waiting}/cancel',headers=headers).json()['active_stopping'],False)
+                        self.assertEqual(client.post(f'/api/jobs/{completed}/cancel',headers=headers).status_code,409)
+                        with tracker.db() as db:
+                            completed_comic=db.execute('SELECT id FROM jobs WHERE number=13').fetchone()[0]
+                        self.assertEqual(client.post(f'/api/comics/transfers/{completed_comic}/cancel',headers=headers).status_code,409)
                     res=client.post('/api/jobs/stop-and-clear',headers=headers)
                     self.assertEqual(res.status_code,200,res.text)
-                    self.assertEqual(res.json(),{'stopped':4,'cleanup_failed':0})
+                    self.assertEqual(res.json(),{'stopped':2 if single else 4,'active_stopping':2,'cleanup_failed':0})
                     self.assertTrue(m.queue_paused)
                     self.assertFalse(orphan.exists())
                     # Active workers still own their files until they exit.
@@ -115,7 +176,7 @@ class StopQueueTest(unittest.TestCase):
                     client.post('/api/jobs/queue-pause',headers=headers,json={'paused':False})
                     m.retry_drained_downloads()
                     self.assertFalse(should_not_start.wait(.1))
-                    self.assertEqual(client.post('/api/jobs/stop-and-clear',headers=headers).json(),{'stopped':0,'cleanup_failed':0})
+                    self.assertEqual(client.post('/api/jobs/stop-and-clear',headers=headers).json(),{'stopped':0,'active_stopping':0,'cleanup_failed':0})
                     self.assertEqual(client.post('/api/jobs/clear-failed',headers=headers).json(),{'cleared':2})
                     self.assertEqual(client.post('/api/jobs/clear-history',headers=headers).json(),{'cleared':6})
                 finally:
@@ -139,7 +200,7 @@ class StopQueueTest(unittest.TestCase):
             tracker.enqueue(1,'Published comic',1,run)
             try:
                 self.assertTrue(committed.wait(3))
-                self.assertEqual(tracker.stop_and_clear(),0)
+                self.assertEqual(tracker.stop_and_clear(),(0,0))
                 self.assertEqual((p/'finished.cbz').read_bytes(),b'complete')
                 self.assertEqual(tracker.listing()[0]['status'],'complete')
             finally:
