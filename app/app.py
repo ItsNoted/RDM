@@ -485,8 +485,21 @@ def download(jid, iid, dest, event):
             except Exception:
                 path.unlink(missing_ok=True)
                 raise
-    except InterruptedError: update_job(jid,status='cancelled',speed=0)
-    except Exception as e: update_job(jid,status='failed',error=str(e)[:400],speed=0)
+    except Exception as err:
+        # Only this worker may remove its partial. Write the terminal status
+        # after cleanup, and serialize error/cancel with queue admission.
+        cleanup_error=''
+        if tmp:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                cleanup_error='Could not remove the incomplete download.'
+            tmp=None
+        with queue_gate:
+            if event.is_set() or isinstance(err,InterruptedError):
+                update_job(jid,status='cancelled',retry_state=0,error=cleanup_error,speed=0)
+            else:
+                update_job(jid,status='failed',error=cleanup_error or str(err)[:400],speed=0)
     finally:
         if tmp: tmp.unlink(missing_ok=True)
 
@@ -1699,6 +1712,36 @@ def set_queue_paused(x:QueuePauseIn):
         queue_gate.notify_all()
         dispatch_downloads()
     return {'paused':queue_paused}
+
+@app.post('/api/jobs/stop-and-clear')
+def stop_and_clear_queue():
+    # The same lock linearizes admission, retry reservations and final publication.
+    with queue_gate:
+        jobs=sql('''SELECT j.id AS job_id,j.destination,i.*
+                    FROM jobs j LEFT JOIN issues i ON i.id=j.issue_id
+                    WHERE j.status IN ('queued','downloading','processing','paused')''')
+        sql("UPDATE jobs SET retry_state=0 WHERE status='failed' AND retry_state=1")
+        cleanup_failed=0
+        for job in jobs:
+            jid=job['job_id']
+            if jid in running_downloads:
+                cancels[jid].set()
+                continue
+            pending_downloads.pop(jid,None)
+            cancels.pop(jid,None)
+            error=''
+            try:
+                if job['id'] is not None:
+                    desired=storage_layout.desired_path(ROOT,job['destination'],job)
+                    storage_layout.ensure_within(desired.parent/f'.mdm-{jid}.part',ROOT).unlink(missing_ok=True)
+            except (OSError,ValueError):
+                cleanup_failed+=1
+                error='Could not remove the incomplete download.'
+            update_job(jid,status='cancelled',retry_state=0,error=error,speed=0)
+        comics=saved_comic_count.retry_tracker.stop_and_clear()
+        queue_gate.notify_all()
+    return {'stopped':len(jobs)+comics,'cleanup_failed':cleanup_failed}
+
 
 @app.post('/api/jobs/{jid}/cancel')
 def cancel(jid:int):

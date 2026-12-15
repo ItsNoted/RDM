@@ -245,13 +245,14 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
             with tmp.open('xb') as f, zipfile.ZipFile(f,'w') as archive:
                 archive.writestr('ComicInfo.xml',metadata(row))
                 for order,page in enumerate((None,*range(row['pages']+1))):
+                    comic_transfers.checkpoint(progress)
                     if time.monotonic()>deadline: raise ValueError('Publisher download took too long')
                     image,extension=page_file(row,page)
                     total+=len(image)
                     if total>MAX_ISSUE: raise ValueError('Issue exceeded its size limit')
                     archive.writestr(f'{order:03d}.{extension}',image)
                     progress(order+1)
-            os.link(tmp,dest,follow_symlinks=False)
+            comic_transfers.publish(progress,tmp,dest)
             return {'filename':dest.name}
         except (OSError,ValueError) as err:
             raise ValueError('A complete comic could not be saved. No partial issue was added.') from err

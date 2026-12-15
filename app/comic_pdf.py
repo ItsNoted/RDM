@@ -136,6 +136,8 @@ def render_page(doc,page):
     return p.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False).tobytes('jpeg')
 
 def save(issue,fetch,progress):
+    from comic_transfers import checkpoint, publish
+    checkpoint(progress)
     dest=issue['dest']
     if dest.is_file():
         return
@@ -153,6 +155,7 @@ def save(issue,fetch,progress):
                 raise ValueError('Comic file exceeds the size limit')
             n=0; last=0
             for chunk in response.iter_content(128*1024):
+                checkpoint(progress)
                 n+=len(chunk)
                 if n>limit or time.monotonic()>deadline:
                     raise ValueError('Comic file exceeded its limits')
@@ -167,17 +170,18 @@ def save(issue,fetch,progress):
         if cbr:
             progress(85)
             try:
-                comic_cbr.convert(temp,converted,issue['pages'])
+                options={'check':progress.checkpoint} if hasattr(progress,'checkpoint') else {}
+                comic_cbr.convert(temp,converted,issue['pages'],**options)
             except subprocess.TimeoutExpired as err:
                 raise ValueError('Comic conversion took too long') from err
             with zipfile.ZipFile(converted) as zip_file:
                 comic_cbr.pages(zip_file,issue['pages'])
             progress(99)
-            os.link(converted,dest,follow_symlinks=False)
+            publish(progress,converted,dest)
         else:
             with verified_document(temp,issue['pages']) as doc:
                 render_page(doc,1);render_page(doc,doc.page_count)
-            os.link(temp,dest,follow_symlinks=False)
+            publish(progress,temp,dest)
     finally:
         temp.unlink(missing_ok=True)
         converted.unlink(missing_ok=True)

@@ -3,6 +3,7 @@ import io
 import re
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -28,12 +29,27 @@ def natural(name):
                  for s in re.split(r'([0-9]+)',name.casefold()))
 
 
-def convert(source, dest, expected):
-    proc=subprocess.run([sys.executable,str(Path(__file__).resolve()),str(source),str(dest),str(expected)],
-                        stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,
-                        timeout=240,check=False)
-    if proc.returncode:
-        raise ValueError('CBR could not be converted to a complete comic')
+def convert(source, dest, expected, check=lambda:None):
+    args=[sys.executable,str(Path(__file__).resolve()),str(source),str(dest),str(expected)]
+    deadline=time.monotonic()+240
+    with subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as proc:
+        try:
+            while proc.poll() is None:
+                check()
+                remaining=deadline-time.monotonic()
+                if remaining<=0:
+                    raise subprocess.TimeoutExpired(args,240)
+                try:
+                    proc.wait(timeout=min(.25,remaining))
+                except subprocess.TimeoutExpired:
+                    pass
+            check()
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+        if proc.returncode:
+            raise ValueError('CBR could not be converted to a complete comic')
 
 
 def _convert(source, dest, expected):

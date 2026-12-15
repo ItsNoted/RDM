@@ -372,6 +372,21 @@ function queuePauseText(paused){
  const path=paused?'M8 5v14l11-7z':'M9 5v14m6-14v14';
  return '<button type="button" class="transfer-clear queue-pause" data-transfer="queue-pause" onclick="act(()=>api(\'/jobs/queue-pause\',\'POST\',{paused:'+!paused+'}))" title="'+(paused?'Resume processing queued downloads':'The current download finishes before the queue pauses')+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+(paused?'Resume queue':'Pause queue')+'</span></button>';
 }
+let queueStopPending=false;
+function stopQueueControl(count){
+ return '<button type="button" class="transfer-clear queue-stop" data-transfer="stop-queue" onclick="stopAndClearQueue()" '+(!count||queueStopPending?'disabled':'')+'>'+(queueStopPending?'Stopping…':'Stop and clear queue')+'</button>';
+}
+async function stopAndClearQueue(){
+ if(queueStopPending||!confirm('Stop current and queued magazine and comic downloads? Incomplete files will be removed as they stop. Finished downloads and history will be kept.'))return;
+ queueStopPending=true;
+ downloadsView($('#content'));
+ try{
+  const result=await api('/jobs/stop-and-clear','POST');
+  await pollComics();await refresh();
+  toast(result.cleanup_failed?'Queue cleared. Some incomplete files could not be removed.':result.stopped?'Queue cleared. Active downloads are stopping.':'No downloads were queued or running.');
+ }catch(err){toast(err.message)}
+ finally{queueStopPending=false;downloadsView($('#content'))}
+}
 let comicJobs=[],comicPolling=false,comicTimer;
 function comicDownloadRow(j){
  const labels={queued:'Queued',downloading:'Downloading',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'};
@@ -413,7 +428,7 @@ function downloadsView(c){
  const insight=(label,value)=>'<div><dt>'+label+'</dt><dd>'+e(value)+'</dd></div>';
  const item=id&&data.jobs.find(j=>j.id===id);
  const stats=insight('Active',a.filter(j=>j.status!=='queued').length)+insight('Queued',a.filter(j=>j.status==='queued').length)+insight('Speed',fmt(a.reduce((s,j)=>s+(j.speed||0),0))+'/s');
- c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',queuePauseText(!!data.download_paused))+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. Active downloads can finish; no new ones will start.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
+ c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',('<div class="transfer-queue-actions">'+queuePauseText(!!data.download_paused)+stopQueueControl(a.length)+'</div>'))+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. Active downloads can finish; no new ones will start.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
  if(focus)c.querySelector('[data-transfer="'+focus+'"]')?.focus({preventScroll:true});
 }
 
