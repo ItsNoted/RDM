@@ -28,8 +28,17 @@ MAX_INDEX_TOTAL = 10000
 MAX_PDF_HOSTS = 8
 CQ_ARCHIVE = 'https://archive.org/details/cq-amateur-radio'
 SEVENTY_THREE_ARCHIVE = 'https://archive.org/details/73-magazine'
-DLARC_RANGES = {CQ_ARCHIVE: (1945, 1963, 230), SEVENTY_THREE_ARCHIVE: (1960, 2003, 514)}
+MONITORING_TIMES_ARCHIVE = 'https://archive.org/details/monitoringtimes'
+MASSES_ARCHIVE = 'https://dlib.nyu.edu/themasses/frontpage'
+MASSES_PDF_HOST = 'mc.dlib.nyu.edu'
+MASSES_ISSUE_PATH = re.compile(r'/files/books/(masses(?:00[1-9]|0[1-7][0-9]|121))/\1_lo\.pdf')
+DLARC_RANGES = {
+    CQ_ARCHIVE: (1945, 1963, 230),
+    SEVENTY_THREE_ARCHIVE: (1960, 2003, 514),
+    MONITORING_TIMES_ARCHIVE: (1986, 2013, 317),
+}
 DLARC_ITEM = {
+    MONITORING_TIMES_ARCHIVE: re.compile(r'Monitoring_Times_(?:19[89][0-9]|20[01][0-9])-(?:0[1-9]|1[0-2])'),
     SEVENTY_THREE_ARCHIVE: re.compile(r'(?:73-magazine-(?:19[6-9][0-9]|200[0-3])-(?:0[1-9]|1[0-2])|73Magazineholiday1976)'),
     CQ_ARCHIVE: re.compile(r'(?:cq-[1-9][0-9]?-(?:[1-9]|1[0-2])|cq-12-2_1956-02|cqjanuary196200unse)'),
 }
@@ -203,13 +212,15 @@ def _index_issues(entry, archive, max_year):
     raw = entry['issues']
     hosts = entry.get('pdf_hosts',[])
     dlarc = DLARC_RANGES.get(archive)
-    limit = dlarc[2] if dlarc else MAX_INDEX_ISSUES
+    limit = dlarc[2] if dlarc else 79 if archive == MASSES_ARCHIVE else MAX_INDEX_ISSUES
     if (type(raw) is not list or not 5 <= len(raw) <= limit
             or len(raw)!=entry['issue_count'] or type(hosts) is not list or len(hosts)>MAX_PDF_HOSTS):
         raise ValueError('Curated issue count or PDF host list is not valid')
     allowed = {_index_path(archive).hostname}
     if dlarc and hosts:
         raise ValueError('A DLARC index uses only archive.org')
+    if archive == MASSES_ARCHIVE and hosts != [MASSES_PDF_HOST]:
+        raise ValueError('Use the NYU issue PDF host')
     for host in hosts:
         if (type(host) is not str or len(host)>253 or
                 public_origin('https://'+host).hostname!=host or host in allowed):
@@ -223,6 +234,7 @@ def _index_issues(entry, archive, max_year):
         title = _plain(x['title'],1,180)
         stamp = (_index_date(x['date'],1990,min_year=1982) if archive==COMPUTER_ENTERTAINER_ARCHIVE
                  else _index_date(x['date'],dlarc[1],min_year=dlarc[0]) if dlarc
+                 else _index_date(x['date'],1917,min_year=1911) if archive==MASSES_ARCHIVE
                  else _index_date(x['date'],max_year))
         url = x['url']
         if dlarc:
@@ -234,7 +246,17 @@ def _index_issues(entry, archive, max_year):
                 elif (stamp != identifier.removeprefix('73-magazine-')
                       or not '1960-10' <= stamp <= '2003-09'):
                     raise ValueError('73 Magazine issue does not match its catalog date')
+            if archive == MONITORING_TIMES_ARCHIVE and (
+                    identifier != 'Monitoring_Times_' + stamp or filename != identifier + '.pdf'
+                    or not '1986-07' <= stamp <= '2013-12'):
+                raise ValueError('Monitoring Times issue does not match its catalog date and file')
             host = 'archive.org'
+        elif archive == MASSES_ARCHIVE:
+            p = _index_path(url,pdf=True)
+            if (p.hostname != MASSES_PDF_HOST or not MASSES_ISSUE_PATH.fullmatch(p.path)
+                    or len(stamp) != 7):
+                raise ValueError('Use the exact NYU issue PDF')
+            host = p.hostname
         elif archive==RMA_ARCHIVE and RMA_PDF_HOST in hosts and type(url) is str and RMA_PDF_URL.fullmatch(url):
             host = RMA_PDF_HOST
         else:
