@@ -109,20 +109,28 @@ New listings appear under **New**. Checking for updates or browsing the catalog 
 | --- | --- |
 | `data` → `/data` | SQLite catalog, settings, download history, search index, and generated covers |
 | `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
+| `comics` → `/comics` | Downloaded comic PDFs and CBZs, grouped by series |
 
 In **Settings → Downloads**, you can enable **Auto-clear completed download history**. It is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
 
-### Choose where PDFs go
+### Use host folders for a fresh install
 
-To save PDFs in a folder you can open directly, set `RDM_MAGAZINES_DIR` to an absolute path on the Docker host. It can be on a local disk or a NAS that is already mounted on that host.
+The [host-folder Compose example](examples/compose.yaml) keeps RDM’s data, magazines, and comics in folders you can open directly on the Docker host. Edit the left side of each mapping to use your own absolute paths:
 
-~~~sh
-export RDM_MAGAZINES_DIR="/mnt/library/Magazines"
-mkdir -p "$RDM_MAGAZINES_DIR"
-docker compose -f compose.yaml -f compose.storage.yaml up -d --build
+~~~yaml
+volumes:
+  - /files/RDM/data:/data
+  - /files/RDM/magazines:/magazines
+  - /files/RDM/comics:/comics
 ~~~
 
-The folder needs to be writable by the container user (UID and GID `1000:1000` on Linux). Without the storage override, the default named volume remains in use. The database always stays separate. See [moving an existing library](docs/configuration.md#moving-existing-pdfs-to-a-host-folder) before switching storage.
+Create these folders first and give the container user (UID and GID `1000:1000` on Linux) write access. Otherwise Docker can create missing folders owned by root. Then run this one line from the repository:
+
+~~~sh
+docker compose -f examples/compose.yaml up -d --build
+~~~
+
+The default Compose file still uses Docker-managed volumes. If you already have an RDM install, [keep its current data storage and copy media before switching](docs/configuration.md#moving-an-existing-library-to-host-folders).
 
 ### How downloads are saved
 

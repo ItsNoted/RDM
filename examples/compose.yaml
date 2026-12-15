@@ -1,0 +1,9 @@
+services:
+  rdm:
+    extends:
+      file: ../compose.yaml
+      service: rdm
+    volumes:
+      - /files/RDM/data:/data
+      - /files/RDM/magazines:/magazines
+      - /files/RDM/comics:/comics
