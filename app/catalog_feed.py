@@ -29,6 +29,16 @@ MAX_PDF_HOSTS = 8
 CQ_ARCHIVE = 'https://archive.org/details/cq-amateur-radio'
 SEVENTY_THREE_ARCHIVE = 'https://archive.org/details/73-magazine'
 MONITORING_TIMES_ARCHIVE = 'https://archive.org/details/monitoringtimes'
+
+LIBERATOR_ARCHIVE = 'https://www.marxists.org/history/usa/culture/pubs/liberator/'
+NEW_MASSES_ARCHIVE = 'https://www.marxists.org/history/usa/pubs/new-masses/index.htm'
+LIBERATOR_PATH = re.compile(r'/history/usa/culture/pubs/liberator/(?P<year>19(?:18|19|2[0-4]))/(?:[0-9]{2}|11-12)/v(?:[1-7]|04)n[0-9]{2}(?:-12)?(?:-w[0-9]{2})?-(?P<month>[a-z]{3}(?:-dec)?)-(?P=year)-liberator\.pdf')
+NEW_MASSES_PATH = re.compile(r'/history/usa/pubs/new-masses/(?P<year>192[6-9]|1930)/(?:v0[1-6](?:n|-)[0-9]{2}-(?P<month>[a-z]{3})-(?P=year)-New(?:-|%20)Masses(?:-(?:2nd|5th)-rev)?|NM-(?P=year)-(?P<num>0[1-9]|1[0-2])-(?P<short>[a-z]{3}))\.pdf')
+MIA_ISSUES = {
+    LIBERATOR_ARCHIVE: ('1918-03','1924-10',78,LIBERATOR_PATH),
+    NEW_MASSES_ARCHIVE: ('1926-05','1930-12',55,NEW_MASSES_PATH),
+}
+MIA_MONTH = dict(zip(('jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'), range(1,13)), **{'nov-dec':11})
 MASSES_ARCHIVE = 'https://dlib.nyu.edu/themasses/frontpage'
 MASSES_PDF_HOST = 'mc.dlib.nyu.edu'
 MASSES_ISSUE_PATH = re.compile(r'/files/books/(masses(?:00[1-9]|0[1-7][0-9]|121))/\1_lo\.pdf')
@@ -208,15 +218,18 @@ def dlarc_download_matches(archive, original, candidate):
         return False
 
 
-def _index_issues(entry, archive, max_year):
+def _index_issues(entry, archive, max_year, *, bundled_historical=False):
     raw = entry['issues']
     hosts = entry.get('pdf_hosts',[])
     dlarc = DLARC_RANGES.get(archive)
-    limit = dlarc[2] if dlarc else 79 if archive == MASSES_ARCHIVE else MAX_INDEX_ISSUES
+    mia = MIA_ISSUES.get(archive) if bundled_historical else None
+    limit = mia[2] if mia else dlarc[2] if dlarc else 79 if archive == MASSES_ARCHIVE else MAX_INDEX_ISSUES
     if (type(raw) is not list or not 5 <= len(raw) <= limit
             or len(raw)!=entry['issue_count'] or type(hosts) is not list or len(hosts)>MAX_PDF_HOSTS):
         raise ValueError('Curated issue count or PDF host list is not valid')
     allowed = {_index_path(archive).hostname}
+    if mia and hosts:
+        raise ValueError('MIA PDF downloads must use the exact archive host')
     if dlarc and hosts:
         raise ValueError('A DLARC index uses only archive.org')
     if archive == MASSES_ARCHIVE and hosts != [MASSES_PDF_HOST]:
@@ -235,6 +248,7 @@ def _index_issues(entry, archive, max_year):
         stamp = (_index_date(x['date'],1990,min_year=1982) if archive==COMPUTER_ENTERTAINER_ARCHIVE
                  else _index_date(x['date'],dlarc[1],min_year=dlarc[0]) if dlarc
                  else _index_date(x['date'],1917,min_year=1911) if archive==MASSES_ARCHIVE
+                 else _index_date(x['date'],int(mia[1][:4]),min_year=int(mia[0][:4])) if mia
                  else _index_date(x['date'],max_year))
         url = x['url']
         if dlarc:
@@ -251,6 +265,17 @@ def _index_issues(entry, archive, max_year):
                     or not '1986-07' <= stamp <= '2013-12'):
                 raise ValueError('Monitoring Times issue does not match its catalog date and file')
             host = 'archive.org'
+        elif mia:
+            p = _index_path(url,pdf=True)
+            match = mia[3].fullmatch(p.path) if p.hostname == 'www.marxists.org' else None
+            if not match or not mia[0] <= stamp <= mia[1] or len(stamp) != 7:
+                raise ValueError('Use the exact MIA full-issue PDF')
+            groups = match.groupdict()
+            month = MIA_MONTH.get(groups.get('month') or groups.get('short'),0)
+            if (stamp != f'{groups["year"]}-{month:02}'
+                    or (groups.get('num') is not None and groups['num'] != stamp[-2:])):
+                raise ValueError('MIA issue does not match its date')
+            host = p.hostname
         elif archive == MASSES_ARCHIVE:
             p = _index_path(url,pdf=True)
             if (p.hostname != MASSES_PDF_HOST or not MASSES_ISSUE_PATH.fullmatch(p.path)
@@ -272,7 +297,7 @@ def _index_issues(entry, archive, max_year):
         raise ValueError('Curated source latest issue year must match its index')
     return tuple(items),links
 
-def validate(blob, categories, now, version=SCHEMA_VERSION):
+def validate(blob, categories, now, version=SCHEMA_VERSION, *, _bundled_historical=False):
     raw = _json(blob,MAX_BYTES_V2 if version==2 else MAX_BYTES)
     if (type(raw) is not dict or set(raw) != {'schema_version','revision','entries'}
             or type(raw['schema_version']) is not int or raw['schema_version'] != version
@@ -291,6 +316,9 @@ def validate(blob, categories, now, version=SCHEMA_VERSION):
             raise ValueError('Unknown catalog entry fields')
         url = x['url'] if curated and _index_path(x['url']) else publisher_url(x['url'])
         key = url_key(url)
+        historical = url in MIA_ISSUES
+        if (_bundled_historical and (not historical or not curated or x['issue_count'] != MIA_ISSUES[url][2])) or (historical and not _bundled_historical):
+            raise ValueError('Historical MIA manifests are bundled only')
         name = _plain(x['name'],1,100)
         description = _plain(x['description'],1,360)
         if (key in seen or name_key(name) in names
@@ -314,12 +342,22 @@ def validate(blob, categories, now, version=SCHEMA_VERSION):
                           latest_issue_year=x['latest_issue_year'],catalog_batch=x['catalog_batch'],
                           added_on=batch.date().isoformat(),kind=KIND_V2 if curated else KIND,starter=False,enabled=True))
         if curated:
-            indexed,links = _index_issues(x,url,utc.year+1)
+            indexed,links = _index_issues(x,url,utc.year+1,bundled_historical=_bundled_historical)
             if len(issue_links)+len(links)>MAX_INDEX_TOTAL or issue_links.intersection(links):
                 raise ValueError('Curated feed issue budget exceeded or duplicate PDF across sources')
             issue_links.update(links)
             items[-1]['issues'] = indexed
     return raw,tuple(items)
+
+
+def load_bundled_historical(path, categories, now):
+    """Only the app-shipped asset can opt into the two historical source shapes."""
+    with path.open('rb') as file:
+        blob = file.read(MAX_BYTES_V2+1)
+    _, items = validate(blob,categories,now,version=2,_bundled_historical=True)
+    if {x['url'] for x in items} != set(MIA_ISSUES):
+        raise ValueError('The bundled historical catalog does not match its configured titles')
+    return {x['url']: x for x in items}
 
 
 def scan(doc, source, issue, issue_date):
