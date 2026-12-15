@@ -1,10 +1,11 @@
 # Configuration
 
-RDM ships with a loopback-only Docker Compose configuration. Keep it on a trusted network or behind an authenticated proxy. `MDM_TRUSTED_HOSTS` checks hostnames; it is not authentication.
+The root Docker Compose configuration for local builds listens only on loopback. The separate prebuilt-image example publishes port 8080 for a trusted local network. Keep RDM private or behind an HTTPS proxy. `MDM_TRUSTED_HOSTS` checks hostnames; it is not authentication.
 
 | Environment variable | Purpose |
 | --- | --- |
 | `RDM_INITIAL_PASSWORD` | Optional strong first-run password for `admin`. Only used before an account has been created. |
+| `RDM_GENERATE_INITIAL_PASSWORD` | When enabled on a fresh install, writes a unique initial password to `/data/first-run-password` and requires replacing it on first login. The prebuilt-image example enables this by default. |
 | `RDM_SECURE_COOKIE` | Set to `on` if HTTPS terminates at your reverse proxy and the app receives HTTP. |
 | `MDM_DATA` | Catalog directory. The container uses `/data`. |
 | `RDM_MAGAZINES_DIR` | Absolute path on the Docker host, used only with `compose.storage.yaml`. |
@@ -18,7 +19,8 @@ Publisher cover URLs are preferred. A saved PDF can supply its first page as a c
 
 ## Sign-in and passwords
 
-- Default username and password: `admin` / `admin`, available through the localhost address only. The first successful login requires a replacement password of at least 12 characters. No API token is needed.
+- The prebuilt-image example signs in as `admin`. Retrieve the generated initial password with `docker compose exec rdm cat /data/first-run-password`. It is not in the container logs. Replace it on first login; the file is then removed. No API token is needed.
+- The root local-build example retains the legacy `admin` / `admin` flow on localhost only. The first successful login requires a replacement password of at least 12 characters.
 - For a new LAN or proxy install, put a strong `RDM_INITIAL_PASSWORD` in the untracked local `.env` before first launch. It is used once. Changing or removing the variable after account creation does not reset the account. Keep the file private and remove the variable from your runtime configuration after initialization.
 - The password is stored as a salted hash in `auth.sqlite3` in the persistent `/data` volume. Back up that volume. Password changes sign out all other sessions. Go to **Settings → Account** to change your password or sign out.
 - Use HTTPS for remote access, preserve the original Host header at the proxy, and enable `RDM_SECURE_COOKIE=on` if the proxy terminates HTTPS. Plain HTTP on untrusted networks does not protect your password in transit.
@@ -37,10 +39,10 @@ Create new folders on the Docker host before starting RDM. Confirm any NAS share
 sudo install -d -m 0755 -o 1000 -g 1000 /files/RDM/data /files/RDM/magazines /files/RDM/comics
 ~~~
 
-From the repository, start the example with one command:
+Save the example as `compose.yaml`, then start it from the directory containing that file:
 
 ~~~sh
-docker compose -f examples/compose.yaml up -d --build
+docker compose up -d
 ~~~
 
 ### Moving an existing library to host folders

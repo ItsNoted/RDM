@@ -20,6 +20,8 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 
 ## Get started
 
+On an Intel or AMD 64-bit host, use the [prebuilt Docker image](#install-from-github-container-registry) if you don’t want to clone or build the app.
+
 With Git and Docker Compose installed:
 
 ~~~sh
@@ -113,24 +115,27 @@ New listings appear under **New**. Checking for updates or browsing the catalog 
 
 In **Settings → Downloads**, you can enable **Auto-clear completed download history**. It is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
 
-### Use host folders for a fresh install
+### Install from GitHub Container Registry
 
-The [host-folder Compose example](examples/compose.yaml) keeps RDM’s data, magazines, and comics in folders you can open directly on the Docker host. Edit the left side of each mapping to use your own absolute paths:
+For a fresh install, save the [example](examples/compose.yaml) as `compose.yaml`. It uses the prebuilt RDM image, so there’s no repository checkout or local build. Edit the left side of each volume mapping to choose your folders. Create them first and give UID/GID `1000:1000` write access.
 
-~~~yaml
-volumes:
-  - /files/RDM/data:/data
-  - /files/RDM/magazines:/magazines
-  - /files/RDM/comics:/comics
-~~~
-
-Create these folders first and give the container user (UID and GID `1000:1000` on Linux) write access. Otherwise Docker can create missing folders owned by root. Then run this one line from the repository:
+Start RDM:
 
 ~~~sh
-docker compose -f examples/compose.yaml up -d --build
+docker compose up -d
 ~~~
 
-The default Compose file still uses Docker-managed volumes. If you already have an RDM install, [keep its current data storage and copy media before switching](docs/configuration.md#moving-an-existing-library-to-host-folders).
+The prebuilt image supports Linux on x86-64 (`linux/amd64`). If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090` instead.
+
+Open `http://<server-ip>:8080` on your trusted network. Use `admin` and retrieve the unique initial password on the Docker host:
+
+~~~sh
+docker compose exec rdm cat /data/first-run-password
+~~~
+
+RDM prompts you to replace the initial password before opening the library and deletes the file after you do. This Compose example publishes port 8080 on all interfaces. Use a firewall, private tunnel, or HTTPS proxy as appropriate; don’t forward the plain HTTP port to the Internet.
+
+The [local build](#get-started) still uses named Docker volumes by default. For an existing RDM install, [keep the current data mount and copy media before switching](docs/configuration.md#moving-an-existing-library-to-host-folders).
 
 ### How downloads are saved
 

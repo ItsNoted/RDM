@@ -8,3 +8,9 @@
 !app/static/*.html
 !app/static/*.css
 !app/static/*.js
+!app/static/comic-catalog-covers/
+!app/static/comic-catalog-covers/*.webp
+!app/static/licensed-catalog-covers/
+!app/static/licensed-catalog-covers/*.webp
+!app/static/starter-magazine-covers/
+!app/static/starter-magazine-covers/*.webp

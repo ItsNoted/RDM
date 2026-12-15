@@ -1,9 +1,19 @@
 services:
   rdm:
-    extends:
-      file: ../compose.yaml
-      service: rdm
+    image: ghcr.io/itsnoted/rdm:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      RDM_GENERATE_INITIAL_PASSWORD: "1"
     volumes:
       - /files/RDM/data:/data
       - /files/RDM/magazines:/magazines
       - /files/RDM/comics:/comics
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

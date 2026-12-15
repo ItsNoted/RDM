@@ -20,7 +20,7 @@ class LoginTests(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.path = Path(work.name) / "auth.sqlite3"
-        env = patch.dict(os.environ, {"RDM_INITIAL_PASSWORD": "", "RDM_SECURE_COOKIE": ""})
+        env = patch.dict(os.environ, {"RDM_INITIAL_PASSWORD": "", "RDM_SECURE_COOKIE": "", "RDM_GENERATE_INITIAL_PASSWORD": ""})
         env.start()
         self.addCleanup(env.stop)
         self.auth = Auth(self.path)
@@ -40,8 +40,8 @@ class LoginTests(unittest.TestCase):
     def login(self, c, password="admin", origin=HOST, username="admin"):
         return c.post("/login", data={"username": username, "password": password}, headers={"Origin": origin})
 
-    def change(self, c, old="admin", new=NEW):
-        return c.post("/account/password", data={"current": old, "password": new, "confirm": new}, headers=ORIGIN)
+    def change(self, c, old="admin", new=NEW, origin=HOST):
+        return c.post("/account/password", data={"current": old, "password": new, "confirm": new}, headers={"Origin": origin})
 
     def test_all_private_routes_and_default_password_gate(self):
         c = self.client()
@@ -119,3 +119,70 @@ class LoginTests(unittest.TestCase):
         r = self.login(remote, os.environ["RDM_INITIAL_PASSWORD"], origin="http://rdm.test")
         self.assertEqual(r.headers["location"], "/")
         self.assertEqual(remote.get("/api/state").status_code, 200)
+
+
+    def test_unique_generated_lan_password_requires_rotation_and_removes_file(self):
+        os.environ["RDM_GENERATE_INITIAL_PASSWORD"] = "1"
+        path = self.path.parent / "fresh"
+        path.mkdir()
+        self.auth.path = path / "auth.sqlite3"
+        self.auth.initialize()
+        secret = self.auth.first_password_path
+        first = secret.read_text().strip()
+        self.assertRegex(first, r"^[A-Za-z0-9_-]{43}$")
+        self.assertEqual(secret.stat().st_mode & 0o777, 0o600)
+
+        other = path.parent / "other"
+        other.mkdir()
+        separate = Auth(other / "auth.sqlite3")
+        separate.initialize()
+        self.assertNotEqual(separate.first_password_path.read_text().strip(), first)
+        Auth(self.auth.path).initialize()
+        self.assertEqual(secret.read_text().strip(), first)
+        remote = self.client("http://rdm.test")
+        self.assertEqual(self.login(remote, origin="http://rdm.test").status_code, 401)
+        self.assertEqual(self.login(remote, first, origin="http://rdm.test").headers["location"], "/account/password")
+        self.assertEqual(remote.get("/api/state").status_code, 403)
+        self.assertEqual(self.change(remote, old=first, origin="http://rdm.test").headers["location"], "/")
+        self.assertFalse(secret.exists())
+        self.assertEqual(remote.get("/api/state").status_code, 200)
+
+        Auth(self.auth.path).initialize()
+        self.assertFalse(secret.exists())
+        remote.post("/logout", headers={"Origin": "http://rdm.test"})
+        self.assertEqual(self.login(remote, first, origin="http://rdm.test").status_code, 401)
+        self.assertEqual(self.login(remote, NEW, origin="http://rdm.test").headers["location"], "/")
+
+    def test_opt_in_does_not_reset_an_existing_password_or_allow_default_over_lan(self):
+        c = self.client()
+        self.login(c)
+        self.change(c)
+        cookie = c.cookies.get(COOKIE)
+        os.environ["RDM_GENERATE_INITIAL_PASSWORD"] = "1"
+        Auth(self.path).initialize()
+        self.assertFalse(self.auth.first_password_path.exists())
+        self.assertIsNotNone(self.auth.session(cookie))
+
+        # An old setup that has never changed its legacy password stays unchanged.
+        other = self.path.parent / "other"
+        other.mkdir()
+        self.auth.path = other / "auth.sqlite3"
+        with patch.dict(os.environ, {"RDM_GENERATE_INITIAL_PASSWORD": ""}):
+            self.auth.initialize()
+        self.auth.initialize()
+        self.assertFalse(self.auth.first_password_path.exists())
+        self.assertEqual(self.login(self.client("http://rdm.test"), origin="http://rdm.test").status_code, 403)
+        self.assertEqual(self.login(self.client()).status_code, 403)  # Spoofed localhost Host, non-loopback peer.
+        with TestClient(self.app, base_url=HOST, follow_redirects=False, client=("127.0.0.1", 56000)) as local:
+            self.assertEqual(self.login(local).headers["location"], "/account/password")
+
+    def test_explicit_first_password_keeps_precedence_and_prior_behavior(self):
+        os.environ["RDM_GENERATE_INITIAL_PASSWORD"] = "1"
+        os.environ["RDM_INITIAL_PASSWORD"] = "operator override example password"
+        other = self.path.parent / "configured"
+        other.mkdir()
+        self.auth.path = other / "auth.sqlite3"
+        self.auth.initialize()
+        self.assertFalse(self.auth.first_password_path.exists())
+        remote = self.client("http://rdm.test")
+        self.assertEqual(self.login(remote, os.environ["RDM_INITIAL_PASSWORD"], origin="http://rdm.test").headers["location"], "/")

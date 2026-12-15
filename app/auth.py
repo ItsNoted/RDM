@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import sqlite3
+import stat
 import time
 from urllib.parse import parse_qs, urlsplit
 
@@ -30,6 +31,10 @@ def password_hash(password, salt):
 
 def acceptable(password):
     return 12 <= len(password) <= 256 and password.casefold() != "admin"
+
+
+def generate_initial_password():
+    return os.environ.get("RDM_GENERATE_INITIAL_PASSWORD", "").lower() in {"1", "true", "on"}
 
 
 def clean_origin(request, required=False):
@@ -123,6 +128,43 @@ class Auth:
         finally:
             db.close()
 
+    @property
+    def first_password_path(self):
+        return self.path.with_name("first-run-password")
+
+    def _generated_password(self):
+        # Persist before committing the account, so a failed startup can retry.
+        path = self.first_password_path
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        except FileExistsError:
+            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "r", encoding="ascii") as file:
+                info = os.fstat(file.fileno())
+                if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o600 or info.st_uid != os.geteuid():
+                    raise RuntimeError("The first-run password file must be private and owned by RDM.")
+                password = file.read(64).strip()
+                if re.fullmatch(r"[A-Za-z0-9_-]{43}", password) is None:
+                    raise RuntimeError("The first-run password file is invalid.")
+                return password
+        password = secrets.token_urlsafe(32)
+        try:
+            with os.fdopen(fd, "w", encoding="ascii") as file:
+                os.fchmod(file.fileno(), 0o600)
+                file.write(password + "\n")
+                file.flush()
+                os.fsync(file.fileno())
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+        return password
+
+    def _clear_generated_password(self):
+        try:
+            self.first_password_path.unlink(missing_ok=True)
+        except OSError:
+            import logging
+            logging.getLogger(__name__).warning("Could not remove the retired first-run password file.")
+
     def initialize(self):
         initial = os.environ.get("RDM_INITIAL_PASSWORD", "")
         with self.db() as db:
@@ -135,12 +177,16 @@ class Auth:
                 CREATE TABLE IF NOT EXISTS attempts (started INTEGER NOT NULL);
             """)
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT id FROM account").fetchone() is None:
+            account = db.execute("SELECT must_change FROM account").fetchone()
+            if account is None:
                 if initial and not acceptable(initial):
                     raise RuntimeError("RDM_INITIAL_PASSWORD must be a non-default password of 12–256 characters.")
+                password = initial or (self._generated_password() if generate_initial_password() else "admin")
                 salt = secrets.token_bytes(24)
                 db.execute("INSERT INTO account VALUES (1,?,?,?)",
-                           (salt, password_hash(initial or "admin", salt), not initial))
+                           (salt, password_hash(password, salt), not initial))
+            elif not account[0]:
+                self._clear_generated_password()
         self.path.chmod(0o600)
 
     def session(self, value):
@@ -178,7 +224,7 @@ class Auth:
         valid = compare_digest(digest, password_hash(password, salt))
         if not valid or not compare_digest(username.encode(), b"admin"):
             return "invalid", None, False
-        if must_change and not local:
+        if must_change and compare_digest(password.encode(), b"admin") and not local:
             return "local", None, False
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -203,7 +249,9 @@ class Auth:
                 return "invalid", None
             db.execute("UPDATE account SET salt=?,pw=?,must_change=0", (new_salt, new_hash))
             db.execute("DELETE FROM sessions")
-            return "ok", self._new_session(db)
+            value = self._new_session(db)
+        self._clear_generated_password()
+        return "ok", value
 
     def revoke(self, session):
         with self.db() as db:
@@ -234,7 +282,8 @@ class Auth:
                 form = await fields(request)
                 result, value, must_change = await run_in_threadpool(
                     self.login, form.get("username", ""), form.get("password", ""),
-                    request.url.hostname in LOCAL)
+                    request.url.hostname in LOCAL and (not generate_initial_password() or
+                                                       (request.client and request.client.host in LOCAL)))
                 if result == "ok":
                     return self.cookie(request, redirect("/account/password" if must_change else "/"), value)
                 if result == "limited":

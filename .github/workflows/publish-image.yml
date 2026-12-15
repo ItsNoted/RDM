@@ -1,0 +1,58 @@
+name: Publish RDM container image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-image.yml
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-rdm-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'ItsNoted/RDM' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/itsnoted/rdm
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Build exact committed source
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git archive "$GITHUB_SHA" | docker build --pull --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/ItsNoted/RDM" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:sha-$GITHUB_SHA" -
+          docker run --rm --network none --tmpfs /data:uid=1000,gid=1000,mode=0700 \
+            -e RDM_GENERATE_INITIAL_PASSWORD=1 "$IMAGE:sha-$GITHUB_SHA" \
+            python -c 'from pathlib import Path; from auth import Auth; p=Path("/data"); Auth(p/"auth.sqlite3").initialize(); f=p/"first-run-password"; assert len(f.read_text().strip())==43 and f.stat().st_mode & 0o777 == 0o600'
+      - name: Publish immutable build and latest
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+          docker logout ghcr.io
+      - name: Check whether anonymous Docker pulls work
+        run: |
+          cfg=$(mktemp -d)
+          if docker --config "$cfg" pull "$IMAGE:latest"; then
+            test "$(docker image inspect "$IMAGE:latest" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+            echo "Anonymous Docker pull verified for $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The image was pushed but an anonymous pull is not yet available. Check the package's visibility and retry."
+            echo "The image is not ready for anonymous installs; check package visibility." >> "$GITHUB_STEP_SUMMARY"
+          fi
