@@ -1263,5 +1263,1691 @@
   ["Issue #548","2017","mad-archive_202405","MAD Magazine archive/2010's/2017/MAD #548_text.pdf"],
   ["Issue #549","2018","mad-archive_202405","MAD Magazine archive/2010's/2018/MAD #549 (2018)_text.pdf"],
   ["Issue #550","2018","mad-archive_202405","MAD Magazine archive/2010's/2018/MAD #550 (2018)_text.pdf"]
-]}
+]},
+{
+  "name": "Computer Games Magazine",
+  "item": "computer-games-magazine",
+  "category": "Computing & Gaming",
+  "description": "PC game reviews, previews and features. Six issues from October 2005 to January 2007; partial U.S. run.",
+  "latest_issue_year": 2007,
+  "issues": [
+    [
+      "Issue #179",
+      "2005-10",
+      "computer-games-magazine",
+      "Computer Games Issue 179 - October 2005.pdf"
+    ],
+    [
+      "Issue #182",
+      "2006-01",
+      "computer-games-magazine",
+      "Computer Games Issue 182 - January 2006.pdf"
+    ],
+    [
+      "Issue #185",
+      "2006-04",
+      "computer-games-magazine",
+      "Computer Games Issue 185 - April 2006.pdf"
+    ],
+    [
+      "Issue #186",
+      "2006-05",
+      "computer-games-magazine",
+      "Computer Games Issue 186 - May 2006.pdf"
+    ],
+    [
+      "Issue #191",
+      "2006-11",
+      "computer-games-magazine",
+      "Computer Games Issue 191 - November 2006.pdf"
+    ],
+    [
+      "Issue #193",
+      "2007-01",
+      "computer-games-magazine",
+      "Computer Games Issue 193 - January 2007.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:45:31Z"
+},
+{
+  "name": "Edge (UK)",
+  "item": "edge-magazine-collection",
+  "category": "Computing & Gaming",
+  "description": "British magazine on video games, game design and the industry. Partial archive of 214 numbered issues; annual excluded.",
+  "latest_issue_year": 2020,
+  "issues": [
+    [
+      "Issue #1",
+      "",
+      "edge-magazine-collection",
+      "Edge-001.pdf"
+    ],
+    [
+      "Issue #2",
+      "",
+      "edge-magazine-collection",
+      "Edge-002.pdf"
+    ],
+    [
+      "Issue #3",
+      "",
+      "edge-magazine-collection",
+      "Edge-003.pdf"
+    ],
+    [
+      "Issue #4",
+      "",
+      "edge-magazine-collection",
+      "Edge-004.pdf"
+    ],
+    [
+      "Issue #5",
+      "",
+      "edge-magazine-collection",
+      "Edge-005.pdf"
+    ],
+    [
+      "Issue #6",
+      "",
+      "edge-magazine-collection",
+      "Edge-006.pdf"
+    ],
+    [
+      "Issue #7",
+      "",
+      "edge-magazine-collection",
+      "Edge-007.pdf"
+    ],
+    [
+      "Issue #8",
+      "",
+      "edge-magazine-collection",
+      "Edge-008.pdf"
+    ],
+    [
+      "Issue #9",
+      "",
+      "edge-magazine-collection",
+      "Edge-009.pdf"
+    ],
+    [
+      "Issue #10",
+      "",
+      "edge-magazine-collection",
+      "Edge-010.pdf"
+    ],
+    [
+      "Issue #11",
+      "",
+      "edge-magazine-collection",
+      "Edge-011.pdf"
+    ],
+    [
+      "Issue #12",
+      "",
+      "edge-magazine-collection",
+      "Edge-012.pdf"
+    ],
+    [
+      "Issue #13",
+      "",
+      "edge-magazine-collection",
+      "Edge-013.pdf"
+    ],
+    [
+      "Issue #14",
+      "",
+      "edge-magazine-collection",
+      "Edge-014.pdf"
+    ],
+    [
+      "Issue #15",
+      "",
+      "edge-magazine-collection",
+      "Edge-015.pdf"
+    ],
+    [
+      "Issue #16",
+      "",
+      "edge-magazine-collection",
+      "Edge-016.pdf"
+    ],
+    [
+      "Issue #17",
+      "",
+      "edge-magazine-collection",
+      "Edge-017.pdf"
+    ],
+    [
+      "Issue #18",
+      "",
+      "edge-magazine-collection",
+      "Edge-018.pdf"
+    ],
+    [
+      "Issue #19",
+      "",
+      "edge-magazine-collection",
+      "Edge-019.pdf"
+    ],
+    [
+      "Issue #20",
+      "",
+      "edge-magazine-collection",
+      "Edge-020.pdf"
+    ],
+    [
+      "Issue #21",
+      "",
+      "edge-magazine-collection",
+      "Edge-021.pdf"
+    ],
+    [
+      "Issue #22",
+      "",
+      "edge-magazine-collection",
+      "Edge-022.pdf"
+    ],
+    [
+      "Issue #23",
+      "",
+      "edge-magazine-collection",
+      "Edge-023.pdf"
+    ],
+    [
+      "Issue #24",
+      "",
+      "edge-magazine-collection",
+      "Edge-024.pdf"
+    ],
+    [
+      "Issue #25",
+      "",
+      "edge-magazine-collection",
+      "Edge-025.pdf"
+    ],
+    [
+      "Issue #26",
+      "",
+      "edge-magazine-collection",
+      "Edge-026.pdf"
+    ],
+    [
+      "Issue #27",
+      "",
+      "edge-magazine-collection",
+      "Edge-027.pdf"
+    ],
+    [
+      "Issue #28",
+      "",
+      "edge-magazine-collection",
+      "Edge-028.pdf"
+    ],
+    [
+      "Issue #29",
+      "",
+      "edge-magazine-collection",
+      "Edge-029.pdf"
+    ],
+    [
+      "Issue #30",
+      "",
+      "edge-magazine-collection",
+      "Edge-030.pdf"
+    ],
+    [
+      "Issue #31",
+      "",
+      "edge-magazine-collection",
+      "Edge-031.pdf"
+    ],
+    [
+      "Issue #32",
+      "",
+      "edge-magazine-collection",
+      "Edge-032.pdf"
+    ],
+    [
+      "Issue #33",
+      "",
+      "edge-magazine-collection",
+      "Edge-033.pdf"
+    ],
+    [
+      "Issue #34",
+      "",
+      "edge-magazine-collection",
+      "Edge-034.pdf"
+    ],
+    [
+      "Issue #35",
+      "",
+      "edge-magazine-collection",
+      "Edge-035.pdf"
+    ],
+    [
+      "Issue #36",
+      "",
+      "edge-magazine-collection",
+      "Edge-036.pdf"
+    ],
+    [
+      "Issue #37",
+      "",
+      "edge-magazine-collection",
+      "Edge-037.pdf"
+    ],
+    [
+      "Issue #38",
+      "",
+      "edge-magazine-collection",
+      "Edge-038.pdf"
+    ],
+    [
+      "Issue #39",
+      "",
+      "edge-magazine-collection",
+      "Edge-039.pdf"
+    ],
+    [
+      "Issue #40",
+      "",
+      "edge-magazine-collection",
+      "Edge-040.pdf"
+    ],
+    [
+      "Issue #41",
+      "",
+      "edge-magazine-collection",
+      "Edge-041.pdf"
+    ],
+    [
+      "Issue #42",
+      "",
+      "edge-magazine-collection",
+      "Edge-042.pdf"
+    ],
+    [
+      "Issue #43",
+      "",
+      "edge-magazine-collection",
+      "Edge-043.pdf"
+    ],
+    [
+      "Issue #44",
+      "",
+      "edge-magazine-collection",
+      "Edge-044.pdf"
+    ],
+    [
+      "Issue #45",
+      "",
+      "edge-magazine-collection",
+      "Edge-045.pdf"
+    ],
+    [
+      "Issue #46",
+      "",
+      "edge-magazine-collection",
+      "Edge-046.pdf"
+    ],
+    [
+      "Issue #47",
+      "",
+      "edge-magazine-collection",
+      "Edge-047.pdf"
+    ],
+    [
+      "Issue #48",
+      "",
+      "edge-magazine-collection",
+      "Edge-048.pdf"
+    ],
+    [
+      "Issue #49",
+      "",
+      "edge-magazine-collection",
+      "Edge-049.pdf"
+    ],
+    [
+      "Issue #50",
+      "",
+      "edge-magazine-collection",
+      "Edge-050.pdf"
+    ],
+    [
+      "Issue #51",
+      "",
+      "edge-magazine-collection",
+      "Edge-051.pdf"
+    ],
+    [
+      "Issue #52",
+      "",
+      "edge-magazine-collection",
+      "Edge-052.pdf"
+    ],
+    [
+      "Issue #53",
+      "",
+      "edge-magazine-collection",
+      "Edge-053.pdf"
+    ],
+    [
+      "Issue #54",
+      "",
+      "edge-magazine-collection",
+      "Edge-054.pdf"
+    ],
+    [
+      "Issue #55",
+      "",
+      "edge-magazine-collection",
+      "Edge-055.pdf"
+    ],
+    [
+      "Issue #56",
+      "",
+      "edge-magazine-collection",
+      "Edge-056.pdf"
+    ],
+    [
+      "Issue #57",
+      "",
+      "edge-magazine-collection",
+      "Edge-057.pdf"
+    ],
+    [
+      "Issue #58",
+      "",
+      "edge-magazine-collection",
+      "Edge-058.pdf"
+    ],
+    [
+      "Issue #59",
+      "",
+      "edge-magazine-collection",
+      "Edge-059.pdf"
+    ],
+    [
+      "Issue #60",
+      "",
+      "edge-magazine-collection",
+      "Edge-060.pdf"
+    ],
+    [
+      "Issue #61",
+      "",
+      "edge-magazine-collection",
+      "Edge-061.pdf"
+    ],
+    [
+      "Issue #62",
+      "",
+      "edge-magazine-collection",
+      "Edge-062.pdf"
+    ],
+    [
+      "Issue #63",
+      "",
+      "edge-magazine-collection",
+      "Edge-063.pdf"
+    ],
+    [
+      "Issue #64",
+      "",
+      "edge-magazine-collection",
+      "Edge-064.pdf"
+    ],
+    [
+      "Issue #65",
+      "",
+      "edge-magazine-collection",
+      "Edge-065.pdf"
+    ],
+    [
+      "Issue #66",
+      "",
+      "edge-magazine-collection",
+      "Edge-066.pdf"
+    ],
+    [
+      "Issue #67",
+      "",
+      "edge-magazine-collection",
+      "Edge-067.pdf"
+    ],
+    [
+      "Issue #68",
+      "",
+      "edge-magazine-collection",
+      "Edge-068.pdf"
+    ],
+    [
+      "Issue #69",
+      "",
+      "edge-magazine-collection",
+      "Edge-069.pdf"
+    ],
+    [
+      "Issue #70",
+      "",
+      "edge-magazine-collection",
+      "Edge-070.pdf"
+    ],
+    [
+      "Issue #71",
+      "",
+      "edge-magazine-collection",
+      "Edge-071.pdf"
+    ],
+    [
+      "Issue #72",
+      "",
+      "edge-magazine-collection",
+      "Edge-072.pdf"
+    ],
+    [
+      "Issue #73",
+      "",
+      "edge-magazine-collection",
+      "Edge-073.pdf"
+    ],
+    [
+      "Issue #74",
+      "",
+      "edge-magazine-collection",
+      "Edge-074.pdf"
+    ],
+    [
+      "Issue #75",
+      "",
+      "edge-magazine-collection",
+      "Edge-075.pdf"
+    ],
+    [
+      "Issue #76",
+      "",
+      "edge-magazine-collection",
+      "Edge-076.pdf"
+    ],
+    [
+      "Issue #77",
+      "",
+      "edge-magazine-collection",
+      "Edge-077.pdf"
+    ],
+    [
+      "Issue #78",
+      "",
+      "edge-magazine-collection",
+      "Edge-078.pdf"
+    ],
+    [
+      "Issue #79",
+      "",
+      "edge-magazine-collection",
+      "Edge-079.pdf"
+    ],
+    [
+      "Issue #80",
+      "",
+      "edge-magazine-collection",
+      "Edge-080.pdf"
+    ],
+    [
+      "Issue #81",
+      "",
+      "edge-magazine-collection",
+      "Edge-081.pdf"
+    ],
+    [
+      "Issue #82",
+      "",
+      "edge-magazine-collection",
+      "Edge-082.pdf"
+    ],
+    [
+      "Issue #83",
+      "",
+      "edge-magazine-collection",
+      "Edge-083.pdf"
+    ],
+    [
+      "Issue #84",
+      "",
+      "edge-magazine-collection",
+      "Edge-084.pdf"
+    ],
+    [
+      "Issue #85",
+      "",
+      "edge-magazine-collection",
+      "Edge-085.pdf"
+    ],
+    [
+      "Issue #86",
+      "",
+      "edge-magazine-collection",
+      "Edge-086.pdf"
+    ],
+    [
+      "Issue #87",
+      "",
+      "edge-magazine-collection",
+      "Edge-087.pdf"
+    ],
+    [
+      "Issue #88",
+      "",
+      "edge-magazine-collection",
+      "Edge-088.pdf"
+    ],
+    [
+      "Issue #89",
+      "",
+      "edge-magazine-collection",
+      "Edge-089.pdf"
+    ],
+    [
+      "Issue #90",
+      "",
+      "edge-magazine-collection",
+      "Edge-090.pdf"
+    ],
+    [
+      "Issue #91",
+      "",
+      "edge-magazine-collection",
+      "Edge-091.pdf"
+    ],
+    [
+      "Issue #92",
+      "",
+      "edge-magazine-collection",
+      "Edge-092.pdf"
+    ],
+    [
+      "Issue #93",
+      "",
+      "edge-magazine-collection",
+      "Edge-093.pdf"
+    ],
+    [
+      "Issue #94",
+      "",
+      "edge-magazine-collection",
+      "Edge-094.pdf"
+    ],
+    [
+      "Issue #95",
+      "",
+      "edge-magazine-collection",
+      "Edge-095.pdf"
+    ],
+    [
+      "Issue #96",
+      "",
+      "edge-magazine-collection",
+      "Edge-096.pdf"
+    ],
+    [
+      "Issue #97",
+      "",
+      "edge-magazine-collection",
+      "Edge-097.pdf"
+    ],
+    [
+      "Issue #98",
+      "",
+      "edge-magazine-collection",
+      "Edge-098.pdf"
+    ],
+    [
+      "Issue #99",
+      "",
+      "edge-magazine-collection",
+      "Edge-099.pdf"
+    ],
+    [
+      "Issue #100",
+      "",
+      "edge-magazine-collection",
+      "Edge-100.pdf"
+    ],
+    [
+      "Issue #101",
+      "",
+      "edge-magazine-collection",
+      "Edge-101.pdf"
+    ],
+    [
+      "Issue #102",
+      "",
+      "edge-magazine-collection",
+      "Edge-102.pdf"
+    ],
+    [
+      "Issue #104",
+      "",
+      "edge-magazine-collection",
+      "Edge-104.pdf"
+    ],
+    [
+      "Issue #105",
+      "",
+      "edge-magazine-collection",
+      "Edge-105.pdf"
+    ],
+    [
+      "Issue #106",
+      "",
+      "edge-magazine-collection",
+      "Edge-106.pdf"
+    ],
+    [
+      "Issue #107",
+      "",
+      "edge-magazine-collection",
+      "Edge-107.pdf"
+    ],
+    [
+      "Issue #108",
+      "",
+      "edge-magazine-collection",
+      "Edge-108.pdf"
+    ],
+    [
+      "Issue #109",
+      "",
+      "edge-magazine-collection",
+      "Edge-109.pdf"
+    ],
+    [
+      "Issue #110",
+      "",
+      "edge-magazine-collection",
+      "Edge-110.pdf"
+    ],
+    [
+      "Issue #111",
+      "",
+      "edge-magazine-collection",
+      "Edge-111.pdf"
+    ],
+    [
+      "Issue #112",
+      "",
+      "edge-magazine-collection",
+      "Edge-112.pdf"
+    ],
+    [
+      "Issue #113",
+      "",
+      "edge-magazine-collection",
+      "Edge-113.pdf"
+    ],
+    [
+      "Issue #114",
+      "",
+      "edge-magazine-collection",
+      "Edge-114.pdf"
+    ],
+    [
+      "Issue #115",
+      "",
+      "edge-magazine-collection",
+      "Edge-115.pdf"
+    ],
+    [
+      "Issue #116",
+      "",
+      "edge-magazine-collection",
+      "Edge-116.pdf"
+    ],
+    [
+      "Issue #117",
+      "",
+      "edge-magazine-collection",
+      "Edge-117.pdf"
+    ],
+    [
+      "Issue #118",
+      "",
+      "edge-magazine-collection",
+      "Edge-118.pdf"
+    ],
+    [
+      "Issue #119",
+      "",
+      "edge-magazine-collection",
+      "Edge-119.pdf"
+    ],
+    [
+      "Issue #120",
+      "",
+      "edge-magazine-collection",
+      "Edge-120.pdf"
+    ],
+    [
+      "Issue #121",
+      "",
+      "edge-magazine-collection",
+      "Edge-121.pdf"
+    ],
+    [
+      "Issue #123",
+      "",
+      "edge-magazine-collection",
+      "Edge-123.pdf"
+    ],
+    [
+      "Issue #124",
+      "",
+      "edge-magazine-collection",
+      "Edge-124.pdf"
+    ],
+    [
+      "Issue #125",
+      "",
+      "edge-magazine-collection",
+      "Edge-125.pdf"
+    ],
+    [
+      "Issue #128",
+      "",
+      "edge-magazine-collection",
+      "Edge-128.pdf"
+    ],
+    [
+      "Issue #132",
+      "",
+      "edge-magazine-collection",
+      "Edge-132.pdf"
+    ],
+    [
+      "Issue #133",
+      "",
+      "edge-magazine-collection",
+      "Edge-133.pdf"
+    ],
+    [
+      "Issue #134",
+      "",
+      "edge-magazine-collection",
+      "Edge-134.pdf"
+    ],
+    [
+      "Issue #135",
+      "",
+      "edge-magazine-collection",
+      "Edge-135.pdf"
+    ],
+    [
+      "Issue #136",
+      "",
+      "edge-magazine-collection",
+      "Edge-136.pdf"
+    ],
+    [
+      "Issue #137",
+      "",
+      "edge-magazine-collection",
+      "Edge-137.pdf"
+    ],
+    [
+      "Issue #138",
+      "",
+      "edge-magazine-collection",
+      "Edge-138.pdf"
+    ],
+    [
+      "Issue #139",
+      "",
+      "edge-magazine-collection",
+      "Edge-139.pdf"
+    ],
+    [
+      "Issue #140",
+      "",
+      "edge-magazine-collection",
+      "Edge-140.pdf"
+    ],
+    [
+      "Issue #141",
+      "",
+      "edge-magazine-collection",
+      "Edge-141.pdf"
+    ],
+    [
+      "Issue #142",
+      "",
+      "edge-magazine-collection",
+      "Edge-142.pdf"
+    ],
+    [
+      "Issue #144",
+      "",
+      "edge-magazine-collection",
+      "Edge-144.pdf"
+    ],
+    [
+      "Issue #145",
+      "",
+      "edge-magazine-collection",
+      "Edge-145.pdf"
+    ],
+    [
+      "Issue #146",
+      "",
+      "edge-magazine-collection",
+      "Edge-146.pdf"
+    ],
+    [
+      "Issue #147",
+      "",
+      "edge-magazine-collection",
+      "Edge-147.pdf"
+    ],
+    [
+      "Issue #148",
+      "",
+      "edge-magazine-collection",
+      "Edge-148.pdf"
+    ],
+    [
+      "Issue #149",
+      "",
+      "edge-magazine-collection",
+      "Edge-149.pdf"
+    ],
+    [
+      "Issue #150",
+      "",
+      "edge-magazine-collection",
+      "Edge-150.pdf"
+    ],
+    [
+      "Issue #151",
+      "",
+      "edge-magazine-collection",
+      "Edge-151.pdf"
+    ],
+    [
+      "Issue #152",
+      "",
+      "edge-magazine-collection",
+      "Edge-152.pdf"
+    ],
+    [
+      "Issue #153",
+      "",
+      "edge-magazine-collection",
+      "Edge-153.pdf"
+    ],
+    [
+      "Issue #154",
+      "",
+      "edge-magazine-collection",
+      "Edge-154.pdf"
+    ],
+    [
+      "Issue #155",
+      "",
+      "edge-magazine-collection",
+      "Edge-155.pdf"
+    ],
+    [
+      "Issue #156",
+      "",
+      "edge-magazine-collection",
+      "Edge-156.pdf"
+    ],
+    [
+      "Issue #157",
+      "",
+      "edge-magazine-collection",
+      "Edge-157.pdf"
+    ],
+    [
+      "Issue #158",
+      "",
+      "edge-magazine-collection",
+      "Edge-158.pdf"
+    ],
+    [
+      "Issue #159",
+      "",
+      "edge-magazine-collection",
+      "Edge-159.pdf"
+    ],
+    [
+      "Issue #160",
+      "",
+      "edge-magazine-collection",
+      "Edge-160.pdf"
+    ],
+    [
+      "Issue #161",
+      "",
+      "edge-magazine-collection",
+      "Edge-161.pdf"
+    ],
+    [
+      "Issue #162",
+      "",
+      "edge-magazine-collection",
+      "Edge-162.pdf"
+    ],
+    [
+      "Issue #163",
+      "",
+      "edge-magazine-collection",
+      "Edge-163.pdf"
+    ],
+    [
+      "Issue #164",
+      "",
+      "edge-magazine-collection",
+      "Edge-164.pdf"
+    ],
+    [
+      "Issue #165",
+      "",
+      "edge-magazine-collection",
+      "Edge-165.pdf"
+    ],
+    [
+      "Issue #166",
+      "",
+      "edge-magazine-collection",
+      "Edge-166.pdf"
+    ],
+    [
+      "Issue #167",
+      "",
+      "edge-magazine-collection",
+      "Edge-167.pdf"
+    ],
+    [
+      "Issue #168",
+      "",
+      "edge-magazine-collection",
+      "Edge-168.pdf"
+    ],
+    [
+      "Issue #169",
+      "",
+      "edge-magazine-collection",
+      "Edge-169.pdf"
+    ],
+    [
+      "Issue #170",
+      "",
+      "edge-magazine-collection",
+      "Edge-170.pdf"
+    ],
+    [
+      "Issue #171",
+      "",
+      "edge-magazine-collection",
+      "Edge-171.pdf"
+    ],
+    [
+      "Issue #172",
+      "",
+      "edge-magazine-collection",
+      "Edge-172.pdf"
+    ],
+    [
+      "Issue #173",
+      "",
+      "edge-magazine-collection",
+      "Edge-173.pdf"
+    ],
+    [
+      "Issue #174",
+      "",
+      "edge-magazine-collection",
+      "Edge-174.pdf"
+    ],
+    [
+      "Issue #175",
+      "",
+      "edge-magazine-collection",
+      "Edge-175.pdf"
+    ],
+    [
+      "Issue #176",
+      "",
+      "edge-magazine-collection",
+      "Edge-176.pdf"
+    ],
+    [
+      "Issue #177",
+      "",
+      "edge-magazine-collection",
+      "Edge-177.pdf"
+    ],
+    [
+      "Issue #178",
+      "",
+      "edge-magazine-collection",
+      "Edge-178.pdf"
+    ],
+    [
+      "Issue #179",
+      "",
+      "edge-magazine-collection",
+      "Edge-179.pdf"
+    ],
+    [
+      "Issue #180",
+      "",
+      "edge-magazine-collection",
+      "Edge-180.pdf"
+    ],
+    [
+      "Issue #181",
+      "",
+      "edge-magazine-collection",
+      "Edge-181.pdf"
+    ],
+    [
+      "Issue #182",
+      "",
+      "edge-magazine-collection",
+      "Edge-182.pdf"
+    ],
+    [
+      "Issue #183",
+      "",
+      "edge-magazine-collection",
+      "Edge-183.pdf"
+    ],
+    [
+      "Issue #184",
+      "",
+      "edge-magazine-collection",
+      "Edge-184.pdf"
+    ],
+    [
+      "Issue #185",
+      "",
+      "edge-magazine-collection",
+      "Edge-185.pdf"
+    ],
+    [
+      "Issue #186",
+      "",
+      "edge-magazine-collection",
+      "Edge-186.pdf"
+    ],
+    [
+      "Issue #187",
+      "",
+      "edge-magazine-collection",
+      "Edge-187.pdf"
+    ],
+    [
+      "Issue #188",
+      "",
+      "edge-magazine-collection",
+      "Edge-188.pdf"
+    ],
+    [
+      "Issue #189",
+      "",
+      "edge-magazine-collection",
+      "Edge-189.pdf"
+    ],
+    [
+      "Issue #190",
+      "",
+      "edge-magazine-collection",
+      "Edge-190.pdf"
+    ],
+    [
+      "Issue #191",
+      "",
+      "edge-magazine-collection",
+      "Edge-191.pdf"
+    ],
+    [
+      "Issue #192",
+      "",
+      "edge-magazine-collection",
+      "Edge-192.pdf"
+    ],
+    [
+      "Issue #194",
+      "",
+      "edge-magazine-collection",
+      "Edge-194.pdf"
+    ],
+    [
+      "Issue #195",
+      "",
+      "edge-magazine-collection",
+      "Edge-195.pdf"
+    ],
+    [
+      "Issue #196",
+      "",
+      "edge-magazine-collection",
+      "Edge-196.pdf"
+    ],
+    [
+      "Issue #254",
+      "",
+      "edge-magazine-collection",
+      "Edge-254.pdf"
+    ],
+    [
+      "Issue #255",
+      "",
+      "edge-magazine-collection",
+      "Edge-255.pdf"
+    ],
+    [
+      "Issue #262",
+      "",
+      "edge-magazine-collection",
+      "Edge-262.pdf"
+    ],
+    [
+      "Issue #264",
+      "",
+      "edge-magazine-collection",
+      "Edge-264.pdf"
+    ],
+    [
+      "Issue #265",
+      "",
+      "edge-magazine-collection",
+      "Edge-265.pdf"
+    ],
+    [
+      "Issue #287",
+      "",
+      "edge-magazine-collection",
+      "Edge 287.pdf"
+    ],
+    [
+      "Issue #314",
+      "",
+      "edge-magazine-collection",
+      "edge 314.pdf"
+    ],
+    [
+      "Issue #315",
+      "",
+      "edge-magazine-collection",
+      "edge 315.pdf"
+    ],
+    [
+      "Issue #316",
+      "",
+      "edge-magazine-collection",
+      "edge 316.pdf"
+    ],
+    [
+      "Issue #317",
+      "",
+      "edge-magazine-collection",
+      "edge 317.pdf"
+    ],
+    [
+      "Issue #318",
+      "",
+      "edge-magazine-collection",
+      "edge 318.pdf"
+    ],
+    [
+      "Issue #319",
+      "",
+      "edge-magazine-collection",
+      "edge 319.pdf"
+    ],
+    [
+      "Issue #320",
+      "",
+      "edge-magazine-collection",
+      "edge 320.pdf"
+    ],
+    [
+      "Issue #321",
+      "",
+      "edge-magazine-collection",
+      "edge 321.pdf"
+    ],
+    [
+      "Issue #322",
+      "",
+      "edge-magazine-collection",
+      "edge 322.pdf"
+    ],
+    [
+      "Issue #323",
+      "",
+      "edge-magazine-collection",
+      "edge 323.pdf"
+    ],
+    [
+      "Issue #324",
+      "",
+      "edge-magazine-collection",
+      "edge 324.pdf"
+    ],
+    [
+      "Issue #325",
+      "",
+      "edge-magazine-collection",
+      "edge 325.pdf"
+    ],
+    [
+      "Issue #326",
+      "",
+      "edge-magazine-collection",
+      "edge 326.pdf"
+    ],
+    [
+      "Issue #327",
+      "",
+      "edge-magazine-collection",
+      "edge 327.pdf"
+    ],
+    [
+      "Issue #328",
+      "",
+      "edge-magazine-collection",
+      "edge 328.pdf"
+    ],
+    [
+      "Issue #329",
+      "",
+      "edge-magazine-collection",
+      "edge 329.pdf"
+    ],
+    [
+      "Issue #330",
+      "",
+      "edge-magazine-collection",
+      "edge 330.pdf"
+    ],
+    [
+      "Issue #331",
+      "",
+      "edge-magazine-collection",
+      "edge 331.pdf"
+    ],
+    [
+      "Issue #332",
+      "",
+      "edge-magazine-collection",
+      "edge 332.pdf"
+    ],
+    [
+      "Issue #334",
+      "",
+      "edge-magazine-collection",
+      "edge 334.pdf"
+    ],
+    [
+      "Issue #340",
+      "",
+      "edge-magazine-collection",
+      "edge 340.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:45:31Z"
+},
+{
+  "name": "Hardcore Gamer",
+  "item": "hardcoregamer",
+  "category": "Computing & Gaming",
+  "description": "Console and PC game reviews, previews and niche imports from DoubleJump Publishing’s 2005 to 2010 print run. Internet Archive links only; availability may change.",
+  "latest_issue_year": 2010,
+  "issues": [
+    [
+      "Hardcore Gamer • Vol. 1, No. 1",
+      "2005-06",
+      "hardcore-gamer-magazine-v1i1",
+      "0101_June_05_Darkwatch.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 2",
+      "2005-07",
+      "hardcore-gamer-magazine-v1i2",
+      "0102_July_05_Castlevania_Curse_of_Darkness.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 3",
+      "2005-08",
+      "hardcore-gamer-magazine-v1i3",
+      "0103_Aug_05_Serious_Sam_II.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 4",
+      "2005-09",
+      "hardcore-gamer-magazine-v1i4",
+      "0104_Sept_05_We_Love_Katamari.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 5",
+      "2005-11",
+      "hardcore-gamer-magazine-v1i5",
+      "0105_Nov_05_Jak_X_Combat_Racing.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 6",
+      "2005-12",
+      "hardcore-gamer-magazine-v1i6",
+      "0106_Dec_05_Matrix_Path_of_Neo.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 7",
+      "2006-01",
+      "hardcore-gamer-magazine-v1i7",
+      "0107_Jan_06_Dead_or_Alive_4.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 8",
+      "2006-02",
+      "hardcore-gamer-magazine-v1i8",
+      "0108_Feb_06_Onimusha_Dawn_of_Dreams.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 9",
+      "2006-03",
+      "hardcore-gamer-magazine-v1i9",
+      "0109_March_06_Grandia_III.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 10",
+      "2006-04",
+      "hardcore-gamer-magazine-v1i10",
+      "0110_April_06_Shadow_Hearts_From_the_New_World.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 11",
+      "2006-05",
+      "hardcore-gamer-magazine-v1i11",
+      "0111_May_06_Test_Drive_Unlimited.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 1, No. 12",
+      "2006-06",
+      "hardcore-gamer-magazine-v1i12",
+      "0112_June_06_Dead_Rising.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 1",
+      "2006-07",
+      "hardcore-gamer-magazine-v2i1",
+      "0201_July_06_Lego_Star_Wars_II.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 2",
+      "2006-08",
+      "hardcore-gamer-magazine-v2i2",
+      "0202_Aug_06_Wii.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 3",
+      "2006-09",
+      "hardcore-gamer-magazine-v2i3",
+      "0203_Sept_06_Disgaea_2.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 4",
+      "2006-10",
+      "hardcore-gamer-magazine-v2i4",
+      "0204_Oct_06_Destroy_All_Humans_2.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 5",
+      "2006-11",
+      "hardcore-gamer-magazine-v2i5",
+      "0205_Nov_06_Grand_Theft_Auto_Vice_City_Stories.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 6",
+      "2006-12",
+      "hardcore-gamer-magazine-v2i6",
+      "0206_Dec_06_PlayStation_3.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 7",
+      "2007-01",
+      "hardcore-gamer-magazine-v2i7",
+      "0207_Jan_07_Rogue_Galaxy.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 8",
+      "2007-02",
+      "hardcore-gamer-magazine-v2i8",
+      "0208_Feb_07_Retro_a_Go-Go.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 9",
+      "2007-03",
+      "hardcore-gamer-magazine-v2i9",
+      "0209_March_07_God_of_War_II.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 10",
+      "2007-04",
+      "hardcore-gamer-magazine-v2i10",
+      "0210_April_07_Heist.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 11",
+      "2007-05",
+      "hardcore-gamer-magazine-v2i11",
+      "0211_May_07_Spider-Man_3.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 2, No. 12",
+      "2007-06",
+      "hardcore-gamer-magazine-v2i12",
+      "0212_June_07_Mass_Effect.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 3, No. 1",
+      "2007-07",
+      "hardcore-gamer-magazine-v3i1",
+      "0301_July_07_What_Now_Sony.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 3, No. 2",
+      "2007-08",
+      "hardcore-gamer-magazine-v3i2",
+      "0302_Aug_07_Stranglehold.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 3, No. 3",
+      "2007-09",
+      "hardcore-gamer-magazine-v3i3",
+      "0303_Sept_07_Legendary_The_Box.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 3, No. 4",
+      "2007-10",
+      "hardcore-gamer-magazine-v3i4",
+      "0304_Oct_07_Kane_and_Lynch.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 3, No. 5",
+      "2007-11",
+      "hardcore-gamer-magazine-v3i5",
+      "0305_Nov_07_Uncharted.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 3, No. 6",
+      "2007-12",
+      "hardcore-gamer-magazine-v3i6",
+      "0306_Dec_07_Super_Mario_Galaxy.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 4, No. 1",
+      "2008-03",
+      "hardcore-gamer-magazine-v4i1",
+      "0401_Q108_Super_Smash_Bros_Brawl.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 4, No. 2",
+      "2008-06",
+      "hardcore-gamer-magazine-v4i2",
+      "0402_Q208_Metal_Gear_Solid_4.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 4, No. 3",
+      "2008-09",
+      "hardcore-gamer-magazine-v4i3",
+      "0403_Q308_Dead_Space.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 4, No. 4",
+      "2008-12",
+      "hardcore-gamer-magazine-v4i4",
+      "0404_H109_Street_Fighter_IV.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 5, No. 1",
+      "2009-06",
+      "hardcore-gamer-magazine-v5i1",
+      "0501_H209_Free_Realms.pdf"
+    ],
+    [
+      "Hardcore Gamer • Vol. 5, No. 2",
+      "2010-01",
+      "hardcore-gamer-magazine-v5i2",
+      "0502_H110_Divinity_II.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:45:31Z"
+},
+{
+  "name": "Linux Journal",
+  "item": "linuxjournalmagazine",
+  "category": "Computing & Gaming",
+  "description": "Linux how-tos, software reviews, and systems administration. Five complete 2018 issues in this selection.",
+  "latest_issue_year": 2018,
+  "issues": [
+    [
+      "Linux Journal · 2018-03",
+      "2018-03",
+      "Linux-Journal-2018-03",
+      "Linux-Journal-2018-03.pdf"
+    ],
+    [
+      "Linux Journal · 2018-04",
+      "2018-04",
+      "Linux-Journal-2018-04",
+      "Linux-Journal-2018-04.pdf"
+    ],
+    [
+      "Linux Journal · 2018-05",
+      "2018-05",
+      "Linux-Journal-2018-05",
+      "Linux-Journal-2018-05.pdf"
+    ],
+    [
+      "Linux Journal · 2018-06",
+      "2018-06",
+      "Linux-Journal-2018-06",
+      "Linux-Journal-2018-06.pdf"
+    ],
+    [
+      "Linux Journal · 2018-07",
+      "2018-07",
+      "Linux-Journal-2018-07",
+      "Linux-Journal-2018-07.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:45:31Z"
+},
+{
+  "name": "Popular Electronics",
+  "item": "pub_popular-electronics",
+  "category": "Science & Technology",
+  "description": "Electronics hobby projects and bench techniques, from test equipment and radio to home computing. Five selected issues from 1993 and 1994.",
+  "latest_issue_year": 1994,
+  "issues": [
+    [
+      "Popular Electronics · 1993-02",
+      "1993-02",
+      "popular-electronics-1993-02",
+      "popular-electronics-1993-02_text.pdf"
+    ],
+    [
+      "Popular Electronics · 1993-11",
+      "1993-11",
+      "popular-electronics-1993-11",
+      "popular-electronics-1993-11_text.pdf"
+    ],
+    [
+      "Popular Electronics · 1994-05",
+      "1994-05",
+      "popular-electronics-1994-05",
+      "popular-electronics-1994-05_text.pdf"
+    ],
+    [
+      "Popular Electronics · 1994-06",
+      "1994-06",
+      "popular-electronics-1994-06",
+      "popular-electronics-1994-06_text.pdf"
+    ],
+    [
+      "Popular Electronics · 1994-07",
+      "1994-07",
+      "popular-electronics-1994-07",
+      "popular-electronics-1994-07_text.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:45:31Z"
+},
+{
+  "name": "Car Craft",
+  "item": "pub_car-craft",
+  "category": "Business & Trades",
+  "description": "Muscle car builds, drag-strip coverage, and hands-on performance advice. Five selected issues from 2011 and 2015.",
+  "latest_issue_year": 2015,
+  "issues": [
+    [
+      "Car Craft · 2011-01",
+      "2011-01",
+      "car-craft-2011-01",
+      "car-craft-2011-01.pdf"
+    ],
+    [
+      "Car Craft · 2011-03",
+      "2011-03",
+      "car-craft-2011-03",
+      "car-craft-2011-03.pdf"
+    ],
+    [
+      "Car Craft · 2011-05",
+      "2011-05",
+      "car-craft-2011-05",
+      "car-craft-2011-05.pdf"
+    ],
+    [
+      "Car Craft · 2011-07",
+      "2011-07",
+      "car-craft-2011-07",
+      "car-craft-2011-07.pdf"
+    ],
+    [
+      "Car Craft · 2015-05",
+      "2015-05",
+      "car-craft-2015-05",
+      "car-craft-2015-05.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:45:31Z"
+}
 ]

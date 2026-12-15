@@ -7,7 +7,8 @@ import archive_catalog
 
 class ArchiveCatalogTests(unittest.TestCase):
     def test_manifest_paths_and_bounds(self):
-        self.assertEqual(len(archive_catalog.ENTRIES),5)
+        legacy = {'Computer Gaming World','Electronic Gaming Monthly','Maximum PC','GamePro','MAD Magazine'}
+        self.assertEqual({p['name'] for p in archive_catalog.ENTRIES.values() if p['catalog_batch']==archive_catalog.BATCH},legacy)
         for entry in archive_catalog.ENTRIES.values():
             self.assertGreaterEqual(len(entry['rows']),5)
             self.assertEqual(len(entry['rows']),len(entry['paths']))
@@ -18,13 +19,23 @@ class ArchiveCatalogTests(unittest.TestCase):
         gp=archive_catalog.ENTRIES['https://archive.org/details/gameproissue009april1990']
         self.assertTrue(any(v and u.endswith(v) for u,v in gp['paths'].items()))
 
+    def test_per_archive_batch_preserves_legacy_and_requires_real_utc_time(self):
+        source=dict(item='fixture-archive',name='Fixture',category='Computing & Gaming',description='Synthetic only',
+                    latest_issue_year=2000,issues=[[f'Issue {n}','2000-01','fixture-archive',f'{n}.pdf'] for n in range(1,6)])
+        for given,want in (({},archive_catalog.BATCH),({'catalog_batch':'2026-12-16T00:15:00Z'},'2026-12-16T00:15:00Z')):
+            row=next(iter(archive_catalog.index([{**source,**given}]).values()))
+            self.assertEqual((row['catalog_batch'],row['added_on'],row['checked_on']),(want,want[:10],want[:10]))
+        for invalid in (None,12,'2026-12-16','2026-12-16T00:15:00+00:00','2026-02-30T00:15:00Z','2026-12-16T24:05:01Z'):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                archive_catalog.index([{**source,'catalog_batch':invalid}])
+
     def test_catalog_opt_in_is_unverified_and_never_downloads(self):
         from test_mdm import m
         with TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'db'), \
                 patch.object(m.initial_scanner,'notify'), patch.object(m,'fetch') as fetch:
             m.init()
             items=[x for x in m.source_catalog()['items'] if x['kind']==archive_catalog.KIND]
-            self.assertEqual(len(items),5)
+            self.assertEqual(len(items),len(archive_catalog.ENTRIES))
             self.assertTrue(all(x['configured_id'] is None for x in items))
             for item in items:
                 self.assertIn(item['category'],m.source_categories.LABELS)

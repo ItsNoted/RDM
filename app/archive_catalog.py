@@ -1,6 +1,7 @@
 """Opt-in, curated manifests for Internet Archive magazine PDFs."""
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
@@ -9,11 +10,16 @@ BATCH = '2026-12-14T02:43:30Z'
 ROOT = 'https://archive.org'
 ID = re.compile(r'[A-Za-z0-9_.-]{1,120}')
 STAMP = re.compile(r'(?:19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?')
+BATCH_STAMP = re.compile(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
 
 
 def index(manifest):
     items = {}
     for source in manifest:
+        batch = source.get('catalog_batch', BATCH)
+        if not isinstance(batch, str) or not BATCH_STAMP.fullmatch(batch):
+            raise ValueError('Invalid archive catalog batch')
+        datetime.strptime(batch, '%Y-%m-%dT%H:%M:%SZ')
         item = source['item']
         if not ID.fullmatch(item) or item in ('.', '..'):
             raise ValueError('Invalid archive item')
@@ -39,8 +45,8 @@ def index(manifest):
             raise ValueError('Invalid archive issue count')
         items[url] = dict(name=source['name'],url=url,category=source['category'],kind=KIND,
                           description=source['description'],issue_count=len(rows),
-                          latest_issue_year=source['latest_issue_year'],added_on=BATCH[:10],
-                          checked_on=BATCH[:10],catalog_batch=BATCH,starter=False,enabled=True,
+                          latest_issue_year=source['latest_issue_year'],added_on=batch[:10],
+                          checked_on=batch[:10],catalog_batch=batch,starter=False,enabled=True,
                           rows=tuple(rows),paths=paths)
     return items
 
