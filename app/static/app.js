@@ -900,7 +900,8 @@ function planPoll(){
  clearTimeout(pollTimer);
  if(!signingIn&&!document.hidden){
   const transferring=root==='downloads'&&data.active_jobs?.some(j=>j.status!=='queued');
-  pollTimer=setTimeout(poll,Math.min(60000,(transferring?2000:root==='downloads'?5000:8000)*2**failures));
+  const watchingIndex=root==='indexer'&&!parts[1]&&data.active_jobs?.length;
+  pollTimer=setTimeout(poll,Math.min(60000,(transferring||watchingIndex?2000:root==='downloads'?5000:8000)*2**failures));
  }
 }
 async function poll(){
@@ -909,16 +910,16 @@ async function poll(){
  try{
   if(!ready){await refresh();return}
   if(refreshing)return;
-  const current=data;
+  const current=data,indexEpoch=indexQueueEpoch;
   const snapshot=await api('/activity'+(section==='settings'?'?scan=true':''));
-  if(refreshing||data!==current)return;
+  if(refreshing||data!==current||indexEpoch!==indexQueueEpoch)return;
   updateBadges(snapshot);
   const stale=(dependencies[discoveryOverview?'discover':scope]||[]).some(key=>snapshot.revisions[key]!==data.revisions[key]);
   if(stale&&(!isLarge||Date.now()-lastSnapshot>=30000)){
    await refresh();
   }else{
-   const before=scope==='downloads'?JSON.stringify(data.active_jobs):jobProgress(data.active_jobs);
-   const after=scope==='downloads'?JSON.stringify(snapshot.active_jobs):jobProgress(snapshot.active_jobs);
+   const compare=scope==='downloads'?JSON.stringify:root==='indexer'&&!parts[1]?jobs=>JSON.stringify(jobs.map(j=>j.issue_id)):jobProgress;
+   const before=compare(data.active_jobs),after=compare(snapshot.active_jobs);
    const pauseChanged=data.download_paused!==snapshot.download_paused;
    data.active_jobs=snapshot.active_jobs;
    data.daily_scan=snapshot.daily_scan;
@@ -1056,29 +1057,55 @@ function indexView(){
 }
 function indexPage(page){const p=new URLSearchParams(location.search);p.set('page',page);return location.pathname+'?'+p.toString()}
 function pager(page,more,label){return `<div class="indexPager"><span>${e(label)}</span><div class="actions">${page>1?link(indexPage(page-1),'← Previous'):''}${more?link(indexPage(page+1),'Next →'):''}</div></div>`}
-let indexLoading=false;
+let indexLoading=false,indexReload=false,indexQueueEpoch=0;
+const indexPending=new Set();
 function indexIssueAction(i){
  const job=data.jobs.find(j=>j.issue_id===i.id&&active(j));
  const contents=(icon,label)=>pubIcon(icon)+'<span>'+e(label)+'</span>';
  const action=(href,icon,label)=>'<a class="index-action" href="'+href+'">'+contents(icon,label)+'</a>';
  if(i.downloaded)return action('/issues/'+i.id+'/read','read','Read');
- if(job)return action('/downloads/'+job.id,'queue',job.total?Math.min(100,Math.floor(job.received/job.total*100))+'%':job.status==='queued'?'Queued':'In progress');
+ if(job||indexPending.has(i.id))return '<span class="index-action index-queued" role="status">'+contents('queue',job?'Queued':'Queuing…')+'</span>';
  if(i.catalog_only)return action('/issues/'+i.id+'/pdf','attach','Attach PDF');
  // A download changes queue state, so keep a keyboard-accessible native control.
- return '<button type="button" class="index-action" onclick="queue('+i.id+')">'+contents('download','Download')+'</button>';
+ return '<button type="button" class="index-action" data-index-download="'+i.id+'" onclick="queueIndexIssue(this)">'+contents('download','Download')+'</button>';
+}
+async function queueIndexIssue(button){
+ const id=Number(button.dataset.indexDownload);
+ if(!Number.isSafeInteger(id)||id<=0||indexPending.has(id)||data.jobs.some(j=>j.issue_id===id&&active(j)))return;
+ const cell=button.closest('td');
+ if(!cell)return;
+ indexPending.add(id);
+ cell.innerHTML=indexIssueAction({id});
+ try{
+  const job=await api('/download/'+id,'POST');
+  indexQueueEpoch++;
+  const queued={id:job.id,issue_id:id,status:'queued',received:0,total:0};
+  data.jobs=[queued,...data.jobs.filter(j=>j.issue_id!==id)];
+  data.active_jobs=[queued,...data.active_jobs.filter(j=>j.issue_id!==id)];
+  updateBadges(data);
+ }catch(err){
+  toast(err.message);
+  // Reconcile duplicate or already-completed requests from another tab.
+  await refresh().catch(()=>{});
+ }finally{
+  indexPending.delete(id);
+  if(cell.isConnected)cell.innerHTML=indexIssueAction({id});
+  planPoll();
+ }
 }
 function indexIssueRow(i){
  const owned=i.downloaded?'<span class="index-ownership is-owned">'+pubIcon('check')+'<span>In library</span></span>':'<span class="index-ownership">Not downloaded</span>';
  return `<tr><td><a class="indexTitle" href="/issues/${i.id}">${e(i.title)}</a><div class="index-row-meta"><a class="indexSub" href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">${e(i.publication)}</a>${owned}</div></td><td>${e(i.date||'—')}</td><td>${i.source_id?`<a href="/admin/sources/${i.source_id}">${e(i.source_name)}</a>`:e(i.source_name)}</td><td>${tags(i)}</td><td>${i.downloaded?fmt(i.size):'—'}</td><td>${indexIssueAction(i)}</td></tr>`;
 }
 async function loadIndex(){
- if(indexLoading||!$('#indexResults'))return;
+ if(!$('#indexResults'))return;
+ if(indexLoading){indexReload=true;return;}
  indexLoading=true;
  try{
   const r=await api('/indexer?'+indexParams.toString());
   const rows=r.items.map(indexIssueRow).join('');
   $('#indexResults').innerHTML=pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues · Page ${r.page}`)+(rows?`<div class="indexTable"><table><thead><tr><th>Title / issue</th><th>Date</th><th>Source</th><th>Rights / access</th><th>Size</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`:empty('No matching issues. Scan more sources or change the filters.'))+pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues`);
- }catch(err){$('#indexResults').innerHTML=empty(err.message)}finally{indexLoading=false}
+ }catch(err){$('#indexResults').innerHTML=empty(err.message)}finally{indexLoading=false;if(indexReload){indexReload=false;loadIndex();}}
 }
 async function loadRemoteIndex(){
  const host=$('#indexResults');
