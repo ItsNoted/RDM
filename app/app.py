@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import requests, fitz
 from bs4 import BeautifulSoup
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sources import PRESETS
@@ -959,6 +959,22 @@ def old_publication_link(legacy_id: str):
         if legacy_id == slug + "-" + sha256(key.encode()).hexdigest()[:16]:
             return RedirectResponse("/discover/" + str(row['publication_id']), status_code=301)
     raise HTTPException(404, "Magazine title not found")
+def workspace_shell(path):
+    # Set the active destination in the first HTML response, before JavaScript
+    # and the page's API requests finish loading.
+    root, *parts = path.strip('/').split('/')
+    view = root or 'discover'
+    if root == 'admin':
+        section = parts[0] if parts else 'sources'
+        view = 'source-catalog' if parts[:2] == ['sources', 'catalog'] else section
+    template = (BASE / 'static/index.html').read_text(encoding='utf-8')
+    if view in {'discover', 'source-catalog', 'indexer', 'public-domain', 'library',
+                'whats-new', 'files', 'insights', 'downloads', 'about', 'sources', 'settings'}:
+        marker = f'data-view="{view}"'
+        template = template.replace(marker, marker + ' class="selected" aria-current="page"', 1)
+    return HTMLResponse(template, headers={'Cache-Control': 'no-store'})
+
+
 @app.get('/')
 @app.get('/insights')
 @app.get('/whats-new')
@@ -995,13 +1011,13 @@ def old_publication_link(legacy_id: str):
 @app.get('/issues/{iid:int}')
 @app.get('/issues/{iid:int}/read')
 @app.get('/issues/{iid:int}/pdf')
-def home(): return FileResponse(BASE/'static/index.html',headers={'Cache-Control':'no-store'})
+def home(request: Request): return workspace_shell(request.url.path)
 
 @app.get('/library')
 def library_home(tab:str=''):
     if tab!='magazines' and saved_comic_count() and not sql("SELECT 1 FROM issues WHERE local_path<>'' LIMIT 1",one=True):
         return RedirectResponse('/library/comics',status_code=302,headers={'Cache-Control':'no-store'})
-    return home()
+    return workspace_shell('/library')
 
 import library_insights
 library_insights.register(app, DATA, sql)
