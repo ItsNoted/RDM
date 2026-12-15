@@ -490,6 +490,7 @@ async function renderSourceCatalog(c,restore={}){
   <div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite">Loading source catalog…</p>
    <div class="source-catalog-tools"><button type="button" class="source-catalog-add-new" hidden disabled>Add all new</button>
    <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select></div></div>
+  ${RdmLibraryShell.multipleToolbar}
   <ul class="source-pack-results"></ul>
  </section>`;
  const page=c.querySelector('.source-pack-page'), list=page.querySelector('ul'), status=page.querySelector('.source-catalog-match-status');
@@ -498,7 +499,7 @@ async function renderSourceCatalog(c,restore={}){
  const toggles=page.querySelectorAll('[data-catalog-layout]'), order=page.querySelector('.source-catalog-sortbar select');
  const addNew=page.querySelector('.source-catalog-add-new');
  let addingNew=false, addingSingle=0, checking=false;
- let syncButtons=()=>{};
+ let syncButtons=()=>{}, multiple=null;
  function showUpdate(feed){
   if(feed?.stale){
    updateStatus.textContent=feed.available?'Updates unavailable. Showing the last saved catalog.':'Updates unavailable. Showing the bundled catalog.';
@@ -510,7 +511,7 @@ async function renderSourceCatalog(c,restore={}){
   }else updateStatus.textContent='Updates are checked daily.';
  }
  check.addEventListener('click',async ()=>{
-  if(checking||addingNew||addingSingle)return;
+  if(checking||addingNew||addingSingle||multiple?.active)return;
   checking=true;check.disabled=true;check.textContent='Checking…';
   updateStatus.textContent='Checking for catalog updates…';syncButtons();
   try{
@@ -571,7 +572,7 @@ async function renderSourceCatalog(c,restore={}){
      ${x.description?'<p class="source-catalog-description">'+e(x.description)+'</p>':''}
      ${titles.length>1?`<details><summary>Featured titles</summary><ul>${titles.map(t=>`<li><b>${e(t.name)}</b> · ${e(shownCount(t.issue_count))}<p>${e(t.description)}</p></li>`).join('')}</ul></details>`:''}
     </div>
-    <div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>${e(issueCount)}</b><span class="source-catalog-year" title="Latest known issue year">· ${x.latest_issue_year?'Latest '+e(x.latest_issue_year):'Year unknown'}</span></div>${x.checked_on?'<small>Checked '+e(x.checked_on)+'</small>':''}</div>${x.configured_id?addedLink(x.configured_id,x.name):`<button type="button" class="source-catalog-action" aria-label="${e('Add '+x.name)}" data-source-pack-key="${e(x.key)}">${sourceIcon('add')}<span>Add</span></button>`}</div>
+    <div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>${e(issueCount)}</b><span class="source-catalog-year" title="Latest known issue year">· ${x.latest_issue_year?'Latest '+e(x.latest_issue_year):'Year unknown'}</span></div>${x.checked_on?'<small>Checked '+e(x.checked_on)+'</small>':''}</div>${x.configured_id?addedLink(x.configured_id,x.name):RdmLibraryShell.multipleCheckbox(x.key,x.name,e)+`<button type="button" class="source-catalog-action" aria-label="${e('Add '+x.name)}" data-source-pack-key="${e(x.key)}">${sourceIcon('add')}<span>Add</span></button>`}</div>
    </li>`;
   }).join('');
   filters.hidden=false;order.hidden=false;
@@ -586,8 +587,9 @@ async function renderSourceCatalog(c,restore={}){
   const updateAddNew=()=>{
    const count=newAvailable();
    addNew.hidden=!latest;
-   addNew.disabled=addingNew||checking||!!addingSingle||!count;
-   check.disabled=addingNew||checking||!!addingSingle;
+   addNew.disabled=addingNew||checking||!!addingSingle||!!multiple?.active||!count;
+   check.disabled=addingNew||checking||!!addingSingle||!!multiple?.active;
+   multiple?.sync();
    addNew.textContent=addingNew?'Adding…':count?'Add all new ('+count+')':'All new sources added';
   };
   syncButtons=updateAddNew;
@@ -604,10 +606,20 @@ async function renderSourceCatalog(c,restore={}){
    const button=row.querySelector('button[data-source-pack-key]');
    if(button)button.outerHTML=addedLink(id,row.querySelector('strong').textContent);
    row.dataset.added='yes';
+   row.querySelector('.source-select-checkbox')?.remove();
   };
+  multiple=RdmLibraryShell.multipleSources(page,{
+   blocked:()=>checking||addingNew||!!addingSingle,changed:updateAddNew,finished:async()=>filter(),
+   add:async key=>{
+    const button=[...list.querySelectorAll('[data-source-pack-key]')].find(b=>b.dataset.sourcePackKey===key);
+    if(!button)return;
+    const r=await api('/sources/catalog/'+encodeURIComponent(key),'POST');
+    markAdded(button.closest('li'),r.id);filter();
+   },
+  });
   addNew.addEventListener('click',async ()=>{
    const count=newAvailable();
-   if(addingNew||checking||addingSingle||!count||!confirm('Add '+count+' source'+(count===1?'':'s')+' from the latest batch? Eligible sources will scan without downloading PDFs.'))return;
+   if(addingNew||checking||addingSingle||multiple.active||!count||!confirm('Add '+count+' source'+(count===1?'':'s')+' from the latest batch? Eligible sources will scan without downloading PDFs.'))return;
    addingNew=true;updateAddNew();
    try{
     const r=await api('/sources/catalog/add-all-new','POST',{batch:latest});
@@ -627,7 +639,7 @@ async function renderSourceCatalog(c,restore={}){
   if(restore.focusCheck)check.focus({preventScroll:true});
   list.addEventListener('click',async event=>{
    const button=event.target.closest('button[data-source-pack-key]');
-   if(!button||button.disabled||addingNew||checking)return;
+   if(!button||button.disabled||addingNew||checking||multiple.active)return;
    const row=button.closest('li'), span=button.querySelector('span'), name=row.querySelector('strong').textContent;
    button.disabled=true;span.textContent='Adding…';addingSingle++;updateAddNew();
    try{
