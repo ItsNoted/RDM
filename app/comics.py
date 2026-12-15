@@ -115,8 +115,13 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
                       count=len(rows),added=bool(rows),cover=comic_catalog.starter_cover(SLUG),
                       saved=sum(path_for(row['number']).is_file() for row in rows))
         if with_issues:
-            result['issues']=[dict(number=row['number'], title=row['title'], pages=row['pages']+2,cover=page_url(row),
-                                   filename=filename(row['number']),saved=path_for(row['number']).is_file()) for row in rows]
+            result['issues']=[]
+            for row in rows:
+                number=row['number']
+                try: size=path_for(number).stat().st_size
+                except OSError: size=0
+                result['issues'].append(dict(number=number,title=row['title'],pages=row['pages']+2,cover=page_url(row),
+                                             filename=filename(number),saved=bool(size),size_bytes=size))
         return result
 
     def pdf_series():

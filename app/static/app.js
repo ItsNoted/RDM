@@ -280,16 +280,17 @@ function discoverTitleRow(items,category){
 }
 function comicTabs(a,b,label,count){return '<nav class="comic-tabs" aria-label="'+label+'"><a href="'+a+'" aria-current="page">Magazines</a><a href="'+b+'">Comics'+(count?' ('+Number(count)+')':'')+'</a></nav>'}
 function discoverOverview(){
- return `<div class="discover-overview discover-page"><div class="discover-head discover-topline"><h1>Discover magazines</h1><a class="discover-manage" href="/admin/sources" aria-label="Manage sources">${sourceIcon('scan')}<span class="discover-manage-full">Manage sources</span><span class="discover-manage-short" aria-hidden="true">Sources</span></a></div>${comicTabs('/discover','/discover/comics','Discovery type')}<dl class="discover-insights" id="stats" aria-label="Catalog and library totals"></dl><div class="toolbar discover-toolbar"><input type="search" class="search" id="search" aria-label="Search magazines and issues" placeholder="Search magazines or issues…" maxlength="300" value="${e(query)}"><select id="sort" aria-label="Sort magazines"><option value="added">Recently added</option><option value="issues">Most issues</option><option value="new">Latest issue</option><option value="old">Earliest issue</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option><option value="az">Title A–Z</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Magazines</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`
+ return RdmDiscover.overview({query,controls:discoverModeControls(),options:[
+  ['added','Recently added'],['issues','Most issues'],['new','Latest issue'],['old','Earliest issue'],
+  ['year-new','Year: newest first'],['year-old','Year: oldest first'],['az','Title A–Z']
+ ]});
 }
 let discoverSummaries=null;
 function renderDiscoverSummaries(){
  const cards=$('#cards');
  if(!cards)return;
  const list=discoverMode==='list';
- cards.classList.toggle('grid',!list);
- cards.classList.toggle('discover-title-list',list);
- if(list)cards.setAttribute('role','list');else cards.removeAttribute('role');
+ RdmDiscover.mode(cards,list);
  if(!discoverSummaries){cards.innerHTML=empty('Loading magazines…');return}
  const rows=[...discoverSummaries.titles], added=(a,b)=>b.id-a.id;
  const title=(a,b)=>a.name.localeCompare(b.name)||added(a,b);
@@ -304,15 +305,10 @@ function renderDiscoverSummaries(){
   return added(a,b);
  });
  $('#resultTitle').textContent=query.trim()?rows.length+' matching '+(rows.length===1?'title':'titles'):'Magazines';
- const metrics=[['Titles',discoverSummaries.total,'read'],['Issues Downloaded',discoverSummaries.saved,'download'],['Library size',fmt(discoverSummaries.saved_bytes),'storage']];
- $('#stats').innerHTML=metrics.map(([label,value,icon])=>'<div><dt>'+pubIcon(icon)+'<span>'+e(label)+'</span></dt><dd>'+e(value.toLocaleString())+'</dd></div>').join('');
- cards.innerHTML=rows.map(t=>{
-  const dest='/discover/'+t.id, count=t.count+' '+(t.count===1?'issue':'issues');
-  const art=discoverArt([],list,t);
-  const browse='<a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+t.name)+'">'+pubIcon('read')+'<span>'+(list?'Browse':'Browse issues')+'</span></a>';
-  if(list)return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+art+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(t.name)+'</a><span><span class="discover-category">'+e(t.category)+'</span> · '+count+(t.saved?' · '+t.saved+' saved':'')+'</span></div>'+browse+'</article>';
-  return '<article class="mag publication"><a class="coverlink" href="'+dest+'">'+art+'<span class="issuecount">'+count+'</span></a><h3><a href="'+dest+'">'+e(t.name)+'</a></h3><p>'+discoverMeta(t.category,t.saved)+'</p>'+tags(t,true)+browse+'</article>';
- }).join('')||empty(query?'No matching magazines.':'Scan a source to discover magazines.');
+ $('#stats').innerHTML=RdmDiscover.metrics(discoverSummaries.total,discoverSummaries.saved,fmt(discoverSummaries.saved_bytes));
+ cards.innerHTML=rows.map(t=>RdmDiscover.card({url:'/discover/'+t.id,title:t.name,art:discoverArt([],list,t),
+  list,count:t.count,saved:t.saved,category:t.category||'General Collections',extra:tags(t,true)
+ })).join('')||empty(query?'No matching magazines.':'Scan a source to discover magazines.');
 }
 function discoverTotals(){
  const titles=new Set(), saved=data.issues.filter(i=>i.downloaded);
