@@ -2834,9 +2834,495 @@
   "name": "Linux Journal",
   "item": "linuxjournalmagazine",
   "category": "Computing & Gaming",
-  "description": "Linux how-tos, software reviews, and systems administration. Five complete 2018 issues in this selection.",
-  "latest_issue_year": 2018,
+  "description": "Linux magazine with how-tos, open-source software and system administration. Selected issues from October 1999 to July 2019, with gaps.",
+  "latest_issue_year": 2019,
   "issues": [
+    [
+      "Linux Journal · 1999-10",
+      "1999-10",
+      "eu_Linux_Journal_1999-10-US",
+      "Linux_Journal_1999-10-US_text.pdf"
+    ],
+    [
+      "Linux Journal · 2001-08",
+      "2001-08",
+      "eu_Linux_Journal_2001-08-US",
+      "Linux_Journal_2001-08-US_text.pdf"
+    ],
+    [
+      "Linux Journal · 2003-02",
+      "2003-02",
+      "eu_Linux_Journal_2003-02-US",
+      "Linux_Journal_2003-02-US_text.pdf"
+    ],
+    [
+      "Linux Journal · 2003-09",
+      "2003-09",
+      "eu_Linux_Journal_2003-09-US",
+      "Linux_Journal_2003-09-US_text.pdf"
+    ],
+    [
+      "Linux Journal · 2005-04",
+      "2005-04",
+      "Linux-Journal-2005-04",
+      "Linux-Journal-2005-04.pdf"
+    ],
+    [
+      "Linux Journal · 2005-05",
+      "2005-05",
+      "Linux-Journal-2005-05",
+      "Linux-Journal-2005-05.pdf"
+    ],
+    [
+      "Linux Journal · 2005-06",
+      "2005-06",
+      "Linux-Journal-2005-06",
+      "Linux-Journal-2005-06.pdf"
+    ],
+    [
+      "Linux Journal · 2005-07",
+      "2005-07",
+      "Linux-Journal-2005-07",
+      "Linux-Journal-2005-07.pdf"
+    ],
+    [
+      "Linux Journal · 2005-08",
+      "2005-08",
+      "Linux-Journal-2005-08",
+      "Linux-Journal-2005-08.pdf"
+    ],
+    [
+      "Linux Journal · 2005-09",
+      "2005-09",
+      "Linux-Journal-2005-09",
+      "Linux-Journal-2005-09.pdf"
+    ],
+    [
+      "Linux Journal · 2005-11",
+      "2005-11",
+      "Linux-Journal-2005-11",
+      "Linux-Journal-2005-11.pdf"
+    ],
+    [
+      "Linux Journal · 2005-12",
+      "2005-12",
+      "Linux-Journal-2005-12",
+      "Linux-Journal-2005-12.pdf"
+    ],
+    [
+      "Linux Journal · 2006-05",
+      "2006-05",
+      "Linux-Journal-2006-05",
+      "Linux-Journal-2006-05.pdf"
+    ],
+    [
+      "Linux Journal · 2006-06",
+      "2006-06",
+      "Linux-Journal-2006-06",
+      "Linux-Journal-2006-06.pdf"
+    ],
+    [
+      "Linux Journal · 2006-07",
+      "2006-07",
+      "Linux-Journal-2006-07",
+      "Linux-Journal-2006-07.pdf"
+    ],
+    [
+      "Linux Journal · 2006-08",
+      "2006-08",
+      "Linux-Journal-2006-08",
+      "Linux-Journal-2006-08.pdf"
+    ],
+    [
+      "Linux Journal · 2006-09",
+      "2006-09",
+      "Linux-Journal-2006-09",
+      "Linux-Journal-2006-09.pdf"
+    ],
+    [
+      "Linux Journal · 2006-10",
+      "2006-10",
+      "Linux-Journal-2006-10",
+      "Linux-Journal-2006-10.pdf"
+    ],
+    [
+      "Linux Journal · 2006-11",
+      "2006-11",
+      "Linux-Journal-2006-11",
+      "Linux-Journal-2006-11.pdf"
+    ],
+    [
+      "Linux Journal · 2006-12",
+      "2006-12",
+      "Linux-Journal-2006-12",
+      "Linux-Journal-2006-12.pdf"
+    ],
+    [
+      "Linux Journal · 2007-05",
+      "2007-05",
+      "Linux-Journal-2007-05",
+      "Linux-Journal-2007-05.pdf"
+    ],
+    [
+      "Linux Journal · 2007-06",
+      "2007-06",
+      "Linux-Journal-2007-06",
+      "Linux-Journal-2007-06.pdf"
+    ],
+    [
+      "Linux Journal · 2007-07",
+      "2007-07",
+      "Linux-Journal-2007-07",
+      "Linux-Journal-2007-07.pdf"
+    ],
+    [
+      "Linux Journal · 2007-08",
+      "2007-08",
+      "Linux-Journal-2007-08",
+      "Linux-Journal-2007-08.pdf"
+    ],
+    [
+      "Linux Journal · 2007-09",
+      "2007-09",
+      "Linux-Journal-2007-09",
+      "Linux-Journal-2007-09.pdf"
+    ],
+    [
+      "Linux Journal · 2007-10",
+      "2007-10",
+      "Linux-Journal-2007-10",
+      "Linux-Journal-2007-10.pdf"
+    ],
+    [
+      "Linux Journal · 2007-11",
+      "2007-11",
+      "Linux-Journal-2007-11",
+      "Linux-Journal-2007-11.pdf"
+    ],
+    [
+      "Linux Journal · 2007-12",
+      "2007-12",
+      "Linux-Journal-2007-12",
+      "Linux-Journal-2007-12.pdf"
+    ],
+    [
+      "Linux Journal · 2008-04",
+      "2008-04",
+      "Linux-Journal-2008-04",
+      "Linux-Journal-2008-04.pdf"
+    ],
+    [
+      "Linux Journal · 2008-05",
+      "2008-05",
+      "Linux-Journal-2008-05",
+      "Linux-Journal-2008-05.pdf"
+    ],
+    [
+      "Linux Journal · 2008-06",
+      "2008-06",
+      "Linux-Journal-2008-06",
+      "Linux-Journal-2008-06.pdf"
+    ],
+    [
+      "Linux Journal · 2008-07",
+      "2008-07",
+      "Linux-Journal-2008-07",
+      "Linux-Journal-2008-07.pdf"
+    ],
+    [
+      "Linux Journal · 2008-09",
+      "2008-09",
+      "Linux-Journal-2008-09",
+      "Linux-Journal-2008-09.pdf"
+    ],
+    [
+      "Linux Journal · 2008-10",
+      "2008-10",
+      "Linux-Journal-2008-10",
+      "Linux-Journal-2008-10.pdf"
+    ],
+    [
+      "Linux Journal · 2008-11",
+      "2008-11",
+      "Linux-Journal-2008-11",
+      "Linux-Journal-2008-11.pdf"
+    ],
+    [
+      "Linux Journal · 2008-12",
+      "2008-12",
+      "Linux-Journal-2008-12",
+      "Linux-Journal-2008-12.pdf"
+    ],
+    [
+      "Linux Journal · 2009-04",
+      "2009-04",
+      "Linux-Journal-2009-04",
+      "Linux-Journal-2009-04.pdf"
+    ],
+    [
+      "Linux Journal · 2009-05",
+      "2009-05",
+      "eu_Linux_Journal_2009-05-US",
+      "Linux_Journal_2009-05-US_text.pdf"
+    ],
+    [
+      "Linux Journal · 2009-07",
+      "2009-07",
+      "Linux-Journal-2009-07",
+      "Linux-Journal-2009-07.pdf"
+    ],
+    [
+      "Linux Journal · 2009-10",
+      "2009-10",
+      "Linux-Journal-2009-10",
+      "Linux-Journal-2009-10.pdf"
+    ],
+    [
+      "Linux Journal · 2009-11",
+      "2009-11",
+      "Linux-Journal-2009-11",
+      "Linux-Journal-2009-11.pdf"
+    ],
+    [
+      "Linux Journal · 2009-12",
+      "2009-12",
+      "Linux-Journal-2009-12",
+      "Linux-Journal-2009-12.pdf"
+    ],
+    [
+      "Linux Journal · 2010-05",
+      "2010-05",
+      "Linux-Journal-2010-05",
+      "Linux-Journal-2010-05.pdf"
+    ],
+    [
+      "Linux Journal · 2010-06",
+      "2010-06",
+      "Linux-Journal-2010-06",
+      "Linux-Journal-2010-06.pdf"
+    ],
+    [
+      "Linux Journal · 2010-07",
+      "2010-07",
+      "Linux-Journal-2010-07",
+      "Linux-Journal-2010-07.pdf"
+    ],
+    [
+      "Linux Journal · 2010-08",
+      "2010-08",
+      "Linux-Journal-2010-08",
+      "Linux-Journal-2010-08.pdf"
+    ],
+    [
+      "Linux Journal · 2010-09",
+      "2010-09",
+      "Linux-Journal-2010-09",
+      "Linux-Journal-2010-09.pdf"
+    ],
+    [
+      "Linux Journal · 2010-10",
+      "2010-10",
+      "Linux-Journal-2010-10",
+      "Linux-Journal-2010-10.pdf"
+    ],
+    [
+      "Linux Journal · 2010-11",
+      "2010-11",
+      "Linux-Journal-2010-11",
+      "Linux-Journal-2010-11.pdf"
+    ],
+    [
+      "Linux Journal · 2010-12",
+      "2010-12",
+      "Linux-Journal-2010-12",
+      "Linux-Journal-2010-12.pdf"
+    ],
+    [
+      "Linux Journal · 2011-05",
+      "2011-05",
+      "Linux-Journal-2011-05",
+      "Linux-Journal-2011-05.pdf"
+    ],
+    [
+      "Linux Journal · 2011-06",
+      "2011-06",
+      "Linux-Journal-2011-06",
+      "Linux-Journal-2011-06.pdf"
+    ],
+    [
+      "Linux Journal · 2011-07",
+      "2011-07",
+      "Linux-Journal-2011-07",
+      "Linux-Journal-2011-07.pdf"
+    ],
+    [
+      "Linux Journal · 2011-08",
+      "2011-08",
+      "Linux-Journal-2011-08",
+      "Linux-Journal-2011-08.pdf"
+    ],
+    [
+      "Linux Journal · 2011-11",
+      "2011-11",
+      "Linux-Journal-2011-11",
+      "Linux-Journal-2011-11.pdf"
+    ],
+    [
+      "Linux Journal · 2012-04",
+      "2012-04",
+      "Linux-Journal-2012-04",
+      "Linux-Journal-2012-04.pdf"
+    ],
+    [
+      "Linux Journal · 2012-06",
+      "2012-06",
+      "Linux-Journal-2012-06",
+      "Linux-Journal-2012-06.pdf"
+    ],
+    [
+      "Linux Journal · 2012-07",
+      "2012-07",
+      "Linux-Journal-2012-07",
+      "Linux-Journal-2012-07.pdf"
+    ],
+    [
+      "Linux Journal · 2012-09",
+      "2012-09",
+      "Linux-Journal-2012-09",
+      "Linux-Journal-2012-09.pdf"
+    ],
+    [
+      "Linux Journal · 2012-10",
+      "2012-10",
+      "Linux-Journal-2012-10",
+      "Linux-Journal-2012-10.pdf"
+    ],
+    [
+      "Linux Journal · 2012-11",
+      "2012-11",
+      "Linux-Journal-2012-11",
+      "Linux-Journal-2012-11.pdf"
+    ],
+    [
+      "Linux Journal · 2012-12",
+      "2012-12",
+      "Linux-Journal-2012-12",
+      "Linux-Journal-2012-12.pdf"
+    ],
+    [
+      "Linux Journal · 2013-05",
+      "2013-05",
+      "Linux-Journal-2013-05",
+      "Linux-Journal-2013-05.pdf"
+    ],
+    [
+      "Linux Journal · 2013-06",
+      "2013-06",
+      "Linux-Journal-2013-06",
+      "Linux-Journal-2013-06.pdf"
+    ],
+    [
+      "Linux Journal · 2013-07",
+      "2013-07",
+      "Linux-Journal-2013-07",
+      "Linux-Journal-2013-07.pdf"
+    ],
+    [
+      "Linux Journal · 2013-09",
+      "2013-09",
+      "Linux-Journal-2013-09",
+      "Linux-Journal-2013-09.pdf"
+    ],
+    [
+      "Linux Journal · 2013-10",
+      "2013-10",
+      "Linux-Journal-2013-10",
+      "Linux-Journal-2013-10.pdf"
+    ],
+    [
+      "Linux Journal · 2013-11",
+      "2013-11",
+      "Linux-Journal-2013-11",
+      "Linux-Journal-2013-11.pdf"
+    ],
+    [
+      "Linux Journal · 2013-12",
+      "2013-12",
+      "Linux-Journal-2013-12",
+      "Linux-Journal-2013-12.pdf"
+    ],
+    [
+      "Linux Journal · 2014-03",
+      "2014-03",
+      "Linux-Journal-2014-03",
+      "Linux-Journal-2014-03.pdf"
+    ],
+    [
+      "Linux Journal · 2014-04",
+      "2014-04",
+      "Linux-Journal-2014-04",
+      "Linux-Journal-2014-04.pdf"
+    ],
+    [
+      "Linux Journal · 2014-05",
+      "2014-05",
+      "Linux-Journal-2014-05",
+      "Linux-Journal-2014-05.pdf"
+    ],
+    [
+      "Linux Journal · 2014-06",
+      "2014-06",
+      "Linux-Journal-2014-06",
+      "Linux-Journal-2014-06.pdf"
+    ],
+    [
+      "Linux Journal · 2014-07",
+      "2014-07",
+      "Linux-Journal-2014-07",
+      "Linux-Journal-2014-07.pdf"
+    ],
+    [
+      "Linux Journal · 2014-08",
+      "2014-08",
+      "Linux-Journal-2014-08",
+      "Linux-Journal-2014-08.pdf"
+    ],
+    [
+      "Linux Journal · 2014-09",
+      "2014-09",
+      "Linux-Journal-2014-09",
+      "Linux-Journal-2014-09.pdf"
+    ],
+    [
+      "Linux Journal · 2014-10",
+      "2014-10",
+      "Linux-Journal-2014-10",
+      "Linux-Journal-2014-10.pdf"
+    ],
+    [
+      "Linux Journal · 2014-11",
+      "2014-11",
+      "Linux-Journal-2014-11",
+      "Linux-Journal-2014-11.pdf"
+    ],
+    [
+      "Linux Journal · 2015-01",
+      "2015-01",
+      "Linux-Journal-2015-01",
+      "Linux-Journal-2015-01.pdf"
+    ],
+    [
+      "Linux Journal · 2016-04",
+      "2016-04",
+      "264linuxjournalapr2016",
+      "264-Linux-Journal-Apr-2016.pdf"
+    ],
+    [
+      "Linux Journal · 2016-10",
+      "2016-10",
+      "270linuxjournaloct2016",
+      "270-Linux-Journal-Oct-2016.pdf"
+    ],
     [
       "Linux Journal · 2018-03",
       "2018-03",
@@ -2866,6 +3352,78 @@
       "2018-07",
       "Linux-Journal-2018-07",
       "Linux-Journal-2018-07.pdf"
+    ],
+    [
+      "Linux Journal · 2018-08",
+      "2018-08",
+      "Linux-Journal-2018-08",
+      "Linux-Journal-2018-08.pdf"
+    ],
+    [
+      "Linux Journal · 2018-09",
+      "2018-09",
+      "Linux-Journal-2018-09",
+      "Linux-Journal-2018-09.pdf"
+    ],
+    [
+      "Linux Journal · 2018-10",
+      "2018-10",
+      "Linux-Journal-2018-10",
+      "Linux-Journal-2018-10.pdf"
+    ],
+    [
+      "Linux Journal · 2018-11",
+      "2018-11",
+      "Linux-Journal-2018-11",
+      "Linux-Journal-2018-11.pdf"
+    ],
+    [
+      "Linux Journal · 2018-12",
+      "2018-12",
+      "Linux-Journal-2018-12",
+      "Linux-Journal-2018-12.pdf"
+    ],
+    [
+      "Linux Journal · 2019-01",
+      "2019-01",
+      "294linuxjournaljan2019",
+      "294-Linux-Journal-Jan-2019.pdf"
+    ],
+    [
+      "Linux Journal · 2019-02",
+      "2019-02",
+      "295linuxjournalfeb2019",
+      "295-Linux-Journal-Feb-2019.pdf"
+    ],
+    [
+      "Linux Journal · 2019-03",
+      "2019-03",
+      "296linuxjournalmar2019",
+      "296-Linux-Journal-Mar-2019.pdf"
+    ],
+    [
+      "Linux Journal · 2019-04",
+      "2019-04",
+      "297linuxjournalapr2019",
+      "297-Linux-Journal-Apr-2019.pdf"
+    ],
+    [
+      "Linux Journal · 2019-05",
+      "2019-05",
+      "298linuxjournalmay2019",
+      "298-Linux-Journal-May-2019.pdf"
+    ],
+    [
+      "Linux Journal · 2019-06",
+      "2019-06",
+      "299linuxjournaljun2019",
+      "299-Linux-Journal-Jun-2019.pdf"
+    ],
+    [
+      "Linux Journal · 2019-07",
+      "2019-07",
+      "linux-journal-2019-07",
+      "Linux-Journal-2019-07.pdf"
     ]
   ],
   "catalog_batch": "2026-12-15T16:45:31Z"
@@ -2914,9 +3472,495 @@
   "name": "Car Craft",
   "item": "pub_car-craft",
   "category": "Business & Trades",
-  "description": "Muscle car builds, drag-strip coverage, and hands-on performance advice. Five selected issues from 2011 and 2015.",
-  "latest_issue_year": 2015,
+  "description": "U.S. magazine on muscle cars, hot rods and hands-on builds. Selected issues from January 1954 to May 2016, with gaps.",
+  "latest_issue_year": 2016,
   "issues": [
+    [
+      "Car Craft · 1954-01",
+      "1954-01",
+      "sim_car-craft_1954-01_1_9",
+      "sim_car-craft_1954-01_1_9.pdf"
+    ],
+    [
+      "Car Craft · 1954-02",
+      "1954-02",
+      "sim_car-craft_1954-02_1_10",
+      "sim_car-craft_1954-02_1_10.pdf"
+    ],
+    [
+      "Car Craft · 1954-03",
+      "1954-03",
+      "sim_car-craft_1954-03_1_11",
+      "sim_car-craft_1954-03_1_11.pdf"
+    ],
+    [
+      "Car Craft · 1954-04",
+      "1954-04",
+      "sim_car-craft_1954-04_1_12",
+      "sim_car-craft_1954-04_1_12.pdf"
+    ],
+    [
+      "Car Craft · 1954-05",
+      "1954-05",
+      "sim_car-craft_1954-05_2_1",
+      "sim_car-craft_1954-05_2_1.pdf"
+    ],
+    [
+      "Car Craft · 1954-06",
+      "1954-06",
+      "sim_car-craft_1954-06_2_2",
+      "sim_car-craft_1954-06_2_2.pdf"
+    ],
+    [
+      "Car Craft · 1954-07",
+      "1954-07",
+      "sim_car-craft_1954-07_2_3",
+      "sim_car-craft_1954-07_2_3.pdf"
+    ],
+    [
+      "Car Craft · 1954-08",
+      "1954-08",
+      "sim_car-craft_1954-08_2_4",
+      "sim_car-craft_1954-08_2_4.pdf"
+    ],
+    [
+      "Car Craft · 1954-09",
+      "1954-09",
+      "sim_car-craft_1954-09_2_5",
+      "sim_car-craft_1954-09_2_5.pdf"
+    ],
+    [
+      "Car Craft · 1954-11",
+      "1954-11",
+      "sim_car-craft_1954-11_2_7",
+      "sim_car-craft_1954-11_2_7.pdf"
+    ],
+    [
+      "Car Craft · 1954-12",
+      "1954-12",
+      "sim_car-craft_1954-12_2_8",
+      "sim_car-craft_1954-12_2_8.pdf"
+    ],
+    [
+      "Car Craft · 1955-01",
+      "1955-01",
+      "sim_car-craft_1955-01_2_9",
+      "sim_car-craft_1955-01_2_9.pdf"
+    ],
+    [
+      "Car Craft · 1955-02",
+      "1955-02",
+      "sim_car-craft_1955-02_2_10",
+      "sim_car-craft_1955-02_2_10.pdf"
+    ],
+    [
+      "Car Craft · 1955-03",
+      "1955-03",
+      "sim_car-craft_1955-03_2_11",
+      "sim_car-craft_1955-03_2_11.pdf"
+    ],
+    [
+      "Car Craft · 1955-04",
+      "1955-04",
+      "sim_car-craft_1955-04_2_12",
+      "sim_car-craft_1955-04_2_12.pdf"
+    ],
+    [
+      "Car Craft · 1955-05",
+      "1955-05",
+      "sim_car-craft_1955-05_3_1",
+      "sim_car-craft_1955-05_3_1.pdf"
+    ],
+    [
+      "Car Craft · 1955-07",
+      "1955-07",
+      "sim_car-craft_1955-07_3_3",
+      "sim_car-craft_1955-07_3_3.pdf"
+    ],
+    [
+      "Car Craft · 1955-08",
+      "1955-08",
+      "sim_car-craft_1955-08_3_4",
+      "sim_car-craft_1955-08_3_4.pdf"
+    ],
+    [
+      "Car Craft · 1955-09",
+      "1955-09",
+      "sim_car-craft_1955-09_3_5",
+      "sim_car-craft_1955-09_3_5.pdf"
+    ],
+    [
+      "Car Craft · 1955-10",
+      "1955-10",
+      "sim_car-craft_1955-10_3_6",
+      "sim_car-craft_1955-10_3_6.pdf"
+    ],
+    [
+      "Car Craft · 1955-11",
+      "1955-11",
+      "sim_car-craft_1955-11_3_7",
+      "sim_car-craft_1955-11_3_7.pdf"
+    ],
+    [
+      "Car Craft · 1956-01",
+      "1956-01",
+      "sim_car-craft_1956-01_3_9",
+      "sim_car-craft_1956-01_3_9.pdf"
+    ],
+    [
+      "Car Craft · 1956-02",
+      "1956-02",
+      "sim_car-craft_1956-02_3_10",
+      "sim_car-craft_1956-02_3_10.pdf"
+    ],
+    [
+      "Car Craft · 1956-03",
+      "1956-03",
+      "sim_car-craft_1956-03_3_11",
+      "sim_car-craft_1956-03_3_11.pdf"
+    ],
+    [
+      "Car Craft · 1956-04",
+      "1956-04",
+      "sim_car-craft_1956-04_3_12",
+      "sim_car-craft_1956-04_3_12.pdf"
+    ],
+    [
+      "Car Craft · 1956-05",
+      "1956-05",
+      "sim_car-craft_1956-05_4_1",
+      "sim_car-craft_1956-05_4_1.pdf"
+    ],
+    [
+      "Car Craft · 1956-06",
+      "1956-06",
+      "sim_car-craft_1956-06_4_2",
+      "sim_car-craft_1956-06_4_2.pdf"
+    ],
+    [
+      "Car Craft · 1956-07",
+      "1956-07",
+      "sim_car-craft_1956-07_4_3",
+      "sim_car-craft_1956-07_4_3.pdf"
+    ],
+    [
+      "Car Craft · 1956-08",
+      "1956-08",
+      "sim_car-craft_1956-08_4_4",
+      "sim_car-craft_1956-08_4_4.pdf"
+    ],
+    [
+      "Car Craft · 1956-09",
+      "1956-09",
+      "sim_car-craft_1956-09_4_5",
+      "sim_car-craft_1956-09_4_5.pdf"
+    ],
+    [
+      "Car Craft · 1956-10",
+      "1956-10",
+      "sim_car-craft_1956-10_4_6",
+      "sim_car-craft_1956-10_4_6.pdf"
+    ],
+    [
+      "Car Craft · 1956-11",
+      "1956-11",
+      "sim_car-craft_1956-11_4_7",
+      "sim_car-craft_1956-11_4_7.pdf"
+    ],
+    [
+      "Car Craft · 1956-12",
+      "1956-12",
+      "sim_car-craft_1956-12_4_8",
+      "sim_car-craft_1956-12_4_8.pdf"
+    ],
+    [
+      "Car Craft · 1957-01",
+      "1957-01",
+      "sim_car-craft_1957-01_4_9",
+      "sim_car-craft_1957-01_4_9.pdf"
+    ],
+    [
+      "Car Craft · 1957-02",
+      "1957-02",
+      "sim_car-craft_1957-02_4_10",
+      "sim_car-craft_1957-02_4_10.pdf"
+    ],
+    [
+      "Car Craft · 1957-03",
+      "1957-03",
+      "sim_car-craft_1957-03_4_11",
+      "sim_car-craft_1957-03_4_11.pdf"
+    ],
+    [
+      "Car Craft · 1957-04",
+      "1957-04",
+      "sim_car-craft_1957-04_4_12",
+      "sim_car-craft_1957-04_4_12.pdf"
+    ],
+    [
+      "Car Craft · 1957-05",
+      "1957-05",
+      "sim_car-craft_1957-05_5_1",
+      "sim_car-craft_1957-05_5_1.pdf"
+    ],
+    [
+      "Car Craft · 1957-06",
+      "1957-06",
+      "car-craft-1957-06-jun",
+      "Car_Craft_1957_06JUN.pdf"
+    ],
+    [
+      "Car Craft · 1957-07",
+      "1957-07",
+      "sim_car-craft_1957-07_5_3",
+      "sim_car-craft_1957-07_5_3.pdf"
+    ],
+    [
+      "Car Craft · 1957-08",
+      "1957-08",
+      "sim_car-craft_1957-08_5_4",
+      "sim_car-craft_1957-08_5_4.pdf"
+    ],
+    [
+      "Car Craft · 1957-09",
+      "1957-09",
+      "sim_car-craft_1957-09_5_5",
+      "sim_car-craft_1957-09_5_5.pdf"
+    ],
+    [
+      "Car Craft · 1957-10",
+      "1957-10",
+      "sim_car-craft_1957-10_5_6",
+      "sim_car-craft_1957-10_5_6.pdf"
+    ],
+    [
+      "Car Craft · 1957-11",
+      "1957-11",
+      "sim_car-craft_1957-11_5_7",
+      "sim_car-craft_1957-11_5_7.pdf"
+    ],
+    [
+      "Car Craft · 1957-12",
+      "1957-12",
+      "sim_car-craft_1957-12_5_8",
+      "sim_car-craft_1957-12_5_8.pdf"
+    ],
+    [
+      "Car Craft · 1958-01",
+      "1958-01",
+      "sim_car-craft_1958-01_5_9",
+      "sim_car-craft_1958-01_5_9.pdf"
+    ],
+    [
+      "Car Craft · 1958-02",
+      "1958-02",
+      "sim_car-craft_1958-02_5_10",
+      "sim_car-craft_1958-02_5_10.pdf"
+    ],
+    [
+      "Car Craft · 1958-03",
+      "1958-03",
+      "sim_car-craft_1958-03_5_11",
+      "sim_car-craft_1958-03_5_11.pdf"
+    ],
+    [
+      "Car Craft · 1958-04",
+      "1958-04",
+      "sim_car-craft_1958-04_5_12",
+      "sim_car-craft_1958-04_5_12.pdf"
+    ],
+    [
+      "Car Craft · 1958-06",
+      "1958-06",
+      "sim_car-craft_1958-06_6_1",
+      "sim_car-craft_1958-06_6_1.pdf"
+    ],
+    [
+      "Car Craft · 1958-07",
+      "1958-07",
+      "sim_car-craft_1958-07_6_2",
+      "sim_car-craft_1958-07_6_2.pdf"
+    ],
+    [
+      "Car Craft · 1958-08",
+      "1958-08",
+      "sim_car-craft_1958-08_6_4",
+      "sim_car-craft_1958-08_6_4.pdf"
+    ],
+    [
+      "Car Craft · 1958-09",
+      "1958-09",
+      "sim_car-craft_1958-09_6_5",
+      "sim_car-craft_1958-09_6_5.pdf"
+    ],
+    [
+      "Car Craft · 1958-11",
+      "1958-11",
+      "sim_car-craft_1958-11_6_7",
+      "sim_car-craft_1958-11_6_7.pdf"
+    ],
+    [
+      "Car Craft · 1958-12",
+      "1958-12",
+      "sim_car-craft_1958-12_6_8",
+      "sim_car-craft_1958-12_6_8.pdf"
+    ],
+    [
+      "Car Craft · 1959-02",
+      "1959-02",
+      "sim_car-craft_1959-02_6_10",
+      "sim_car-craft_1959-02_6_10.pdf"
+    ],
+    [
+      "Car Craft · 1959-03",
+      "1959-03",
+      "sim_car-craft_1959-03_6_11",
+      "sim_car-craft_1959-03_6_11.pdf"
+    ],
+    [
+      "Car Craft · 1959-04",
+      "1959-04",
+      "sim_car-craft_1959-04_6_12",
+      "sim_car-craft_1959-04_6_12.pdf"
+    ],
+    [
+      "Car Craft · 1959-05",
+      "1959-05",
+      "sim_car-craft_1959-05_7_1",
+      "sim_car-craft_1959-05_7_1.pdf"
+    ],
+    [
+      "Car Craft · 1959-06",
+      "1959-06",
+      "sim_car-craft_1959-06_7_2",
+      "sim_car-craft_1959-06_7_2.pdf"
+    ],
+    [
+      "Car Craft · 1959-07",
+      "1959-07",
+      "sim_car-craft_1959-07_7_3",
+      "sim_car-craft_1959-07_7_3.pdf"
+    ],
+    [
+      "Car Craft · 1959-08",
+      "1959-08",
+      "sim_car-craft_1959-08_7_4",
+      "sim_car-craft_1959-08_7_4.pdf"
+    ],
+    [
+      "Car Craft · 1959-09",
+      "1959-09",
+      "sim_car-craft_1959-09_7_5",
+      "sim_car-craft_1959-09_7_5.pdf"
+    ],
+    [
+      "Car Craft · 1959-10",
+      "1959-10",
+      "sim_car-craft_1959-10_7_6",
+      "sim_car-craft_1959-10_7_6.pdf"
+    ],
+    [
+      "Car Craft · 1959-11",
+      "1959-11",
+      "sim_car-craft_1959-11_7_7",
+      "sim_car-craft_1959-11_7_7.pdf"
+    ],
+    [
+      "Car Craft · 1959-12",
+      "1959-12",
+      "sim_car-craft_1959-12_7_8",
+      "sim_car-craft_1959-12_7_8.pdf"
+    ],
+    [
+      "Car Craft · 1960-01",
+      "1960-01",
+      "sim_car-craft_1960-01_7_9",
+      "sim_car-craft_1960-01_7_9.pdf"
+    ],
+    [
+      "Car Craft · 1960-02",
+      "1960-02",
+      "sim_car-craft_1960-02_7_10",
+      "sim_car-craft_1960-02_7_10.pdf"
+    ],
+    [
+      "Car Craft · 1960-03",
+      "1960-03",
+      "sim_car-craft_1960-03_7_11",
+      "sim_car-craft_1960-03_7_11.pdf"
+    ],
+    [
+      "Car Craft · 1960-04",
+      "1960-04",
+      "sim_car-craft_1960-04_7_12",
+      "sim_car-craft_1960-04_7_12.pdf"
+    ],
+    [
+      "Car Craft · 1960-05",
+      "1960-05",
+      "sim_car-craft_1960-05_8_1",
+      "sim_car-craft_1960-05_8_1.pdf"
+    ],
+    [
+      "Car Craft · 1960-06",
+      "1960-06",
+      "sim_car-craft_1960-06_8_2",
+      "sim_car-craft_1960-06_8_2.pdf"
+    ],
+    [
+      "Car Craft · 1960-10",
+      "1960-10",
+      "sim_car-craft_1960-10_8_6",
+      "sim_car-craft_1960-10_8_6.pdf"
+    ],
+    [
+      "Car Craft · 1960-11",
+      "1960-11",
+      "sim_car-craft_1960-11_8_7",
+      "sim_car-craft_1960-11_8_7.pdf"
+    ],
+    [
+      "Car Craft · 1960-12",
+      "1960-12",
+      "sim_car-craft_1960-12_8_8",
+      "sim_car-craft_1960-12_8_8.pdf"
+    ],
+    [
+      "Car Craft · 1961-02",
+      "1961-02",
+      "sim_car-craft_1961-02_8_10",
+      "sim_car-craft_1961-02_8_10.pdf"
+    ],
+    [
+      "Car Craft · 1961-03",
+      "1961-03",
+      "sim_car-craft_1961-03_8_11",
+      "sim_car-craft_1961-03_8_11.pdf"
+    ],
+    [
+      "Car Craft · 1961-04",
+      "1961-04",
+      "sim_car-craft_1961-04_8_12",
+      "sim_car-craft_1961-04_8_12.pdf"
+    ],
+    [
+      "Car Craft · 1972-05",
+      "1972-05",
+      "car-craft-197205",
+      "CarCraft-197205.pdf"
+    ],
+    [
+      "Car Craft · 1989-11",
+      "1989-11",
+      "car-craft-1989-11",
+      "car-craft-1989-11_text.pdf"
+    ],
+    [
+      "Car Craft · 2010-11",
+      "2010-11",
+      "car-craft-magazine-2010-11-nov",
+      "Car_Craft_magazine_2010_11NOV.pdf"
+    ],
     [
       "Car Craft · 2011-01",
       "2011-01",
@@ -2946,6 +3990,30 @@
       "2015-05",
       "car-craft-2015-05",
       "car-craft-2015-05.pdf"
+    ],
+    [
+      "Car Craft · 2015-10",
+      "2015-10",
+      "car-craft-2015-10",
+      "car-craft-2015-10.pdf"
+    ],
+    [
+      "Car Craft · 2015-12",
+      "2015-12",
+      "car-craft-2015-12",
+      "car-craft-2015-12.pdf"
+    ],
+    [
+      "Car Craft · 2016-02",
+      "2016-02",
+      "car-craft-2016-02",
+      "car-craft-2016-02.pdf"
+    ],
+    [
+      "Car Craft · 2016-05",
+      "2016-05",
+      "car-craft-2016-05",
+      "car-craft-2016-05.pdf"
     ]
   ],
   "catalog_batch": "2026-12-15T16:45:31Z"
@@ -3458,7 +4526,7 @@
   "name": "BYTE",
   "item": "byte-magazine",
   "category": "Computing & Gaming",
-  "description": "Early personal computing, from homebrew microcomputers to hands-on programming and hardware.",
+  "description": "Early personal computing and electronics, including hardware projects and programming. Selected issues from September 1975 to November 1976, with gaps.",
   "latest_issue_year": 1976,
   "issues": [
     [
@@ -3490,6 +4558,60 @@
       "1976-01",
       "byte-magazine-1976-01",
       "1976_01_BYTE_00-05_Build_a_Light_Pen.pdf"
+    ],
+    [
+      "BYTE · 1976-02",
+      "1976-02",
+      "byte-magazine-1976-02",
+      "1976_02_BYTE_00-06_Color_Graphics.pdf"
+    ],
+    [
+      "BYTE · 1976-03",
+      "1976-03",
+      "byte-magazine-1976-03",
+      "1976_03_BYTE_00-07_Cassette_Interfaces.pdf"
+    ],
+    [
+      "BYTE · 1976-04",
+      "1976-04",
+      "byte-magazine-1976-04",
+      "1976_04_BYTE_00-08_Automation.pdf"
+    ],
+    [
+      "BYTE · 1976-05",
+      "1976-05",
+      "byte-magazine-1976-05",
+      "1976_05_BYTE_00-09_Shooting_Stars.pdf"
+    ],
+    [
+      "BYTE · 1976-06",
+      "1976-06",
+      "byte-magazine-1976-06",
+      "1976_06_BYTE_00-10_The_Game_of_LIFE_in_Color.pdf"
+    ],
+    [
+      "BYTE · 1976-07",
+      "1976-07",
+      "byte-magazine-1976-07",
+      "1976_07_BYTE_00-11_Core_Memories.pdf"
+    ],
+    [
+      "BYTE · 1976-08",
+      "1976-08",
+      "byte-magazine-1976-08",
+      "1976_08_BYTE_00-12_Speech_Synthesis.pdf"
+    ],
+    [
+      "BYTE · 1976-10",
+      "1976-10",
+      "byte-magazine-1976-10",
+      "1976_10_BYTE_00-14_Ham_Radio.pdf"
+    ],
+    [
+      "BYTE · 1976-11",
+      "1976-11",
+      "byte-magazine-1976-11",
+      "1976_11_BYTE_00-15_More_Fun_than_Crayons.pdf"
     ]
   ],
   "catalog_batch": "2026-12-15T16:52:54Z"
@@ -3498,8 +4620,8 @@
   "name": "Compute!",
   "item": "compute-magazine",
   "category": "Computing & Gaming",
-  "description": "Hands-on home computing with type-in programs, reviews and tutorials for early personal computers.",
-  "latest_issue_year": 1986,
+  "description": "Home computing magazine with programming tutorials, type-in listings and hardware coverage. Selected issues from January 1980 to September 1988, with gaps.",
+  "latest_issue_year": 1988,
   "issues": [
     [
       "Compute! #002 · January/February 1980",
@@ -3508,16 +4630,112 @@
       "Compute_Issue_002_1980_Jan_Feb.pdf"
     ],
     [
+      "Compute! #003 · 1980-03",
+      "1980-03",
+      "compute_0003_mar-apr80",
+      "compute_0003_mar-apr80.pdf"
+    ],
+    [
+      "Compute! #006 · 1980-09",
+      "1980-09",
+      "compute_0006_sep-oct80",
+      "compute_0006_sep-oct80_images.pdf"
+    ],
+    [
+      "Compute! #010 · 1981-03",
+      "1981-03",
+      "compute_0010_mar81",
+      "compute_0010_mar81_images.pdf"
+    ],
+    [
+      "Compute! #039 · 1983-08",
+      "1983-08",
+      "Compute_Issue_039_Vol._5_No._8_August_1983",
+      "Compute_Issue_039_Vol._5_No._8_August_1983.pdf"
+    ],
+    [
+      "Compute! #040 · 1983-09",
+      "1983-09",
+      "Compute_40_September_1983_U",
+      "Compute_40_September_1983_U.pdf"
+    ],
+    [
+      "Compute! #042 · 1983-11",
+      "1983-11",
+      "Compute_Issue_042_Vol._5_No_11_November_1983",
+      "Compute_Issue_042_Vol._5_No_11_November_1983.pdf"
+    ],
+    [
       "Compute! #047 · 1984-04",
       "1984-04",
       "Compute_47_April_1984_U",
       "Compute_47_April_1984_U.pdf"
     ],
     [
+      "Compute! #049 · 1984-06",
+      "1984-06",
+      "Compute_Issue_049_Vol._6_No._6_June_1984",
+      "Compute_Issue_049_Vol._6_No._6_June_1984.pdf"
+    ],
+    [
+      "Compute! #050 · 1984-07",
+      "1984-07",
+      "Compute_Issue_050_Vol._6_No._7_July_1984",
+      "Compute_Issue_050_Vol._6_No._7_July_1984.pdf"
+    ],
+    [
+      "Compute! #051 · 1984-08",
+      "1984-08",
+      "Compute_Issue_051_Vol._6_No._8_August_1984",
+      "Compute_Issue_051_Vol._6_No._8_August_1984.pdf"
+    ],
+    [
+      "Compute! #052 · 1984-09",
+      "1984-09",
+      "Compute_Issue_052_Vol._6_No._9_September_1984",
+      "Compute_Issue_052_Vol._6_No._9_September_1984.pdf"
+    ],
+    [
+      "Compute! #054 · 1984-11",
+      "1984-11",
+      "Compute_Issue_054_Vol._6_No._11_November_1984",
+      "Compute_Issue_054_Vol._6_No._11_November_1984.pdf"
+    ],
+    [
+      "Compute! #055 · 1984-12",
+      "1984-12",
+      "Compute_Issue_055_Vol._6_No._12_December_1984",
+      "Compute_Issue_055_Vol._6_No._12_December_1984.pdf"
+    ],
+    [
+      "Compute! #056 · 1985-01",
+      "1985-01",
+      "Compute_056_January_1985_U",
+      "Compute_056_January_1985_U.pdf"
+    ],
+    [
+      "Compute! #058 · 1985-03",
+      "1985-03",
+      "Compute_Issue_058_Vol._7_No.3_March_1985",
+      "Compute_Issue_058_Vol._7_No.3_March_1985.pdf"
+    ],
+    [
       "Compute! #059 · 1985-04",
       "1985-04",
       "Compute_Issue_059_Vol._7_No.4_April_1985",
       "Compute_Issue_059_Vol._7_No.4_April_1985.pdf"
+    ],
+    [
+      "Compute! #062 · 1985-07",
+      "1985-07",
+      "Compute_Issue_062_Vol._7_No.7_July_1985",
+      "Compute_Issue_062_Vol._7_No.7_July_1985.pdf"
+    ],
+    [
+      "Compute! #063 · 1985-08",
+      "1985-08",
+      "Compute_Issue_063_Vol._7_No.8_August_1985",
+      "Compute_Issue_063_Vol._7_No.8_August_1985.pdf"
     ],
     [
       "Compute! #065 · 1985-10",
@@ -3530,6 +4748,54 @@
       "1986-01",
       "Compute_Issue_068_Vol._8_No._1_January_1986",
       "Compute_Issue_068_Vol._8_No._1_January_1986.pdf"
+    ],
+    [
+      "Compute! #069 · 1986-02",
+      "1986-02",
+      "Compute_Issue_069_Vol._8_No._2_February_1986",
+      "Compute_Issue_069_Vol._8_No._2_February_1986.pdf"
+    ],
+    [
+      "Compute! #071 · 1986-04",
+      "1986-04",
+      "Compute_Issue_071_Vol.8_No.4_April_1986_U",
+      "Compute_Issue_071_Vol.8_No.4_April_1986_U.pdf"
+    ],
+    [
+      "Compute! #072 · 1986-05",
+      "1986-05",
+      "Compute_Issue_072_Vol.8_No._5_May_1986_U",
+      "Compute_Issue_072_Vol.8_No._5_May_1986_U.pdf"
+    ],
+    [
+      "Compute! #074 · 1986-07",
+      "1986-07",
+      "Compute_Issue_074_Vol._8_No._7_July_1986",
+      "Compute_Issue_074_Vol._8_No._7_July_1986.pdf"
+    ],
+    [
+      "Compute! #075 · 1986-08",
+      "1986-08",
+      "Compute_Issue_075_Vol._8_No._8_August_1986",
+      "Compute_Issue_075_Vol._8_No._8_August_1986.pdf"
+    ],
+    [
+      "Compute! #076 · 1986-09",
+      "1986-09",
+      "Compute_Issue_076_Vol._8_No._9_September_1986",
+      "Compute_Issue_076_Vol._8_No._9_September_1986.pdf"
+    ],
+    [
+      "Compute! #078 · 1986-11",
+      "1986-11",
+      "Compute_078_November_1986_U",
+      "Compute_078_November_1986_U.pdf"
+    ],
+    [
+      "Compute! Magazine Issue 100 · 1988-09",
+      "1988-09",
+      "1988-09-compute-magazine",
+      "Compute_Issue_100_1988_Sep.pdf"
     ]
   ],
   "catalog_batch": "2026-12-15T16:52:54Z"

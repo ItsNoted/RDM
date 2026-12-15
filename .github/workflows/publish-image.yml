@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: refreshed issue lists for three optional magazine archives.
+# Release checkpoint: expanded issue lists for four optional magazine archives.
 
 on:
   workflow_dispatch:
