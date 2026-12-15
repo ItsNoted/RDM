@@ -1,0 +1,13 @@
+services:
+  rdm:
+    volumes:
+      - type: bind
+        source: /files/RDM/magazines
+        target: /magazines
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /files/RDM/comics
+        target: /comics
+        bind:
+          create_host_path: false

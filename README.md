@@ -109,20 +109,27 @@ New listings appear under **New**. Checking for updates or browsing the catalog 
 | --- | --- |
 | `data` → `/data` | SQLite catalog, settings, download history, search index, and generated covers |
 | `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
+| `comics` → `/comics` | Downloaded comic PDFs and CBZs, grouped by series |
 
 In **Settings → Downloads**, you can enable **Auto-clear completed download history**. It is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
 
-### Choose where PDFs go
+### Put magazines and comics in host folders
 
-To save PDFs in a folder you can open directly, set `RDM_MAGAZINES_DIR` to an absolute path on the Docker host. It can be on a local disk or a NAS that is already mounted on that host.
+By default, RDM keeps the library in Docker volumes. To use folders you can open directly on the Docker host, create two folders and give the container user (UID and GID `1000:1000` on Linux) write access. For new folders, for example:
 
 ~~~sh
-export RDM_MAGAZINES_DIR="/mnt/library/Magazines"
-mkdir -p "$RDM_MAGAZINES_DIR"
-docker compose -f compose.yaml -f compose.storage.yaml up -d --build
+sudo install -d -m 0755 -o 1000 -g 1000 /files/RDM/magazines /files/RDM/comics
 ~~~
 
-The folder needs to be writable by the container user (UID and GID `1000:1000` on Linux). Without the storage override, the default named volume remains in use. The database always stays separate. See [moving an existing library](docs/configuration.md#moving-existing-pdfs-to-a-host-folder) before switching storage.
+Edit the two `source:` paths in `compose.bind.yaml` if you prefer different host folders. Leave the `target:` paths as they are.
+
+Start RDM with both Compose files:
+
+~~~sh
+docker compose -f compose.yaml -f compose.bind.yaml up -d --build
+~~~
+
+The database and settings still use the separate `data` volume. If you already have saved issues, [copy them before switching](docs/configuration.md#moving-an-existing-library-to-host-folders). The existing `compose.storage.yaml` still works for a magazine-only bind mount.
 
 ### How downloads are saved
 

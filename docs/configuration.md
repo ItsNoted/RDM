@@ -7,8 +7,9 @@ RDM ships with a loopback-only Docker Compose configuration. Keep it on a truste
 | `RDM_INITIAL_PASSWORD` | Optional strong first-run password for `admin`. Only used before an account has been created. |
 | `RDM_SECURE_COOKIE` | Set to `on` if HTTPS terminates at your reverse proxy and the app receives HTTP. |
 | `MDM_DATA` | Catalog directory. The container uses `/data`. |
-| `RDM_MAGAZINES_DIR` | Absolute path on the Docker host, used only with `compose.storage.yaml`. |
-| `MDM_STORAGE_ROOT` | Download directory. The container uses `/magazines`. |
+| `RDM_MAGAZINES_DIR` | Absolute path on the Docker host, used only with the magazine-only `compose.storage.yaml` override. |
+| `MDM_STORAGE_ROOT` | Magazine download directory. The container uses `/magazines`. |
+| `RDM_COMICS_ROOT` | Comic download directory. The container uses `/comics`. |
 | `MDM_TRUSTED_HOSTS` | Optional comma-separated hostnames. The sample Compose file allows `localhost` and `127.0.0.1`. |
 | `MDM_DAILY_SCAN` | Set to `off` to turn off the automatic scan. The default schedule is 3 a.m., 9 a.m., 3 p.m., and 9 p.m. U.S. Eastern time. |
 | `MDM_OCR_PAGES` | Maximum pages to try for OCR on eligible public-domain PDFs; defaults to 20. |
@@ -26,31 +27,34 @@ Publisher cover URLs are preferred. A saved PDF can supply its first page as a c
 
 In **Settings → Downloads**, choose **Simultaneous downloads** and save the limit. RDM starts with one transfer at a time and supports up to three. New jobs enter the queue in the same order; several can finish in a different order. Pausing the queue or lowering the limit does not cancel downloads already under way. The limit is saved and applies without a restart.
 
-## Bind a host folder for PDFs
+## Bind host folders for magazines and comics
 
-Create the destination folder on the machine running Docker. Confirm any NAS mount is actually mounted before you start RDM. Docker will refuse a missing folder instead of silently creating one. On Linux, grant the app’s container user (UID and GID `1000:1000`) write access via ownership or permissions on the host or NAS.
+Create both folders on the machine running Docker, and confirm any NAS share is mounted first. The override refuses to create missing host folders. Each folder must be writable by the app’s container user (UID and GID `1000:1000` on Linux by default). Root-owned folders with restricted permissions need an ownership or permissions change for that user on the host or NAS. Limit changes to the two library folders, not the whole disk or NAS share.
 
-You can keep the path in a local, untracked `.env` file next to `compose.yaml`:
+Edit the two `source:` lines in `compose.bind.yaml` to use your own absolute paths. The examples are `/files/RDM/magazines` and `/files/RDM/comics`. Do not change the `target:` lines.
 
-~~~dotenv
-RDM_MAGAZINES_DIR="/mnt/media/My Magazines"
-~~~
-
-Run Compose with both files whenever you start or recreate the container with this option:
+Use the same two files whenever you start or recreate this setup:
 
 ~~~sh
-docker compose -f compose.yaml -f compose.storage.yaml up -d --build
+docker compose -f compose.yaml -f compose.bind.yaml up -d --build
 ~~~
 
-The host directory is always mounted at `/magazines` inside the container. That keeps internal library paths stable. `/data` stays in the separate Docker volume.
+The app still sees `/magazines` and `/comics`; the catalog, settings, and account still live in the separate `/data` volume. Existing magazine-only installs can keep using `compose.storage.yaml` with only `RDM_MAGAZINES_DIR` set. With no override, all three locations remain named Docker volumes.
 
-### Moving existing PDFs to a host folder
+### Moving an existing library to host folders
 
-1. Back up the current catalog and PDFs. Let scans and downloads finish, then stop the current container without removing it.
-2. Copy the **contents** of its `/magazines` into the new host directory, keeping all publication and year folders intact. For the standard service name, `docker compose cp rdm:/magazines/. /path/to/new/folder/` copies from the stopped container.
-3. Check the copied files and write permissions, then bring RDM back up using both Compose files. Verify that previously saved issues still open before removing any old storage.
+1. Back up the catalog and both libraries. Let active scans and downloads finish, then stop RDM without removing its container. Use the Compose files and project name your current install is already using.
+2. Copy the contents of each existing library to its new folder, preserving the directory structure. If both libraries currently use the default Compose stack and the destination is empty:
 
-Starting RDM with an empty host folder does not automatically migrate the old Docker volume. Never use `docker compose down -v` to switch folders.
+   ~~~sh
+   docker compose cp rdm:/magazines/. /files/RDM/magazines/
+   docker compose cp rdm:/comics/. /files/RDM/comics/
+   ~~~
+
+   If one library already uses the intended host folder, leave it in place. Use an account with write access to the destination.
+3. Check the copied files and their permissions, then start with `compose.yaml` and `compose.bind.yaml` under the same project name. Confirm that previously saved magazines and comics still open and keep the old volumes until you’ve verified the migration.
+
+A new bind mount does not automatically copy or erase files in the old volume. Never use `docker compose down -v` to switch folders.
 
 ## Run without Docker
 
@@ -74,4 +78,4 @@ MDM_DAILY_SCAN=off PYTHONPATH=app python -m unittest discover -s tests -v
 
 ## Moving an existing install to a Git checkout
 
-Clone into a separate directory first. Check which named volumes the current container mounts at `/data` and `/magazines`, and keep its port and trusted-host settings. If changing Compose project names, explicitly reference the old volume names in an untracked Compose override. Back up both volumes, wait for scans and downloads to finish, and stop the old container before starting the replacement against its volumes. Never run both copies against the same live data.
+Clone into a separate directory first. Check the mounts at `/data`, `/magazines`, and `/comics`, and keep its port and trusted-host settings. If changing Compose project names, explicitly reference the old volume names in an untracked Compose override. Back up all three locations, wait for scans and downloads to finish, and stop the old container before starting the replacement against its volumes. Never run both copies against the same live data.
