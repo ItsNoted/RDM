@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s), e=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const active=j=>['queued','downloading','processing'].includes(j.status), fmt=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?(n/1024).toFixed(0)+' KB':Math.round(n||0)+' B';
+const active=j=>['queued','downloading','processing','paused'].includes(j.status), fmt=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?(n/1024).toFixed(0)+' KB':Math.round(n||0)+' B';
 const parts=location.pathname.split('/').filter(Boolean), root=parts[0]||'discover', section=root==='admin'?(parts[1]||'sources'):root, id=Number(root==='admin'?parts[2]:parts[1])||null, mode=parts[2]||'', isGroup=['discover','library','public-domain'].includes(root)&&parts[1]!=='search', base='/'+root;
 const zipImportPage=root==='library'&&parts[1]==='import';
 const organizePage=root==='library'&&id&&parts[2]==='organize';
@@ -321,13 +321,29 @@ function publicDomainOverview(){
  return `<div class="discover-overview public-domain-overview"><section class="discover-head pd-compact-head"><h1>Public Domain</h1><a class="btn pd-archive-link" href="/public-domain/search">Search archives</a></section><div class="toolbar discover-toolbar pd-toolbar"><input type="search" class="search" id="search" aria-label="Search public-domain titles" placeholder="Search titles or issues…" value="${e(query)}"><select id="decade" aria-label="Filter by decade"><option value="">All decades</option>${years.map(y=>`<option value="${y}">${y}s</option>`).join('')}</select><select id="sort" aria-label="Sort titles"><option value="issues">Most issues</option><option value="az">Title A–Z</option><option value="new">Latest issue</option><option value="old">Earliest issue</option></select></div><div class="discover-resultbar"><h2 id="resultTitle">Titles</h2>${discoverModeControls()}</div><div id="cards" class="grid"></div></div>`;
 }
 function groupView(){if(publicOverview)return publicDomainOverview();if(root==='discover'&&!id)return discoverOverview();const p=data.publications.find(x=>x.id===id);if(id&&!p)return empty('Publication not found.');if(root==='library')return libraryView(p);if(id)return publicationView(p);return (id?`<p class="back"><a href="${base}">← All ${root==='library'?'library titles':'magazines'}</a></p>`:'')+heading(root==='library'?'YOUR COLLECTION':'THE READING ROOM',id?p.name:root==='library'?'My library':root==='public-domain'?'Public domain':'Discover magazines',id?'Browse individual issues of this publication.':'Browse by publication. Select a cover to see its issues.',id&&root!=='library'?'<button class="primary" id="titleBulk" onclick="bulk(this)">↓ Download All</button>':root==='public-domain'&&!id?link('/public-domain/search','Search archives','primary'):id?'':link('/admin/sources','Manage sources'))+`<div class="stats" id="stats"></div><div class="toolbar"><input class="search" id="search" placeholder="Search titles, issues or PDF contents…" value="${e(query)}">${root==='public-domain'?`<select id="decade"><option value="">All decades</option>${Array.from(new Set(data.issues.filter(i=>i.rights&&i.date).map(i=>Math.floor(Number(i.date.slice(0,4))/10)*10))).filter(Number.isFinite).sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}s</option>`).join('')}</select>`:''}<select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><h2 id="resultTitle"></h2><div id="gaps"></div><div id="cards" class="grid"></div>`}
+function removeDownloadControl(j,kind){
+ const n=Number(j.id), label=e('Remove '+(j.title||kind+' download')+' from the download queue');
+ return `<button type="button" class="queue-remove" data-transfer="${kind==='comic'?'comic-':''}cancel-${n}" aria-label="${label}" title="Remove from queue" onclick="removeDownload('${kind}',${n},this)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7"/></svg></button>`;
+}
+async function removeDownload(kind,id,button){
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  const path=kind==='comic'?'/comics/transfers/':'/jobs/';
+  const result=await api(path+id+'/cancel','POST');
+  if(kind==='comic')await pollComics();
+  await refresh();
+  toast(result.cleanup_failed?'Removed from queue. The incomplete file could not be removed.':result.active_stopping?'Download is stopping.':'Removed from queue.');
+ }catch(err){toast(err.message)}
+ finally{button.disabled=false}
+}
 function downloadRow(j,detail=false){
  const status={queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status;
  const running=j.status==='downloading'||j.status==='processing', known=j.total>0, pct=known?Math.max(0,Math.min(100,Math.floor(j.received/j.total*100))):0;
  const eta=j.speed>0&&known?Math.max(0,Math.ceil((j.total-j.received)/j.speed)):null;
  const meter=running?'<progress aria-label="Transfer progress" '+(known?'max="100" value="'+pct+'"':'')+'></progress>':'';
  const metrics=running?(fmt(j.received)+(known?' / '+fmt(j.total)+' · '+pct+'%':'')+(eta!==null?' · '+Math.floor(eta/60)+'m '+eta%60+'s left':'')):j.received>0&&j.status!=='queued'?fmt(j.received):'';
- const action=active(j)?'<button data-transfer="cancel-'+j.id+'" onclick="act(()=>api(\'/jobs/'+j.id+'/cancel\',\'POST\'))">Cancel</button>':j.status==='complete'?'<a data-transfer="read-'+j.id+'" href="/issues/'+j.issue_id+'/read">Read</a>':'<button data-transfer="retry-'+j.id+'" onclick="queue('+j.issue_id+')">Retry</button>';
+ const action=active(j)?removeDownloadControl(j,'magazine'):j.status==='complete'?'<a data-transfer="read-'+j.id+'" href="/issues/'+j.issue_id+'/read">Read</a>':['failed','interrupted'].includes(j.status)?'<button data-transfer="retry-'+j.id+'" onclick="queue('+j.issue_id+')">Retry</button>':'';
  return '<li class="transfer-row'+(running?' transfer-running':'')+'"><div class="transfer-issue">'+(detail?'<strong>':'<a data-transfer="job-'+j.id+'" href="/downloads/'+j.id+'">')+e(j.publication)+' · '+e(j.title)+(detail?'</strong>':'</a>')+'<div class="transfer-meta"><a data-transfer="issue-'+j.id+'" href="/issues/'+j.issue_id+'">Issue details</a>'+(detail?' <span>· '+e(j.destination)+'</span>':'')+' <span class="transfer-attribution">· '+transferAttribution(j)+'</span></div></div><div class="transfer-state"><span class="transfer-status '+(running?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(status)+'</span>'+(metrics?'<span class="transfer-size">'+e(metrics)+'</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
 }
 const historyPending=new Set();
@@ -370,7 +386,22 @@ async function clearHistory(kind){
 }
 function queuePauseText(paused){
  const path=paused?'M8 5v14l11-7z':'M9 5v14m6-14v14';
- return '<button type="button" class="transfer-clear queue-pause" data-transfer="queue-pause" onclick="act(()=>api(\'/jobs/queue-pause\',\'POST\',{paused:'+!paused+'}))" title="'+(paused?'Resume processing queued downloads':'The current download finishes before the queue pauses')+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+(paused?'Resume queue':'Pause queue')+'</span></button>';
+ return '<button type="button" class="transfer-clear queue-pause" data-transfer="queue-pause" onclick="act(()=>api(\'/jobs/queue-pause\',\'POST\',{paused:'+!paused+'}))" title="'+(paused?'Resume processing queued downloads':'Running downloads finish; queued downloads wait')+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+(paused?'Resume queue':'Pause queue')+'</span></button>';
+}
+let queueStopPending=false;
+function stopQueueControl(count){
+ return '<button type="button" class="transfer-clear queue-stop" data-transfer="stop-queue" onclick="stopAndClearQueue()" '+(!count||queueStopPending?'disabled':'')+'>'+(queueStopPending?'Stopping…':'Stop and clear queue')+'</button>';
+}
+async function stopAndClearQueue(){
+ if(queueStopPending||!confirm('Stop current and queued magazine and comic downloads? Incomplete files will be removed as they stop. Finished downloads and history will be kept.'))return;
+ queueStopPending=true;
+ downloadsView($('#content'));
+ try{
+  const result=await api('/jobs/stop-and-clear','POST');
+  await pollComics();await refresh();
+  toast(result.cleanup_failed?'Queue cleared. Some incomplete files could not be removed.':result.active_stopping?'Queue cleared. Active downloads are stopping.':result.stopped?'Queue cleared.':'No downloads were queued or running.');
+ }catch(err){toast(err.message)}
+ finally{queueStopPending=false;downloadsView($('#content'))}
 }
 let comicJobs=[],comicPolling=false,comicTimer;
 function comicDownloadRow(j){
@@ -379,7 +410,7 @@ function comicDownloadRow(j){
  const title=e(j.title), progress=j.status==='downloading';
  const link='/discover/comics/'+encodeURIComponent(j.slug||'pepper-and-carrot');
  const series=e(j.series||'Pepper & Carrot'), format=e(j.format||'CBZ'), issue=Number(j.issue_number||number);
- const action=j.status==='complete'?'<a href="/library/comics/'+number+'/read" data-transfer="comic-read-'+n+'">Read</a>':['failed','interrupted'].includes(j.status)?'<button type="button" data-transfer="comic-retry-'+n+'" onclick="retryComic('+number+',this)">Retry</button>':'';
+ const action=active(j)?removeDownloadControl(j,'comic'):j.status==='complete'?'<a href="/library/comics/'+number+'/read" data-transfer="comic-read-'+n+'">Read</a>':['failed','interrupted'].includes(j.status)?'<button type="button" data-transfer="comic-retry-'+n+'" onclick="retryComic('+number+',this)">Retry</button>':'';
  return '<li class="transfer-row'+(progress?' transfer-running':'')+'"><div class="transfer-issue"><a href="'+link+'">'+series+' · '+title+'</a><div class="transfer-meta">Comic · '+format+' · Issue #'+issue+'</div></div><div class="transfer-state"><span class="transfer-status '+(progress?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(labels[j.status]||j.status)+'</span>'+(j.total?'<span class="transfer-size">'+Number(j.pages)+' / '+Number(j.total)+' pages</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+(progress?'<progress aria-label="Comic download progress" max="'+Number(j.total)+'" value="'+Number(j.pages)+'"></progress>':'')+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
 }
 async function retryComic(number,button){
@@ -413,7 +444,7 @@ function downloadsView(c){
  const insight=(label,value)=>'<div><dt>'+label+'</dt><dd>'+e(value)+'</dd></div>';
  const item=id&&data.jobs.find(j=>j.id===id);
  const stats=insight('Active',a.filter(j=>j.status!=='queued').length)+insight('Queued',a.filter(j=>j.status==='queued').length)+insight('Speed',fmt(a.reduce((s,j)=>s+(j.speed||0),0))+'/s');
- c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',queuePauseText(!!data.download_paused))+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. Active downloads can finish; no new ones will start.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
+ c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',('<div class="transfer-queue-actions">'+queuePauseText(!!data.download_paused)+stopQueueControl(a.length)+'</div>'))+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. Active downloads can finish; no new ones will start.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
  if(focus)c.querySelector('[data-transfer="'+focus+'"]')?.focus({preventScroll:true});
 }
 

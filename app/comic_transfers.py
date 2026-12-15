@@ -1,10 +1,38 @@
 """Persist and run the preview's comic transfers without mixing their files with PDF jobs."""
-from queue import SimpleQueue
+from queue import Empty, SimpleQueue
 from contextlib import contextmanager
 import sqlite3
 import threading
 import time
 from fastapi import HTTPException
+
+
+def checkpoint(progress):
+    if hasattr(progress, 'checkpoint'):
+        progress.checkpoint()
+
+
+def publish(progress, temporary, destination):
+    if hasattr(progress, 'publish'):
+        progress.publish(temporary, destination)
+    else:
+        import os
+        os.link(temporary, destination, follow_symlinks=False)
+
+
+class PartialCleanupError(OSError):
+    pass
+
+
+def cleanup_partials(*paths):
+    failure = None
+    for path in paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as err:
+            failure = err
+    if failure:
+        raise PartialCleanupError('Could not remove the incomplete download.') from failure
 
 
 class Transfers:
@@ -17,6 +45,8 @@ class Transfers:
         self.can_retry = lambda _number: True
         self.restored = False
         self.pending = SimpleQueue()
+        self.gate = threading.Condition(self.lock)
+        self.running = {}
         self.labels = lambda: {}
         with self.db() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS jobs(
@@ -87,26 +117,99 @@ class Transfers:
             rows=[r for r in rows if not manual or self.can_retry(r[1])]
             db.executemany("UPDATE jobs SET status='queued',pages=0,error='',retry_state=2 WHERE id=?",
                            ((r[0],) for r in rows))
-        self._put_retries(rows)
+            self._put_retries(rows)
         return len(rows)
 
+    def _cancel(self, db, jid):
+        if jid in self.running:
+            self.running[jid].set()
+            return True
+        db.execute("UPDATE jobs SET status='cancelled',error='',retry_state=0 WHERE id=?", (jid,))
+        return False
+
+    def cancel(self, jid):
+        with self.gate, self.db() as db:
+            active=db.execute("SELECT 1 FROM jobs WHERE id=? AND status IN ('queued','downloading','paused')", (jid,)).fetchone()
+            if not active:
+                raise HTTPException(409,'This download is no longer in the queue.')
+            stopping=self._cancel(db,jid)
+            self.gate.notify_all()
+        return {'ok':True,'active_stopping':stopping,'cleanup_failed':False}
+
+    def stop_and_clear(self):
+        """Called under the shared admission lock; workers own their partial files."""
+        with self.gate, self.db() as db:
+            affected=[r[0] for r in db.execute(
+                "SELECT id FROM jobs WHERE status IN ('queued','downloading','paused')")]
+            db.execute("UPDATE jobs SET retry_state=0 WHERE status='failed' AND retry_state=1")
+            active_stopping=0
+            for jid in affected:
+                active_stopping+=self._cancel(db,jid)
+            while True:
+                try:
+                    self.pending.get_nowait()
+                except Empty:
+                    break
+            self.gate.notify_all()
+        return len(affected),active_stopping
+
     def _run(self, jid, total, run):
-        while self.paused():
-            time.sleep(.6)
-        with self.db() as db:
-            db.execute("UPDATE jobs SET status='downloading' WHERE id=?", (jid,))
+        event=threading.Event()
+        with self.gate:
+            while True:
+                with self.db() as db:
+                    state=db.execute("SELECT status FROM jobs WHERE id=?", (jid,)).fetchone()
+                    if not state or state['status']!='queued':
+                        return
+                    if not self.paused():
+                        db.execute("UPDATE jobs SET status='downloading' WHERE id=?", (jid,))
+                        self.running[jid]=event
+                        break
+                self.gate.wait(.6)
+
+        def check():
+            if event.is_set():
+                raise InterruptedError()
+
         def progress(pages):
+            check()
             with self.db() as db:
                 db.execute("UPDATE jobs SET pages=max(pages,?) WHERE id=?", (max(0,min(total,int(pages))),jid))
-        try:
-            run(progress)
-        except Exception as err:
-            error = err.detail if isinstance(err,HTTPException) and isinstance(err.detail,str) else "Could not download the complete comic."
-            with self.db() as db:
-                db.execute("UPDATE jobs SET status='failed',error=? WHERE id=?", (error[:300],jid))
-        else:
+
+        def complete():
             with self.db() as db:
                 db.execute("UPDATE jobs SET status='complete',pages=total,hidden=? WHERE id=?", (int(self.auto_clear()),jid))
+
+        def commit(temporary, destination):
+            import os
+            with self.gate:
+                check()
+                os.link(temporary,destination,follow_symlinks=False)
+                try:
+                    complete()
+                except Exception:
+                    destination.unlink(missing_ok=True)
+                    raise
+        progress.checkpoint=check
+        progress.publish=commit
+        error=''
+        cleanup_error=''
+        try:
+            check()
+            run(progress)
+        except PartialCleanupError as err:
+            cleanup_error=error=str(err)
+        except Exception as err:
+            error = err.detail if isinstance(err,HTTPException) and isinstance(err.detail,str) else "Could not download the complete comic."
+        finally:
+            with self.gate, self.db() as db:
+                if event.is_set():
+                    db.execute("UPDATE jobs SET status='cancelled',error=?,retry_state=0 WHERE id=? AND status!='complete'", (cleanup_error,jid))
+                elif error:
+                    db.execute("UPDATE jobs SET status='failed',error=? WHERE id=? AND status!='complete'", (error[:300],jid))
+                else:
+                    db.execute("UPDATE jobs SET status='complete',pages=total,hidden=? WHERE id=? AND status!='complete'", (int(self.auto_clear()),jid))
+                self.running.pop(jid,None)
 
     def record_existing(self, number, title, total, mtime):
         with self.lock, self.db() as db:
