@@ -647,3 +647,10 @@ html:has(.library-shared){scrollbar-gutter:stable}
 .comic-issue-notices summary{cursor:pointer;width:fit-content}
 .comic-issue-notices ul{display:block;list-style:none;margin:.3rem 0 0;padding:0}
 .comic-issue-notices li{margin:.25rem 0;color:var(--text)}
+
+.source-multiple-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin:.6rem 0}
+.source-multiple-tools button,.source-select-checkbox{min-height:44px}
+.source-select-checkbox{display:inline-flex;align-items:center;gap:.36rem;cursor:pointer;font-size:.82rem}
+.source-select-checkbox input{inline-size:1.1rem;block-size:1.1rem;accent-color:var(--accent,#9bd9ad)}
+.source-multiple-tools [hidden],.source-select-checkbox[hidden],.source-multiple-active .source-catalog-action:not(.is-added){display:none!important}
+.source-multiple-active .source-catalog-footer{flex-wrap:wrap}
