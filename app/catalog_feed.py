@@ -27,8 +27,10 @@ MAX_INDEX_ISSUES = 500
 MAX_INDEX_TOTAL = 10000
 MAX_PDF_HOSTS = 8
 CQ_ARCHIVE = 'https://archive.org/details/cq-amateur-radio'
-DLARC_RANGES = {CQ_ARCHIVE: (1945, 1963, 230)}
+SEVENTY_THREE_ARCHIVE = 'https://archive.org/details/73-magazine'
+DLARC_RANGES = {CQ_ARCHIVE: (1945, 1963, 230), SEVENTY_THREE_ARCHIVE: (1960, 2003, 514)}
 DLARC_ITEM = {
+    SEVENTY_THREE_ARCHIVE: re.compile(r'(?:73-magazine-(?:19[6-9][0-9]|200[0-3])-(?:0[1-9]|1[0-2])|73Magazineholiday1976)'),
     CQ_ARCHIVE: re.compile(r'(?:cq-[1-9][0-9]?-(?:[1-9]|1[0-2])|cq-12-2_1956-02|cqjanuary196200unse)'),
 }
 DLARC_MIRROR = re.compile(r'(?:ia|dn)[0-9]{5,8}(?:\.[a-z]{2})?\.archive\.org')
@@ -224,7 +226,14 @@ def _index_issues(entry, archive, max_year):
                  else _index_date(x['date'],max_year))
         url = x['url']
         if dlarc:
-            dlarc_parts(archive,url)
+            identifier, filename = dlarc_parts(archive,url)
+            if archive == SEVENTY_THREE_ARCHIVE:
+                if identifier == '73Magazineholiday1976':
+                    if stamp != '1976' or filename != '73Magazine197613.pdf':
+                        raise ValueError('Use the exact 1976 holiday issue')
+                elif (stamp != identifier.removeprefix('73-magazine-')
+                      or not '1960-10' <= stamp <= '2003-09'):
+                    raise ValueError('73 Magazine issue does not match its catalog date')
             host = 'archive.org'
         elif archive==RMA_ARCHIVE and RMA_PDF_HOST in hosts and type(url) is str and RMA_PDF_URL.fullmatch(url):
             host = RMA_PDF_HOST
