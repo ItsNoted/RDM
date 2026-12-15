@@ -641,6 +641,7 @@ html:has(.library-shared){scrollbar-gutter:stable}
 .comic-pdf-placeholder>span{font-size:.75rem;line-height:1.2}
 
 /* Manually reviewed comic link notices. */
+.comic-ongoing-text{color:#9bd9ad}
 .tag.comic-download-issue{color:#ffd18a;background:#382916;border-color:#77552b;justify-self:start;align-self:start}
 .comic-issue-notices{min-width:0;margin-top:.35rem;font-size:.76rem;color:#ffd18a;overflow-wrap:anywhere}
 .comic-issue-notices summary{cursor:pointer;width:fit-content}

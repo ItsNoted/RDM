@@ -117,6 +117,20 @@
     '<div class="source-list-header sources-shared-tools"><div><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><a class="source-text" href="'+catalog+'">Browse source catalog</a></div></div>'+
     '<p class="source-list-note">Comic scans find issues without downloading them. Curated archives list individually verified files.</p>'+row+'<p class="source-list-note" role="status" data-comic-status></p></div>';
  }
+ // Confirmed publisher activity or an announced next issue; absence does not mean expired.
+ // This describes publishing status, not the health of any download or its release format.
+ const ongoingComicSources=new Set([
+  'amoeba-adventures', // #38 (2026): https://nikdirga.com/protoplasm-press/
+  'brothers-keeper', // One more announced: https://northbridgelandmark.com/library/
+  'fodongo', // Batch 3 starts with #25: https://fodongo.ca/
+  'gotb-infrastructure-comics', // Recent releases: https://gotbconsulting.com/comics/library/
+  'pepper-and-carrot', // Next episode in production: https://www.davidrevoy.com/article1189/monthly-production-report-for-november-2026
+  'space-ranger-fred', // More issues announced: https://www.spacerangerfred.com/freebies/space-ranger-fred-comic-books/
+  'veefriends', // Current print release: https://veefriends.com/comics/books/winners-circle
+  'wolfs-head', // Latest creator-posted installment: https://wolfs-head.vonallan.com/
+  'world-of-warcraft-recent-digital-comics', // Recent publisher comics: https://worldofwarcraft.blizzard.com/en-us/news/
+ ]);
+ const ongoingComicText=slug=>ongoingComicSources.has(slug)?' · <span class="comic-ongoing-text">Ongoing</span>':'';
  let catalogQuery='', catalogFilter='', catalogSort='';
  function filterComicCatalog(){
   const list=content.querySelector('.source-pack-results');
@@ -146,7 +160,7 @@
     '<button type="button" class="source-catalog-action" data-comic-add="'+esc(s.slug)+'" aria-label="'+esc('Add '+s.title)+'"><span>Add</span></button>';
    const cover=s.cover?'<figure class="source-catalog-art"><div><img src="'+esc(s.cover)+'" alt="'+esc(s.title)+' issue cover" loading="lazy" decoding="async" onerror="this.closest(\'figure\').remove()"></div></figure>':'';
    const count=s.count?plural(Number(s.count),'issue'):'Issue count not yet checked';
-   return '<li data-index="'+index+'" data-year="'+Number(s.run_year||0)+'" data-added="'+(s.added?'yes':'')+'" data-tone="'+(s.format==='PDF'?'violet':'mint')+'" data-match="'+esc([s.title,host,s.description,s.license,s.run_year].join(' ').toLowerCase())+'"><div class="source-catalog-content">'+cover+'<div class="source-catalog-kicker"><span>'+kind+'</span>'+freeComicTag(s)+'</div><strong class="source-catalog-name">'+esc(s.title)+'</strong>'+downloadIssueTag(s,true)+'<small class="source-catalog-host">'+esc(host)+'</small><p class="source-catalog-description">'+esc(s.description)+'</p>'+catalogIssueNotices(s)+'</div><div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>'+count+'</b><span class="source-catalog-year" title="Series start year">· '+(s.run_year?'Started '+esc(s.run_year):'Year unknown')+'</span></div></div>'+action+'</div></li>';
+   return '<li data-index="'+index+'" data-year="'+Number(s.run_year||0)+'" data-added="'+(s.added?'yes':'')+'" data-tone="'+(s.format==='PDF'?'violet':'mint')+'" data-match="'+esc([s.title,host,s.description,s.license,s.run_year].join(' ').toLowerCase())+'"><div class="source-catalog-content">'+cover+'<div class="source-catalog-kicker"><span>'+kind+'</span>'+freeComicTag(s)+'</div><strong class="source-catalog-name">'+esc(s.title)+'</strong>'+downloadIssueTag(s,true)+'<small class="source-catalog-host">'+esc(host)+'</small><p class="source-catalog-description">'+esc(s.description)+'</p>'+catalogIssueNotices(s)+'</div><div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>'+count+'</b><span class="source-catalog-year" title="Series start year">· '+(s.run_year?'Started '+esc(s.run_year):'Year unknown')+ongoingComicText(s.slug)+'</span></div></div>'+action+'</div></li>';
   }).join('');
   content.innerHTML='<section class="source-pack-page" aria-labelledby="source-pack-title"><a class="source-detail-back" href="/admin/sources/comics">← All sources</a><div class="source-list-header"><div><h1 id="source-pack-title">Source Catalog</h1><p><strong>'+total+'</strong> issues across <strong>'+sources.length+'</strong> comic sources</p></div><div class="source-catalog-layout" role="group" aria-label="Catalog layout">'+control('grid',grid,'Grid')+control('list',list,'List')+'</div></div><div class="source-filter-row"><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…" value="'+esc(catalogQuery)+'"><select data-comic-filter aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option></select></div>'+tabs('/admin/sources/catalog',catalog)+'<div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite"></p><div class="source-catalog-tools"><select data-comic-order aria-label="Sort source catalog"><option value="">Recently added</option><option value="new">Start year: newest first</option><option value="old">Start year: oldest first</option></select></div></div><p role="status" data-comic-status></p><ul class="source-pack-results" data-layout="'+layout+'">'+rows+'</ul></section>';
   content.querySelector('[data-comic-filter]').value=catalogFilter;
