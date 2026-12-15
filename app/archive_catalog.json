@@ -2949,5 +2949,211 @@
     ]
   ],
   "catalog_batch": "2026-12-15T16:45:31Z"
+},
+{
+  "name": "Retro Gamer",
+  "item": "retro-gamer-ultimate-collection",
+  "category": "Computing & Gaming",
+  "description": "British retro gaming magazine covering classic systems, game history and interviews. Six checked later issues; incomplete early scans excluded.",
+  "latest_issue_year": 2025,
+  "issues": [
+    [
+      "Issue #123",
+      "2013-12",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 123.pdf"
+    ],
+    [
+      "Issue #171",
+      "2017-08",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 171.pdf"
+    ],
+    [
+      "Issue #200",
+      "",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 200.pdf"
+    ],
+    [
+      "Issue #232",
+      "",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 232.pdf"
+    ],
+    [
+      "Issue #252",
+      "",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 252.pdf"
+    ],
+    [
+      "Issue #275",
+      "2025-07",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 275.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:52:54Z"
+},
+{
+  "name": "Popular Photography",
+  "item": "popular-photography-2009-2013-in-complete",
+  "category": "History & Culture",
+  "description": "U.S. photography magazine with camera reviews, gear tests and shooting advice. Five selected issues from 2007 to 2010.",
+  "latest_issue_year": 2010,
+  "issues": [
+    [
+      "2007-05",
+      "2007-05",
+      "popular-photography-2009-2013-in-complete",
+      "Popular.Photography.and.Imaging.Magazine.71-05.-.May.2007.-.Big.How-To.Issue.pdf"
+    ],
+    [
+      "2009-01",
+      "2009-01",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - 2009.01 (Malestrom).pdf"
+    ],
+    [
+      "2009-02",
+      "2009-02",
+      "popular-photography-2009-2013-in-complete",
+      "Popular.Photography.Magazine.73-02.-.Feb.2009.-.New.Nikon.pdf"
+    ],
+    [
+      "2009-08",
+      "2009-08",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - August 2009 (Malestrom).pdf"
+    ],
+    [
+      "2010-09",
+      "2010-09",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography 2010-09.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:52:54Z"
+},
+{
+  "name": "Hot Rod",
+  "item": "pub_hot-rod",
+  "category": "Business & Trades",
+  "description": "Classic and modern hot rods, with project builds, performance upgrades and drag racing.",
+  "latest_issue_year": 2016,
+  "issues": [
+    [
+      "Hot Rod · 2015-10",
+      "2015-10",
+      "hot-rod-2015-10",
+      "hot-rod-2015-10.pdf"
+    ],
+    [
+      "Hot Rod · 2015-11",
+      "2015-11",
+      "hot-rod-2015-11",
+      "hot-rod-2015-11.pdf"
+    ],
+    [
+      "Hot Rod · 2016-01",
+      "2016-01",
+      "hot-rod-2016-01",
+      "hot-rod-2016-01.pdf"
+    ],
+    [
+      "Hot Rod · 2016-02",
+      "2016-02",
+      "hot-rod-2016-02",
+      "hot-rod-2016-02.pdf"
+    ],
+    [
+      "Hot Rod · 2016-04",
+      "2016-04",
+      "hot-rod-2016-04",
+      "hot-rod-2016-04.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:52:54Z"
+},
+{
+  "name": "BYTE",
+  "item": "byte-magazine",
+  "category": "Computing & Gaming",
+  "description": "Early personal computing, from homebrew microcomputers to hands-on programming and hardware.",
+  "latest_issue_year": 1976,
+  "issues": [
+    [
+      "BYTE · 1975-09",
+      "1975-09",
+      "byte-magazine-1975-09",
+      "1975_09_BYTE_00-01_The_Worlds_Greatest_Toy.pdf"
+    ],
+    [
+      "BYTE · 1975-10",
+      "1975-10",
+      "byte-magazine-1975-10",
+      "1975_10_BYTE_00-02_Build_a_Graphics_Display.pdf"
+    ],
+    [
+      "BYTE · 1975-11",
+      "1975-11",
+      "byte-magazine-1975-11",
+      "1975_11_BYTE_00-03_Is_This_Next.pdf"
+    ],
+    [
+      "BYTE · 1975-12",
+      "1975-12",
+      "byte-magazine-1975-12",
+      "1975_12_BYTE_00-04_Assembling_an_Altair.pdf"
+    ],
+    [
+      "BYTE · 1976-01",
+      "1976-01",
+      "byte-magazine-1976-01",
+      "1976_01_BYTE_00-05_Build_a_Light_Pen.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:52:54Z"
+},
+{
+  "name": "Compute!",
+  "item": "compute-magazine",
+  "category": "Computing & Gaming",
+  "description": "Hands-on home computing with type-in programs, reviews and tutorials for early personal computers.",
+  "latest_issue_year": 1986,
+  "issues": [
+    [
+      "Compute! #002 · January/February 1980",
+      "1980-01",
+      "1980-01-compute-magazine",
+      "Compute_Issue_002_1980_Jan_Feb.pdf"
+    ],
+    [
+      "Compute! #047 · 1984-04",
+      "1984-04",
+      "Compute_47_April_1984_U",
+      "Compute_47_April_1984_U.pdf"
+    ],
+    [
+      "Compute! #059 · 1985-04",
+      "1985-04",
+      "Compute_Issue_059_Vol._7_No.4_April_1985",
+      "Compute_Issue_059_Vol._7_No.4_April_1985.pdf"
+    ],
+    [
+      "Compute! #065 · 1985-10",
+      "1985-10",
+      "Compute_Issue_065_Vol._7_No.10_October_1985",
+      "Compute_Issue_065_Vol._7_No.10_October_1985.pdf"
+    ],
+    [
+      "Compute! #068 · 1986-01",
+      "1986-01",
+      "Compute_Issue_068_Vol._8_No._1_January_1986",
+      "Compute_Issue_068_Vol._8_No._1_January_1986.pdf"
+    ]
+  ],
+  "catalog_batch": "2026-12-15T16:52:54Z"
 }
 ]
