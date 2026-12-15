@@ -85,6 +85,28 @@ class CuratedTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 feed.validate(manifest(1,bad),LABELS,BASE_TIME,2)
 
+    def test_73_magazine_requires_exact_issue_date_and_holiday_path(self):
+        source=curated('73 Magazine')
+        source.update(url=feed.SEVENTY_THREE_ARCHIVE,latest_issue_year=2003)
+        source.pop('pdf_hosts')
+        source['issues']=[
+            dict(title='1960 October',date='1960-10',url='https://archive.org/download/73-magazine-1960-10/10_October_1960.pdf'),
+            dict(title='1960 November',date='1960-11',url='https://archive.org/download/73-magazine-1960-11/11_November_1960.pdf'),
+            dict(title='Holiday 1976',date='1976',url='https://archive.org/download/73Magazineholiday1976/73Magazine197613.pdf'),
+            dict(title='2003 August',date='2003-08',url='https://archive.org/download/73-magazine-2003-08/08_August_2003.pdf'),
+            dict(title='2003 September',date='2003-09',url='https://archive.org/download/73-magazine-2003-09/09_September_2003.pdf'),
+        ]
+        feed.validate(manifest(1,source),LABELS,BASE_TIME,2)
+        for i,key,value in (
+            (0,'date','1960-09'), (0,'date','1960-10-01'),
+            (2,'url','https://archive.org/download/73Magazineholiday1976/other.pdf'),
+            (2,'date','1976-12'), (4,'url','https://archive.org/download/unrelated/09_September_2003.pdf'),
+        ):
+            broken=copy.deepcopy(source)
+            broken['issues'][i][key]=value
+            with self.subTest(i=i,key=key,value=value),self.assertRaises(ValueError):
+                feed.validate(manifest(1,broken),LABELS,BASE_TIME,2)
+
     def test_precise_and_partial_dates_and_explicit_publisher_hosts(self):
         source=curated()
         _,rows=feed.validate(manifest(1,entry('Legacy'),source),LABELS,BASE_TIME,2)
