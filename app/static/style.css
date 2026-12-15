@@ -660,3 +660,22 @@ html:has(.library-shared){scrollbar-gutter:stable}
 .source-select-checkbox input{inline-size:1.1rem;block-size:1.1rem;accent-color:var(--accent,#9bd9ad)}
 .source-multiple-tools [hidden],.source-select-checkbox[hidden],.source-multiple-active .source-catalog-action:not(.is-added){display:none!important}
 .source-multiple-active .source-catalog-footer{flex-wrap:wrap}
+
+
+/* Magazine title only: keep the primary task up front on a phone. */
+.library-title-mobile-actions{display:none}
+@media(max-width:640px){
+ .library-title-head .library-title-desktop-actions,.library-title-head .library-title-desktop-settings{display:none}
+ .library-title-mobile-actions{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.5rem;margin-top:.08rem}
+ .library-title-add,.library-title-more>summary{display:inline-flex;min-height:44px;box-sizing:border-box;align-items:center;justify-content:center;gap:.32rem;padding:.36rem .59rem;border:1px solid var(--line);border-radius:6px;font-weight:650;font-size:.83rem;line-height:1.24;color:var(--text);text-decoration:none}
+ .library-title-add{color:var(--accent);background:#1d3430;border-color:#35534b}
+ .library-title-more>summary{cursor:pointer;list-style:none}
+ .library-title-more>summary::-webkit-details-marker{display:none}
+ .library-title-more[open]{flex:1 0 100%}
+ .library-title-more[open]>summary span{transform:rotate(180deg)}
+ .library-title-more:not([open]) nav{display:none}
+ .library-title-more nav{display:grid;margin:.35rem 0 .1rem;border:1px solid var(--line);border-radius:6px;background:var(--panel,#171e24)}
+ .library-title-more nav a{display:flex;align-items:center;min-height:44px;padding:.3rem .7rem;color:var(--text);font-size:.86rem;text-decoration:none;overflow-wrap:anywhere}
+ .library-title-more nav a+a{border-top:1px solid var(--line)}
+ .library-title-add:focus-visible,.library-title-more a:focus-visible,.library-title-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+}

@@ -1641,11 +1641,18 @@ def set_all_auto_downloads(x:AutoDownloadIn):
 def retired_title_auto_download(pid:int):
     raise HTTPException(410,'Use the global Automatic downloads switch')
 
-def dismiss_history(status):
+def dismiss_history(*statuses):
     # Dismiss history entries without deleting jobs, downloaded files or issue records.
     with connect(DB,timeout=30) as c:
-        cleared=c.execute('UPDATE jobs SET history_hidden=1 WHERE status=? AND history_hidden=0',(status,)).rowcount
+        slots=','.join('?' for _ in statuses)
+        cleared=c.execute(f'UPDATE jobs SET history_hidden=1 WHERE status IN ({slots}) AND history_hidden=0',statuses).rowcount
     return {'cleared':cleared}
+
+@app.post('/api/jobs/clear-history')
+def clear_download_history():
+    magazines=dismiss_history('complete','cancelled','canceled')
+    comics=saved_comic_count.retry_tracker.clear('history')
+    return {'cleared': magazines['cleared']+comics['cleared']}
 
 @app.post('/api/jobs/clear-completed')
 def clear_completed():
@@ -1658,7 +1665,9 @@ def retry_failed_jobs():
 
 @app.post('/api/jobs/clear-failed')
 def clear_failed():
-    return dismiss_history('failed')
+    magazines=dismiss_history('failed')
+    comics=saved_comic_count.retry_tracker.clear('failed')
+    return {'cleared': magazines['cleared']+comics['cleared']}
 
 def auto_clear_completed_enabled():
     return bool(sql("SELECT 1 FROM settings WHERE key='auto_clear_completed_downloads' AND value='1'",one=True))

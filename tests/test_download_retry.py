@@ -71,6 +71,31 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(self.status(hidden)['status'],'failed')
         self.assertEqual(self.status(downloaded)['status'],'failed')
 
+    def test_clear_history_hides_terminal_downloads_in_both_stores(self):
+        terminal=('complete','cancelled','canceled')
+        failed=('failed',)
+        current=('queued','downloading','processing','paused','interrupted')
+        magazines={status:self.magazine(status,already=(status=='complete')) for status in terminal+failed+current}
+        comics={status:self.comic(status) for status in terminal+failed+current}
+        headers={'Origin':'http://localhost'}
+        with patch.object(m,'queue_paused',True),signed_in() as client:
+            self.assertEqual(client.post('/api/jobs/clear-history',headers=headers).json(),{'cleared':6})
+            self.assertEqual(m.sql('SELECT history_hidden FROM jobs WHERE id=?',(magazines['failed'],),one=True)['history_hidden'],0)
+            self.assertIn('failed',{job['status'] for job in self.tracker.listing()})
+            self.assertEqual(client.post('/api/jobs/clear-failed',headers=headers).json(),{'cleared':2})
+            self.assertEqual(client.post('/api/jobs/clear-failed',headers=headers).json(),{'cleared':0})
+            self.assertEqual(client.post('/api/jobs/clear-history',headers=headers).json(),{'cleared':0})
+            self.assertEqual(client.post('/api/jobs/retry-failed',headers=headers).json(),{'queued':0})
+        self.assertTrue((self.path/'saved.pdf').is_file())
+        for status in terminal+failed+current:
+            self.assertEqual(m.sql('SELECT status,history_hidden FROM jobs WHERE id=?',(magazines[status],),one=True),
+                             {'status':status,'history_hidden':int(status in terminal+failed)})
+        with self.tracker.db() as db:
+            for status in terminal+failed+current:
+                row=db.execute('SELECT status,hidden FROM jobs WHERE id=?',(comics[status],)).fetchone()
+                self.assertEqual(tuple(row),(status,int(status in terminal+failed)))
+        self.assertEqual({job['status'] for job in self.tracker.listing()},set(current))
+
     def test_three_workers_and_processing_finish_before_retry(self):
         rows=[self.magazine('queued') for _ in range(3)]
         started=[threading.Event() for _ in rows]
