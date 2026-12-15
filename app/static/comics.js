@@ -24,8 +24,8 @@
   download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4'
  };
  const icon = key => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[key]+'"/></svg>';
- let transferring=new Map(), transferPoll;
- const activeJob=job=>['queued','downloading'].includes(job.status);
+ let transferring=new Map(), transferPoll, bulkNotice='', bulkLink=false;
+ const activeJob=job=>['queued','downloading','paused'].includes(job.status);
  function issueAction(issue){
   const action=issue.saved
    ? '<a class="pub-text-action" href="'+library+'/'+issue.number+'/read" aria-label="'+esc('Read '+issue.title)+'">'+icon('read')+'<span>Read</span></a>'
@@ -208,7 +208,27 @@
    extra:downloadIssueTag(series,true)
   })).join('')||(tokens.length?'<div class="empty">No matching comics.</div>':'<div class="empty">No comic sources added yet. <a href="'+catalog+'">Browse the Source Catalog</a>.</div>');
  }
+ const bulkIssues=series=>(series?.issues||[]).filter(issue=>!issue.saved&&!transferring.has(issue.number));
+ function syncComicBulk(series){
+  const button=content.querySelector('[data-comic-bulk]');
+  if(!button)return;
+  const count=bulkIssues(series).length;
+  button.disabled=busy||!count;
+  button.querySelector('span').textContent='Download All'+(count?' ('+count+')':'');
+  button.title=count?'Queues newest first, one download at a time':'No more downloadable issues for this title';
+ }
+ function renderBulkNotice(){
+  const msg=content.querySelector('[data-comic-status]');
+  if(!msg)return;
+  msg.textContent=bulkNotice;
+  if(bulkLink){
+   const link=document.createElement('a');
+   link.href='/downloads';link.textContent='View Downloads';
+   msg.append(' ',link);
+  }
+ }
  function renderComicIssues(series){
+  syncComicBulk(series);
   const tokens=searchTokens(discoverQuery),issues=series.issues.filter(i=>tokens.every(t=>issueSearchText(i).includes(t)));
   const number=i=>i.issue_number||i.number;
   issues.sort((a,b)=>comicIssueSort==='az'?a.title.localeCompare(b.title):comicIssueSort==='old'?number(a)-number(b):number(b)-number(a));
@@ -254,9 +274,10 @@
   }else if(!current||!current.added) content.innerHTML='<h1>Comic series not found</h1><p><a href="'+catalog+'">Browse comic sources</a></p>';
   else{
    const bytes=current.issues.reduce((sum,i)=>sum+Number(i.size_bytes||0),0);
-   content.innerHTML='<div class="publication-page comics-page"><a class="pub-back" href="'+common+'">← Discover comics</a><div class="pub-heading"><div><h1>'+esc(current.title)+'</h1><p>'+esc(current.description)+'</p><p>'+plural(current.count,'issue')+' · '+current.saved+' saved'+(current.saved?' · '+formatSize(bytes):'')+'</p><div class="pub-info-line"><span>'+esc(current.run_year)+' run · '+esc(current.license)+'</span>'+downloadIssueTag(current,true)+'<a href="'+esc(current.source)+'">Publisher &amp; credits</a></div></div></div><div class="pub-toolbar"><input type="search" class="search" id="search" aria-label="Search this series" placeholder="Search issues…" maxlength="300" value="'+esc(discoverQuery)+'"><select id="sort" aria-label="Sort issues">'+comicIssueOptions.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></div><p role="status" data-comic-status></p><ul id="cards" class="pub-issues" aria-label="Issues"></ul></div>';
+   content.innerHTML='<div class="publication-page comics-page"><a class="pub-back" href="'+common+'">← Discover comics</a><div class="pub-heading"><div><h1>'+esc(current.title)+'</h1><p>'+esc(current.description)+'</p><p>'+plural(current.count,'issue')+' · '+current.saved+' saved'+(current.saved?' · '+formatSize(bytes):'')+'</p><div class="pub-info-line"><span>'+esc(current.run_year)+' run · '+esc(current.license)+'</span>'+downloadIssueTag(current,true)+'<a href="'+esc(current.source)+'">Publisher &amp; credits</a></div></div><button type="button" class="pub-text-action pub-bulk" data-comic-bulk>'+icon('download')+'<span>Download All</span></button></div><div class="pub-toolbar"><input type="search" class="search" id="search" aria-label="Search this series" placeholder="Search issues…" maxlength="300" value="'+esc(discoverQuery)+'"><select id="sort" aria-label="Sort issues">'+comicIssueOptions.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></div><p role="status" data-comic-status></p><ul id="cards" class="pub-issues" aria-label="Issues"></ul></div>';
    content.querySelector('#sort').value=comicIssueSort;
    renderComicIssues(current);
+   renderBulkNotice();
   }
  }
  const inDiscovery=!inCatalog&&!inLibrary&&!inSources&&!inFiles;
@@ -296,9 +317,31 @@
  content.addEventListener('click',async event=>{
   const view=event.target.closest('[data-comic-layout]');
   if(view&&!busy&&!multiple?.running){layout=view.dataset.comicLayout;try{localStorage.setItem(layoutKey,layout);}catch{} render();content.querySelector('[data-comic-layout="'+layout+'"]')?.focus();return;}
+  const bulk=event.target.closest('[data-comic-bulk]');
+  if(bulk){
+   const series=allSeries().find(s=>s.slug===slug);
+   const count=bulkIssues(series).length;
+   if(busy||!count||!confirm('Queue all '+count+' available issues for this title, including those outside your current filters? Comic downloads run one at a time, newest first.'))return;
+   busy=true;bulkNotice='Queuing comic issues…';bulkLink=false;
+   syncComicBulk(series);renderBulkNotice();
+   try{
+    const result=await request(api+'/series/'+encodeURIComponent(slug)+'/download-all','POST');
+    for(const number of result.numbers)transferring.set(number,'queued');
+    bulkNotice=result.queued?plural(result.queued,'issue')+' queued.':'No more issues to queue.';
+    bulkLink=result.queued>0;
+    try{live=await request(api);}catch{}
+   }catch(error){bulkNotice=error.message;}
+   finally{
+    busy=false;
+    const current=allSeries().find(s=>s.slug===slug);
+    if(current?.added)renderComicIssues(current);
+    renderBulkNotice();updateBadges();scheduleTransfers();
+   }
+   return;
+  }
   const button=event.target.closest('[data-comic-scan],[data-comic-save],[data-comic-add]');
   if(!button||busy||multiple?.active)return;
-  busy=true;multiple?.sync();
+  busy=true;bulkNotice='';bulkLink=false;multiple?.sync();
   const msg=content.querySelector('[data-comic-status]');
   const number=button.dataset.comicSave, add=button.dataset.comicAdd;
   button.disabled=true;
@@ -316,7 +359,7 @@
     content.querySelector('[data-comic-status]').textContent=number?'Issue already saved.':add?plural(result.count,'issue')+' added to Discovery. No files were downloaded.':plural(live.count,'episode')+' found. No files were downloaded.';
    }
   }catch(error){msg.textContent=error.message;button.disabled=false;}
-  finally{busy=false;multiple?.sync();}
+  finally{busy=false;multiple?.sync();if(inDiscovery&&!discoveryOverview)syncComicBulk(allSeries().find(s=>s.slug===slug));}
  });
  function scheduleTransfers(delay=1000){
   clearTimeout(transferPoll);
@@ -326,6 +369,7 @@
   try{
    const jobs=await request(api+'/transfers');
    const next=new Map(jobs.filter(activeJob).map(job=>[job.number,job.status]));
+   if(!live){transferring=next;return;}
    if(!busy&&!multiple?.running&&live&&JSON.stringify([...next])!==JSON.stringify([...transferring])){
     const completed=[...transferring.keys()].some(number=>!next.has(number));
     transferring=next;

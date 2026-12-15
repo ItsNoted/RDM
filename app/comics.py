@@ -233,6 +233,31 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
         if path_for(number).is_file(): return {'filename':filename(number),'saved':True}
         return tracker.enqueue(number,row['title'],row['pages']+2,lambda progress: save_impl(number,row,progress))
 
+    @app.post('/api/comics/series/{slug}/download-all')
+    def download_all_comics(slug: str):
+        if slug == SLUG:
+            rows = index()
+            if not rows:
+                raise HTTPException(404, 'Comic series not found')
+            entries = [
+                (row['number'], row['title'], row['pages']+2,
+                 lambda progress, r=row: save_impl(r['number'], r, progress),
+                 lambda n=row['number']: path_for(n).is_file())
+                for row in reversed(rows)
+            ]
+        else:
+            chosen = next((s for s in pdf_series() if s['slug']==slug and s['added']), None)
+            if chosen is None:
+                raise HTTPException(404, 'Comic series not found')
+            rows = sorted(chosen['issues'], key=lambda i: (i['issue_number'], i['number']), reverse=True)
+            entries = [
+                (i['number'], i['title'], 100,
+                 lambda progress, issue=i: comic_pdf.save(issue, fetch, progress),
+                 lambda issue=i: issue['dest'].is_file())
+                for i in rows
+            ]
+        return tracker.enqueue_batch(entries)
+
     def save_impl(number,row,progress):
         tmp=None
         try:
