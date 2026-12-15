@@ -301,7 +301,7 @@ def validate_url(url):
     for a in socket.getaddrinfo(u.hostname,u.port or (443 if u.scheme=='https' else 80),type=socket.SOCK_STREAM):
         if not ipaddress.ip_address(a[4][0]).is_global: raise ValueError('Private or reserved addresses are blocked.')
 
-def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False, allowed_url=None):
+def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False, allowed_url=None, archive_download=False):
     s=requests.Session(); s.trust_env=False
     origin=(urlparse(url).scheme,urlparse(url).netloc)
     try:
@@ -309,7 +309,8 @@ def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False, allowe
             if allowed_url is not None and not allowed_url(url):
                 raise ValueError('Unexpected archive redirect')
             validate_url(url)
-            r=s.get(url,stream=True,timeout=timeout,allow_redirects=False,headers={'User-Agent':'MDM/0.1 personal magazine manager','Accept-Encoding':'identity'})
+            request_timeout=(timeout[0],60) if archive_download and nintendo_power.archive_file_stream(url) else timeout
+            r=s.get(url,stream=True,timeout=request_timeout,allow_redirects=False,headers={'User-Agent':'MDM/0.1 personal magazine manager','Accept-Encoding':'identity'})
             if r.is_redirect:
                 url=urljoin(url,r.headers['Location']); r.close()
                 if no_redirects or (same_origin and (urlparse(url).scheme,urlparse(url).netloc)!=origin):
@@ -318,6 +319,12 @@ def fetch(url, *, timeout=(12,25), same_origin=False, no_redirects=False, allowe
             r.raise_for_status(); return r
         raise ValueError('Too many redirects')
     except: s.close(); raise
+
+def fetch_download(url, **options):
+    if nintendo_power.archive_file_stream(url):
+        options['archive_download']=True
+    return fetch(url,**options)
+
 
 def html(r):
     data=bytearray()
@@ -396,7 +403,7 @@ def download(jid, iid, dest, event):
             if automatic or item['catalog_only']:
                 raise ValueError('This unverified source only supports manual downloads of public PDFs')
             target=archive_source_review.download_target(src['url'],item['url'])
-            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            r=fetch(target,archive_download=True,allowed_url=nintendo_power.archive_host)
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
                 raise ValueError('Archive did not return a public PDF')
@@ -406,7 +413,7 @@ def download(jid, iid, dest, event):
                 raise ValueError('This unverified archive PDF is not available for this download')
             identifier=source['paths'][item['url']]
             target=nintendo_power.public_pdf(fetch,(identifier,),MAX) if identifier else item['url']
-            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            r=fetch(target,archive_download=True,allowed_url=nintendo_power.archive_host)
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
                 raise ValueError('Archive did not return a direct PDF')
@@ -414,14 +421,14 @@ def download(jid, iid, dest, event):
             if automatic or item['url']!=item['page']:
                 raise ValueError('Nintendo Power only supports manually requested archive downloads')
             target=nintendo_power.download_url(fetch,item['page'],MAX)
-            r=fetch(target,allowed_url=nintendo_power.archive_host)
+            r=fetch(target,archive_download=True,allowed_url=nintendo_power.archive_host)
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
                 raise ValueError('Archive did not return a direct PDF')
         elif dlarc:
-            r=fetch(item['url'],allowed_url=lambda candidate:catalog_feed.dlarc_download_matches(indexed,item['url'],candidate))
+            r=fetch(item['url'],archive_download=True,allowed_url=lambda candidate:catalog_feed.dlarc_download_matches(indexed,item['url'],candidate))
         else:
-            r=fetch(item['url'],no_redirects=True) if strict else fetch(item['url'])
+            r=fetch_download(item['url'],no_redirects=True) if strict else fetch_download(item['url'])
         if strict and r.url!=item['url'] and not (dlarc and catalog_feed.dlarc_download_matches(indexed,item['url'],r.url)):
             r.close(); raise ValueError('Unexpected publisher redirect')
         if 'html' in r.headers.get('Content-Type','').lower():
@@ -440,7 +447,7 @@ def download(jid, iid, dest, event):
                     link=next((a for a in soup.select('a[href]') if 'get your free pdf' in a.get_text(' ',strip=True).lower() or urlparse(a['href']).path.lower().endswith('.pdf')),None)
                     if not link: raise ValueError('No public PDF link found on download page')
                     target=urljoin(r.url,link['href'])
-            r=fetch(target)
+            r=fetch_download(target)
             if hosted_id and ('html' in r.headers.get('Content-Type','').lower() or urlparse(r.url).netloc!='drive.usercontent.google.com'):
                 r.close()
                 raise ValueError('Google Drive requires a browser for this file or did not return a PDF')

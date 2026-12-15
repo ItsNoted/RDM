@@ -19,6 +19,15 @@ def archive_host(url):
             and (p.hostname == 'archive.org' or bool(re.fullmatch(r'[a-z0-9.-]+\.archive\.org', p.hostname or ''))))
 
 
+def archive_file_stream(url):
+    if not archive_host(url):
+        return False
+    p=urlsplit(url)
+    if p.hostname in {'archive.org','www.archive.org'}:
+        return bool(re.fullmatch(r'/download/[^/]+/.+',p.path))
+    return bool(re.fullmatch(r'/(?:[0-9]{1,3}/)?items/[^/]+/.+',p.path))
+
+
 def download_url(fetch, page, max_bytes):
     return public_pdf(fetch,ITEMS.get(page, ()),max_bytes)
 

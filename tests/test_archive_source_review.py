@@ -210,7 +210,7 @@ class ArchiveSourceReviewTests(TestCase):
             with patch.object(review,'download_target',return_value=pdf) as resolve, patch.object(m,'fetch',return_value=File()) as fetch:
                 m.download(jid,issue,dest,Event())
                 resolve.assert_called_once_with(p,row.url)
-                fetch.assert_called_once_with(pdf,allowed_url=m.nintendo_power.archive_host)
+                fetch.assert_called_once_with(pdf,archive_download=True,allowed_url=m.nintendo_power.archive_host)
                 saved=m.sql('SELECT local_path,rights,free,pages FROM issues WHERE id=?',(issue,),True)
                 self.assertEqual((saved['rights'],saved['free'],saved['pages']),('',0,1))
                 self.assertEqual(Path(saved['local_path']).read_bytes(),content)

@@ -118,7 +118,9 @@ def downloadable(issue, fetch):
         if not file_id or not allowed(href,slug,mediafire=True) or '/'+file_id[1]+'/' not in urlsplit(href).path:
             raise ValueError('The publisher link no longer offers a PDF download')
         return fetch(href,allowed_url=lambda u:allowed(u,slug,mediafire=True),timeout=(7,18))
-    return fetch(url,allowed_url=lambda u:allowed(u,slug,hosts=issue.get('hosts')),timeout=(7,18))
+    from nintendo_power import archive_file_stream
+    archive_options={'archive_download':True} if archive_file_stream(url) else {}
+    return fetch(url,allowed_url=lambda u:allowed(u,slug,hosts=issue.get('hosts')),timeout=(7,18),**archive_options)
 
 @contextmanager
 def verified_document(path, expected=None):
