@@ -1744,6 +1744,60 @@
           "title": "Phage Invaders!"
         }
       ]
+    },
+    {
+      "slug": "mission-meerkat",
+      "catalog_id": 61,
+      "title": "Mission MeerKAT",
+      "run_year": 2009,
+      "source": "https://www.sarao.ac.za/outreach/mission-meerkat/",
+      "description": "Aspiring reporter Hannah discovers how the MeerKAT telescope listens to the universe from South Africa’s Karoo. All six English issues from the South African Radio Astronomy Observatory. Comics and cover by Jive Media Africa for SKA South Africa.",
+      "license": "Publisher-hosted PDFs (individual rights notices apply); issue 4 cover by Jive Media Africa for SKA South Africa, CC BY-NC-ND 4.0 (https://creativecommons.org/licenses/by-nc-nd/4.0/), resized only.",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/mission-meerkat.webp",
+      "hosts": [
+        "www.sarao.ac.za"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "pages": 5,
+          "url": "https://www.sarao.ac.za/wp-content/uploads/2016/07/mission_meerkat_eng.pdf",
+          "title": "Mission MeerKAT No. 1"
+        },
+        {
+          "issue_number": 2,
+          "pages": 5,
+          "url": "https://www.sarao.ac.za/wp-content/uploads/2016/07/mission_meerkat2_eng.pdf",
+          "title": "Mission MeerKAT No. 2"
+        },
+        {
+          "issue_number": 3,
+          "pages": 7,
+          "url": "https://www.sarao.ac.za/wp-content/uploads/2016/07/mission_meerkat3_eng.pdf",
+          "title": "Mission MeerKAT No. 3"
+        },
+        {
+          "issue_number": 4,
+          "pages": 7,
+          "url": "https://www.sarao.ac.za/wp-content/uploads/2018/07/mission_meerkat4_eng_red.pdf",
+          "title": "Mission MeerKAT No. 4"
+        },
+        {
+          "issue_number": 5,
+          "pages": 7,
+          "url": "https://www.sarao.ac.za/wp-content/uploads/2018/07/mission_-meerkat5_eng_red.pdf",
+          "title": "Mission MeerKAT No. 5"
+        },
+        {
+          "issue_number": 6,
+          "pages": 7,
+          "url": "https://www.sarao.ac.za/wp-content/uploads/2026/03/Mission-MeerKAT-6-WEB.pdf",
+          "title": "Mission MeerKAT No. 6"
+        }
+      ]
     }
   ]
 }
