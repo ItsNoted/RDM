@@ -89,6 +89,37 @@ class Transfers:
             self.pending.put((jid,total,run))
         return {"id": jid}
 
+    def enqueue_batch(self, entries):
+        """Queue a complete bounded title in one transaction and preserve worker order."""
+        entries = list(entries)
+        if any(not 1 <= total <= 300 for _, _, total, _, _ in entries):
+            raise ValueError("Invalid page count")
+        with self.lock:
+            with self.db() as db:
+                db.execute('BEGIN IMMEDIATE')
+                active = {r[0] for r in db.execute(
+                    "SELECT number FROM jobs WHERE status IN ('queued','downloading','paused')")}
+                missing = []
+                for number, title, total, run, saved in entries:
+                    if number not in active and not saved():
+                        missing.append((number, title, total, run))
+                        active.add(number)
+                # A verified title can contain up to 100 issues. Submit it atomically
+                # or ask the user to wait for capacity instead of silently cutting it off.
+                pending = db.execute("SELECT count(*) FROM jobs WHERE status='queued'").fetchone()[0]
+                if missing and pending + len(missing) > 200:
+                    raise HTTPException(429, "The comic queue is too full for this title. Try again when some downloads finish.")
+                jobs = []
+                for number, title, total, run in missing:
+                    jid = db.execute(
+                        "INSERT INTO jobs(number,title,status,pages,total,created,retry_state) VALUES(?,?,'queued',0,?,?,1)",
+                        (number, title, total, time.time())).lastrowid
+                    jobs.append((jid, total, run))
+            for job in jobs:
+                self.pending.put(job)
+        return {"queued": len(jobs), "skipped": len(entries)-len(jobs),
+                "numbers": [number for number, _, _, _ in missing]}
+
     def has_active(self):
         with self.db() as db:
             return db.execute("SELECT 1 FROM jobs WHERE status IN ('queued','downloading') LIMIT 1").fetchone() is not None
