@@ -1882,6 +1882,534 @@
           "title": "When the Earth Melts: The Story of a Volcano"
         }
       ]
+    },
+    {
+      "slug": "tales-from-stanford-solar",
+      "catalog_id": 64,
+      "title": "Tales from Stanford SOLAR",
+      "run_year": 2015,
+      "source": "https://solar-center.stanford.edu/comics/",
+      "description": "Camilla Corona and Colours O’iris explore sunlight, plasma globes, and the electromagnetic spectrum in five educational comics from the Stanford Solar Center.",
+      "license": "Free official edition from Stanford Solar Center; rights retained",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/tales-from-stanford-solar.webp",
+      "hosts": [
+        "solar-center.stanford.edu"
+      ],
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "What Color is the Sun?",
+          "pages": 14,
+          "url": "https://solar-center.stanford.edu/comics/What-Color-is-the-Sun/What-Color-is-the-Sun-Comic.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "What is Color?",
+          "pages": 8,
+          "url": "https://solar-center.stanford.edu/comics/What-is-Color/What-is-Color.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Secrets in Sunlight",
+          "pages": 25,
+          "url": "https://solar-center.stanford.edu/comics/Secrets-in-Sunlight/Secrets-in-Sunlight.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Light, Energy, and the EM Spectrum",
+          "pages": 24,
+          "url": "https://solar-center.stanford.edu/comics/Light-Energy-EM-Spectrum/Light-Energy-EM-Spectrum.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Plasma Globes: How Do They Work?",
+          "pages": 32,
+          "url": "https://solar-center.stanford.edu/comics/Plasma-Globes/Plasma-Globes.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "elfquest-two-spear",
+      "title": "ElfQuest: Two-Spear",
+      "run_year": 1995,
+      "source": "https://elfquest.com/reading-room/eq-ts/",
+      "description": "The complete five-issue WaRP Graphics miniseries about the Wolfriders’ earlier history. These are the creators’ Reading Room editions.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-two-spear.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 28,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts04.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/ts05.pdf"
+        }
+      ],
+      "catalog_id": 65,
+      "hosts": [
+        "elfquest.com"
+      ]
+    },
+    {
+      "slug": "elfquest-siege-at-blue-mountain",
+      "title": "ElfQuest: Siege at Blue Mountain",
+      "run_year": 1987,
+      "source": "https://elfquest.com/reading-room/eq-sabm/",
+      "description": "All eight issues of the first sequel to the original ElfQuest saga by Wendy and Richard Pini, from the creators’ Reading Room.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-siege-at-blue-mountain.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 32,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 32,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm04.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 32,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm05.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Issue 6",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm06.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "Issue 7",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm07.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Issue 8",
+          "pages": 33,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sabm08.pdf"
+        }
+      ],
+      "catalog_id": 66,
+      "hosts": [
+        "elfquest.com"
+      ]
+    },
+    {
+      "slug": "elfquest-kings-of-the-broken-wheel",
+      "title": "ElfQuest: Kings of the Broken Wheel",
+      "run_year": 1990,
+      "source": "https://elfquest.com/reading-room/eq-kobw/",
+      "description": "All nine issues of the second ElfQuest sequel, following Siege at Blue Mountain. Includes the creators’ revised Reading Room edition of issue 4.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-kings-of-the-broken-wheel.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 33,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 33,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 33,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 42,
+          "url": "https://elfquest.com/wp-content/uploads/2025/05/kobw04rev.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw05.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Issue 6",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw06.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "Issue 7",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw07.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Issue 8",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw08.pdf"
+        },
+        {
+          "issue_number": 9,
+          "title": "Issue 9",
+          "pages": 34,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/kobw09.pdf"
+        }
+      ],
+      "catalog_id": 67,
+      "hosts": [
+        "elfquest.com"
+      ]
+    },
+    {
+      "slug": "elfquest-jink",
+      "title": "ElfQuest: Jink",
+      "run_year": 1994,
+      "source": "https://elfquest.com/reading-room/eq-jk/",
+      "description": "All 12 issues of the original WaRP Graphics science-fiction series set far in ElfQuest’s future. Uses the creators’ Reading Room PDFs.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-jink.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 30,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 28,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk04.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk05.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Issue 6",
+          "pages": 28,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk06.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "Issue 7",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk07.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Issue 8",
+          "pages": 27,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk08.pdf"
+        },
+        {
+          "issue_number": 9,
+          "title": "Issue 9",
+          "pages": 27,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk09.pdf"
+        },
+        {
+          "issue_number": 10,
+          "title": "Issue 10",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk10.pdf"
+        },
+        {
+          "issue_number": 11,
+          "title": "Issue 11",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk11.pdf"
+        },
+        {
+          "issue_number": 12,
+          "title": "Issue 12",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/jk12.pdf"
+        }
+      ],
+      "catalog_id": 68,
+      "hosts": [
+        "elfquest.com"
+      ]
+    },
+    {
+      "slug": "elfquest-the-rebels",
+      "title": "ElfQuest: The Rebels",
+      "run_year": 1994,
+      "source": "https://elfquest.com/reading-room/eq-re/",
+      "description": "All 12 issues of the independent WaRP Graphics spacefaring series set in the same far-future era as ElfQuest: Jink. Uses the creators’ Reading Room PDFs.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-the-rebels.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 30,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb04.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 28,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb05.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Issue 6",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb06.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "Issue 7",
+          "pages": 28,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb07.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Issue 8",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb08.pdf"
+        },
+        {
+          "issue_number": 9,
+          "title": "Issue 9",
+          "pages": 27,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb09.pdf"
+        },
+        {
+          "issue_number": 10,
+          "title": "Issue 10",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb10.pdf"
+        },
+        {
+          "issue_number": 11,
+          "title": "Issue 11",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb11.pdf"
+        },
+        {
+          "issue_number": 12,
+          "title": "Issue 12",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/rb12.pdf"
+        }
+      ],
+      "catalog_id": 69,
+      "hosts": [
+        "elfquest.com"
+      ]
+    },
+    {
+      "slug": "elfquest-shards",
+      "title": "ElfQuest: Shards",
+      "run_year": 1994,
+      "source": "https://elfquest.com/reading-room/eq-sh/",
+      "description": "All 16 issues of the separately published WaRP Graphics series about Cutter and the fight to reclaim the Palace. Uses the creators’ Reading Room PDFs.",
+      "license": "Creator-hosted; rights retained by the creators",
+      "free": true,
+      "verified": true,
+      "optional": true,
+      "cover": "/static/comic-catalog-covers/elfquest-shards.webp",
+      "issues": [
+        {
+          "issue_number": 1,
+          "title": "Issue 1",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh01.pdf"
+        },
+        {
+          "issue_number": 2,
+          "title": "Issue 2",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh02.pdf"
+        },
+        {
+          "issue_number": 3,
+          "title": "Issue 3",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh03.pdf"
+        },
+        {
+          "issue_number": 4,
+          "title": "Issue 4",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh04.pdf"
+        },
+        {
+          "issue_number": 5,
+          "title": "Issue 5",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh05.pdf"
+        },
+        {
+          "issue_number": 6,
+          "title": "Issue 6",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh06.pdf"
+        },
+        {
+          "issue_number": 7,
+          "title": "Issue 7",
+          "pages": 30,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh07.pdf"
+        },
+        {
+          "issue_number": 8,
+          "title": "Issue 8",
+          "pages": 28,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh08.pdf"
+        },
+        {
+          "issue_number": 9,
+          "title": "Issue 9",
+          "pages": 29,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh09.pdf"
+        },
+        {
+          "issue_number": 10,
+          "title": "Issue 10",
+          "pages": 31,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh10.pdf"
+        },
+        {
+          "issue_number": 11,
+          "title": "Issue 11",
+          "pages": 28,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh11.pdf"
+        },
+        {
+          "issue_number": 12,
+          "title": "Issue 12",
+          "pages": 27,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh12.pdf"
+        },
+        {
+          "issue_number": 13,
+          "title": "Issue 13",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh13.pdf"
+        },
+        {
+          "issue_number": 14,
+          "title": "Issue 14",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh14.pdf"
+        },
+        {
+          "issue_number": 15,
+          "title": "Issue 15",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh15.pdf"
+        },
+        {
+          "issue_number": 16,
+          "title": "Issue 16",
+          "pages": 26,
+          "url": "https://elfquest.com/wp-content/uploads/2023/03/sh16.pdf"
+        }
+      ],
+      "catalog_id": 70,
+      "hosts": [
+        "elfquest.com"
+      ]
     }
   ]
 }

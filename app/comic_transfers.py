@@ -55,6 +55,8 @@ class Transfers:
                        error TEXT NOT NULL DEFAULT '', created REAL, hidden INTEGER NOT NULL DEFAULT 0)""")
             if 'retry_state' not in {r[1] for r in db.execute('PRAGMA table_info(jobs)')}:
                 db.execute('ALTER TABLE jobs ADD COLUMN retry_state INTEGER NOT NULL DEFAULT 0')
+            db.execute("CREATE INDEX IF NOT EXISTS idx_comic_jobs_work ON jobs(status,id) WHERE hidden=0 AND status IN ('queued','downloading','paused')")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_comic_jobs_recent_failed ON jobs(created DESC,id DESC) WHERE hidden=0 AND status='failed'")
             db.execute("""UPDATE jobs SET status='interrupted',error='The server restarted.'
                           WHERE status='downloading' OR (status='queued' AND retry_state<>2)""")
 
@@ -251,6 +253,10 @@ class Transfers:
     def listing(self):
         with self.db() as db:
             jobs=[dict(row) for row in db.execute("SELECT id,number,title,status,pages,total,error,created FROM jobs WHERE hidden=0 ORDER BY id DESC")]
+        for job in jobs:
+            event=self.running.get(job['id'])
+            if job['status']=='downloading' and event is not None and event.is_set():
+                job['stopping']=True
         labels=self.labels() if any(job['number']>=10000 for job in jobs) else {}
         return [dict(job,**labels.get(job['number'],{})) for job in jobs]
 

@@ -17,10 +17,12 @@ import comics
 class OptionalComicCatalogTests(TestCase):
     def test_thumbnails_and_counts(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)
-        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(34,210))
+        self.assertEqual((len(catalog),sum(len(s['issues']) for s in catalog)),(41, 277))
         for s in catalog:
             self.assertTrue((comic_catalog.BUNDLE.parent / s['cover'].lstrip('/')).read_bytes().startswith(b'RIFF'))
-            self.assertEqual(comic_catalog.cover_for(s),s['cover'])
+            self.assertEqual(s['cover'],f"/static/comic-catalog-covers/{s['slug']}.webp")
+            self.assertEqual(comic_catalog.cover_for(s),'' if s['slug'] in comic_catalog.INITIALS_ONLY_SLUGS else s['cover'])
+        self.assertEqual({s['catalog_id'] for s in catalog if s['slug'] in comic_catalog.INITIALS_ONLY_SLUGS},set(range(64,71)))
 
     def test_game_runs_are_complete_and_do_not_repeat_existing_pdf_urls(self):
         catalog=comic_catalog.read(comic_catalog.BUNDLE)

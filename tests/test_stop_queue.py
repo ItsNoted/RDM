@@ -151,6 +151,16 @@ class StopQueueTest(unittest.TestCase):
                     self.assertEqual(res.json(),{'stopped':2 if single else 4,'active_stopping':2,'cleanup_failed':0})
                     self.assertTrue(m.queue_paused)
                     self.assertFalse(orphan.exists())
+                    # Poll and full Downloads show the stopping state while
+                    # the worker still owns its partial. Finished rows stay finished.
+                    progress = client.get('/api/activity').json()['active_jobs']
+                    self.assertEqual([(j['id'],j.get('stopping'),j['speed']) for j in progress],[(active,True,0)])
+                    detailed = client.get('/api/state?scope=downloads').json()['jobs']
+                    self.assertTrue(next(j for j in detailed if j['id']==active)['stopping'])
+                    self.assertFalse(next(j for j in detailed if j['id']==completed).get('stopping',False))
+                    comic_rows = tracker.listing()
+                    self.assertTrue(next(j for j in comic_rows if j['id']==running)['stopping'])
+                    self.assertTrue(all(not j.get('stopping',False) for j in comic_rows if j['id']!=running))
                     # Active workers still own their files until they exit.
                     self.assertTrue(partial.exists())
                     self.assertTrue(comic_partial.exists())
@@ -161,6 +171,9 @@ class StopQueueTest(unittest.TestCase):
                     self.assertFalse(partial.exists())
                     self.assertFalse(comic_partial.exists())
                     self.assertFalse((root/'must-not-publish.cbz').exists())
+                    self.assertEqual(client.get('/api/activity').json()['active_jobs'],[])
+                    self.assertFalse(any(j.get('stopping',False) for j in tracker.listing()))
+                    self.assertFalse(any(j.get('stopping',False) for j in client.get('/api/state?scope=downloads').json()['jobs']))
                     self.assertTrue(other.exists())
                     self.assertEqual(pdf_final.read_bytes(),b'keep this')
                     self.assertEqual(comic_final.read_bytes(),b'keep this')

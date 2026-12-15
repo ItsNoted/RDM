@@ -17,6 +17,8 @@ import comic_pdf
 import comic_catalog
 
 ORIGIN = 'https://www.peppercarrot.com'
+# Display-only thumbnails published by the official Pepper & Carrot episode gallery.
+EPISODE_THUMBS = json.loads(Path(__file__).with_name('pepper-carrot-thumbnails.json').read_text(encoding='utf-8'))
 FEED = ORIGIN + '/0_sources/episodes.json'
 TITLE = 'Pepper & Carrot'
 RUN_YEAR = 2014
@@ -79,6 +81,7 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
     root.mkdir(parents=True,exist_ok=True)
     manifest = data/'comics-index.json'
     work = threading.Lock()
+    failed_scan_at = None
     catalog_updates = comic_catalog.Updates(data,fetch)
     tracker = comic_transfers.register(app,data,paused=paused,auto_clear=auto_clear,admission_lock=admission_lock)
     def bytes_from(url, limit):
@@ -121,7 +124,8 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
                 try: size=path_for(number).stat().st_size
                 except OSError: size=0
                 result['issues'].append(dict(number=number,title=row['title'],pages=row['pages']+2,cover=page_url(row),
-                                             filename=filename(number),saved=bool(size),size_bytes=size))
+                                             filename=filename(number),saved=bool(size),size_bytes=size,
+                                             thumbnail=ORIGIN+EPISODE_THUMBS[str(number)] if str(number) in EPISODE_THUMBS else ''))
         return result
 
     def pdf_series():
@@ -185,6 +189,7 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
 
     @app.post('/api/comics/scan')
     def scan_comics():
+        nonlocal failed_scan_at
         if not work.acquire(blocking=False):
             raise HTTPException(409,'Another comic operation is still running')
         tmp = manifest.with_name('.comics-index-'+secrets.token_hex(8))
@@ -193,8 +198,11 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
             parse_feed(raw)
             tmp.write_bytes(raw)
             os.replace(tmp,manifest)
-            return series()
+            result = series()
+            failed_scan_at = None
+            return result
         except (OSError,ValueError) as err:
+            failed_scan_at = time.time()
             raise HTTPException(502,'Could not load the publisher’s episode index. The last scan is unchanged.') from err
         finally:
             tmp.unlink(missing_ok=True)
@@ -369,5 +377,6 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
                 for s in pdf_series() if s['added'] for i in s['issues']}
 
     tracker.labels=transfer_labels
+    saved_count.activity_signals=lambda: (work.locked(),catalog_updates.lock.locked(),failed_scan_at)
     saved_count.retry_tracker=tracker
     return saved_count

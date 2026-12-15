@@ -201,10 +201,11 @@ function setLibraryMode(mode){
 function libraryModeButtons(){
  return '<div class="library-modes" role="group" aria-label="Library layout">'+['list','grid'].map(mode=>'<button type="button" data-library-mode="'+mode+'" aria-pressed="'+(libraryMode===mode)+'" onclick="setLibraryMode(this.dataset.libraryMode)">'+(mode==='list'?'List':'Grid')+'</button>').join('')+'</div>';
 }
-function libraryCover(i,name){
+function libraryCover(i,name,scheduled=false){
  const image=i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image);
  const fallback='<span aria-hidden="true">'+e((name.match(/[A-Za-z0-9]/g)||['?']).slice(0,2).join('').toUpperCase())+'</span>';
- return '<span class="library-thumb" aria-hidden="true">'+fallback+(image?'<img src="'+e(i.image)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>';
+ const art=scheduled?'<img data-rdm-cover="'+e(i.image)+'"'+(/^\/api\/cover\/\d+$/.test(i.cover_backup||'')?' data-rdm-cover-fallback="'+e(i.cover_backup)+'"':'')+' alt="" decoding="async" referrerpolicy="no-referrer">':'<img src="'+e(i.image)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">';
+ return '<span class="library-thumb" aria-hidden="true">'+fallback+(image?art:'')+'</span>';
 }
 function libraryRow(items){
  const first=items[0], i=items.find(x=>x.image)||first, grouped=!id;
@@ -248,7 +249,7 @@ function publicationView(p){
 function publicationIssue(i,art){
  const href='/issues/'+i.id, picture=i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image);
  const icon='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4m-5 -5H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8zM9 13h6m-6 4h6"/></svg>';
- return '<li><a class="pub-art" href="'+href+'" tabindex="-1" aria-hidden="true">'+(picture?libraryCover(i,i.title):art?'<span class="library-thumb">'+icon+'</span>':icon)+'</a><div class="pub-info"><a href="'+href+'" class="pub-issue-title">'+e(i.title)+'</a><div class="pub-info-line">'+(i.date&&!i.title.includes(i.date)?'<span>'+e(i.date)+'</span>':'')+tags(i)+'</div></div><div class="pub-action">'+pubIssueAction(i)+'</div></li>';
+ return '<li><a class="pub-art" href="'+href+'" tabindex="-1" aria-hidden="true">'+(picture?libraryCover(i,i.title,true):art?'<span class="library-thumb">'+icon+'</span>':icon)+'</a><div class="pub-info"><a href="'+href+'" class="pub-issue-title">'+e(i.title)+'</a><div class="pub-info-line">'+(i.date&&!i.title.includes(i.date)?'<span>'+e(i.date)+'</span>':'')+tags(i)+'</div></div><div class="pub-action">'+pubIssueAction(i)+'</div></li>';
 }
 function renderPublicationIssues(list){
  const items=data.issues.filter(i=>i.publication_id===id&&(root==='public-domain'?!!i.rights:!i.rights));
@@ -259,6 +260,7 @@ function renderPublicationIssues(list){
  heading.textContent=recentOnly?newerLabel(list.length):list.length+' of '+items.length+' issues';
  const c=$('#cards');c.classList.toggle('pub-art-grid',art);
  c.innerHTML=list.map(i=>publicationIssue(i,art)).join('')||'<li class="pub-empty">'+(filtered?'No matching issues.':recentOnly?'No newer issues are available for this title.':'No issues available yet.')+'</li>';
+ RdmLibraryShell.watchDisplayCovers(c);
  if(root==='public-domain')$('#gaps').innerHTML=gapNotice(list);
 }
 const discoverModeKey=publicOverview?'rdm-public-domain-layout':'mdm-discover-layout';
@@ -339,12 +341,12 @@ async function removeDownload(kind,id,button){
  finally{button.disabled=false}
 }
 function downloadRow(j,detail=false){
- const status={queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status;
+ const status=j.stopping?'Stopping…':({queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status);
  const running=j.status==='downloading'||j.status==='processing', known=j.total>0, pct=known?Math.max(0,Math.min(100,Math.floor(j.received/j.total*100))):0;
  const eta=j.speed>0&&known?Math.max(0,Math.ceil((j.total-j.received)/j.speed)):null;
- const meter=running?'<progress aria-label="Transfer progress" '+(known?'max="100" value="'+pct+'"':'')+'></progress>':'';
- const metrics=running?(fmt(j.received)+(known?' / '+fmt(j.total)+' · '+pct+'%':'')+(eta!==null?' · '+Math.floor(eta/60)+'m '+eta%60+'s left':'')):j.received>0&&j.status!=='queued'?fmt(j.received):'';
- const action=active(j)?removeDownloadControl(j,'magazine'):j.status==='complete'?'<a data-transfer="read-'+j.id+'" href="/issues/'+j.issue_id+'/read">Read</a>':['failed','interrupted'].includes(j.status)?'<button data-transfer="retry-'+j.id+'" onclick="queue('+j.issue_id+')">Retry</button>':'';
+ const meter=running&&!j.stopping?'<progress aria-label="Transfer progress" '+(known?'max="100" value="'+pct+'"':'')+'></progress>':'';
+ const metrics=j.stopping?'':running?(fmt(j.received)+(known?' / '+fmt(j.total)+' · '+pct+'%':'')+(eta!==null?' · '+Math.floor(eta/60)+'m '+eta%60+'s left':'')):j.received>0&&j.status!=='queued'?fmt(j.received):'';
+ const action=j.stopping?'':active(j)?removeDownloadControl(j,'magazine'):j.status==='complete'?'<a data-transfer="read-'+j.id+'" href="/issues/'+j.issue_id+'/read">Read</a>':['failed','interrupted'].includes(j.status)?'<button data-transfer="retry-'+j.id+'" onclick="queue('+j.issue_id+')">Retry</button>':'';
  return '<li class="transfer-row'+(running?' transfer-running':'')+'"><div class="transfer-issue">'+(detail?'<strong>':'<a data-transfer="job-'+j.id+'" href="/downloads/'+j.id+'">')+e(j.publication)+' · '+e(j.title)+(detail?'</strong>':'</a>')+'<div class="transfer-meta"><a data-transfer="issue-'+j.id+'" href="/issues/'+j.issue_id+'">Issue details</a>'+(detail?' <span>· '+e(j.destination)+'</span>':'')+' <span class="transfer-attribution">· '+transferAttribution(j)+'</span></div></div><div class="transfer-state"><span class="transfer-status '+(running?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(status)+'</span>'+(metrics?'<span class="transfer-size">'+e(metrics)+'</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
 }
 const historyPending=new Set();
@@ -390,8 +392,8 @@ function queuePauseText(paused){
  return '<button type="button" class="transfer-clear queue-pause" data-transfer="queue-pause" onclick="act(()=>api(\'/jobs/queue-pause\',\'POST\',{paused:'+!paused+'}))" title="'+(paused?'Resume processing queued downloads':'Running downloads finish; queued downloads wait')+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+(paused?'Resume queue':'Pause queue')+'</span></button>';
 }
 let queueStopPending=false;
-function stopQueueControl(count){
- return '<button type="button" class="transfer-clear queue-stop" data-transfer="stop-queue" onclick="stopAndClearQueue()" '+(!count||queueStopPending?'disabled':'')+'>'+(queueStopPending?'Stopping…':'Stop and clear queue')+'</button>';
+function stopQueueControl(count,stopping){
+ return '<button type="button" class="transfer-clear queue-stop" data-transfer="stop-queue" onclick="stopAndClearQueue()" '+(!count||queueStopPending?'disabled':'')+'>'+(queueStopPending||(!count&&stopping)?'Stopping…':'Stop and clear queue')+'</button>';
 }
 async function stopAndClearQueue(){
  if(queueStopPending||!confirm('Stop current and queued magazine and comic downloads? Incomplete files will be removed as they stop. Finished downloads and history will be kept.'))return;
@@ -399,22 +401,24 @@ async function stopAndClearQueue(){
  downloadsView($('#content'));
  try{
   const result=await api('/jobs/stop-and-clear','POST');
-  await pollComics();await refresh();
-  toast(result.cleanup_failed?'Queue cleared. Some incomplete files could not be removed.':result.active_stopping?'Queue cleared. Active downloads are stopping.':result.stopped?'Queue cleared.':'No downloads were queued or running.');
+  toast(result.cleanup_failed?'Queue cleared. Some incomplete files could not be removed.':result.active_stopping?'Queued items cleared. Active downloads are stopping.':result.stopped?'Queue cleared.':'No downloads were queued or running.');
+  // Do not reuse a queue snapshot started before the server accepted Stop.
+  await Promise.allSettled([refreshing,comicRequest].filter(Boolean));
+  await Promise.allSettled([pollComics(),refresh()]);
  }catch(err){toast(err.message)}
  finally{queueStopPending=false;downloadsView($('#content'))}
 }
-let comicJobs=[],comicPolling=false,comicTimer;
+let comicJobs=[],comicPolling=false,comicTimer,comicRequest=null;
 function comicDownloadRow(j){
  const labels={queued:'Queued',downloading:'Downloading',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'};
  const number=Number(j.number), n=Number(j.id);
- const title=e(j.title), progress=j.status==='downloading';
+ const title=e(j.title), progress=j.status==='downloading'&&!j.stopping;
  const max=Number(j.total), pages=Number(j.pages), known=Number.isFinite(max)&&max>0;
  const meter=progress?'<progress aria-label="Comic download progress" '+(known?'max="'+max+'" value="'+Math.max(0,Math.min(max,pages||0))+'"':'')+'></progress>':'';
  const link='/discover/comics/'+encodeURIComponent(j.slug||'pepper-and-carrot');
  const series=e(j.series||'Pepper & Carrot'), format=e(j.format||'CBZ'), issue=Number(j.issue_number||number);
- const action=active(j)?removeDownloadControl(j,'comic'):j.status==='complete'?'<a href="/library/comics/'+number+'/read" data-transfer="comic-read-'+n+'">Read</a>':['failed','interrupted'].includes(j.status)?'<button type="button" data-transfer="comic-retry-'+n+'" onclick="retryComic('+number+',this)">Retry</button>':'';
- return '<li class="transfer-row'+(progress?' transfer-running':'')+'"><div class="transfer-issue"><a href="'+link+'">'+series+' · '+title+'</a><div class="transfer-meta">Comic · '+format+' · Issue #'+issue+'</div></div><div class="transfer-state"><span class="transfer-status '+(progress?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(labels[j.status]||j.status)+'</span>'+(known?'<span class="transfer-size">'+pages+' / '+max+' pages</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
+ const action=j.stopping?'':active(j)?removeDownloadControl(j,'comic'):j.status==='complete'?'<a href="/library/comics/'+number+'/read" data-transfer="comic-read-'+n+'">Read</a>':['failed','interrupted'].includes(j.status)?'<button type="button" data-transfer="comic-retry-'+n+'" onclick="retryComic('+number+',this)">Retry</button>':'';
+ return '<li class="transfer-row'+(progress?' transfer-running':'')+'"><div class="transfer-issue"><a href="'+link+'">'+series+' · '+title+'</a><div class="transfer-meta">Comic · '+format+' · Issue #'+issue+'</div></div><div class="transfer-state"><span class="transfer-status '+(progress?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(j.stopping?'Stopping…':labels[j.status]||j.status)+'</span>'+(known&&!j.stopping?'<span class="transfer-size">'+pages+' / '+max+' pages</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
 }
 async function retryComic(number,button){
  button.disabled=true;
@@ -426,13 +430,13 @@ async function pollComics(){
  if(comicPolling||document.hidden)return;
  clearTimeout(comicTimer);comicPolling=true;
  try{
-  const jobs=await api('/comics/transfers');
+  const jobs=await (comicRequest=api('/comics/transfers'));
   const changed=JSON.stringify(jobs)!==JSON.stringify(comicJobs);
   comicJobs=jobs;
   if(ready)updateBadges(data);
   if(changed&&ready&&section==='downloads'&&!id)downloadsView($('#content'));
  }catch(err){/* Magazine downloads remain usable if comic tracking is unavailable. */}
- finally{comicPolling=false;comicTimer=setTimeout(pollComics,comicJobs.some(active)?1500:3500);}
+ finally{comicPolling=false;comicRequest=null;comicTimer=setTimeout(pollComics,comicJobs.some(active)?1500:3500);}
 }
 if(section==='downloads'&&!id){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollComics();});
@@ -442,12 +446,13 @@ function downloadsView(c){
  const comics=comicJobs.map(j=>({...j,comic:true}));
  const stamp=j=>typeof j.created==='number'?j.created*1000:Date.parse(String(j.created||'').replace(' ','T')+'Z')||0;
  const a=[...data.jobs,...comics].filter(active).sort((x,y)=>Number(x.status==='queued')-Number(y.status==='queued')||stamp(x)-stamp(y)||x.id-y.id), h=[...data.jobs,...comics].filter(j=>!active(j)).sort((x,y)=>stamp(y)-stamp(x)||y.id-x.id);
+ const stopping=a.filter(j=>j.stopping).length;
  const focus=c.contains(document.activeElement)?document.activeElement.dataset.transfer:null;
  const block=(label,rows,emptyText,controls='')=>'<section class="transfer-section"><div class="transfer-section-head"><h2>'+label+' <span>'+rows.length+'</span></h2>'+controls+'</div>'+(rows.length?'<ul class="transfer-list">'+rows.map(j=>j.comic?comicDownloadRow(j):downloadRow(j)).join('')+'</ul>':'<p class="transfer-empty">'+emptyText+'</p>')+'</section>';
  const insight=(label,value)=>'<div><dt>'+label+'</dt><dd>'+e(value)+'</dd></div>';
  const item=id&&data.jobs.find(j=>j.id===id);
  const stats=insight('Active',a.filter(j=>j.status!=='queued').length)+insight('Queued',a.filter(j=>j.status==='queued').length)+insight('Speed',fmt(a.reduce((s,j)=>s+(j.speed||0),0))+'/s');
- c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',('<div class="transfer-queue-actions">'+queuePauseText(!!data.download_paused)+stopQueueControl(a.length)+'</div>'))+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. Active downloads can finish; no new ones will start.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
+ c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',('<div class="transfer-queue-actions">'+queuePauseText(!!data.download_paused)+stopQueueControl(a.length-stopping,stopping)+'</div>'))+(stopping?'<p class="transfer-empty" role="status">Stopping '+stopping+' '+(stopping===1?'download':'downloads')+'. Incomplete files will be removed when the workers stop.</p>':'')+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. Active downloads can finish; no new ones will start.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
  if(focus)c.querySelector('[data-transfer="'+focus+'"]')?.focus({preventScroll:true});
 }
 
@@ -542,13 +547,13 @@ async function renderSourceCatalog(c,restore={}){
    </div></div>
   <div class="source-filter-row" hidden><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…">
    <select aria-label="Filter catalog by category"><option value="">All categories</option></select>
-   <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="new">New</option></select>
+   <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="configured">Added</option><option value="new">New</option></select>
   </div>
   ${comicTabs('/admin/sources/catalog','/admin/sources/catalog/comics','Source catalog type')}<div class="source-catalog-updatebar"><p class="source-catalog-update-state" role="status" aria-live="polite">Reading update status…</p>
    <button type="button" class="source-catalog-check">Check for updates</button></div>
   <div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite">Loading source catalog…</p>
    <div class="source-catalog-tools"><button type="button" class="source-catalog-add-new" hidden disabled>Add all new</button>
-   <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select></div></div>
+   <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="az">Title A–Z</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select></div></div>
   ${RdmLibraryShell.multipleToolbar}
   <ul class="source-pack-results"></ul>
  </section>`;
@@ -602,18 +607,18 @@ async function renderSourceCatalog(c,restore={}){
   summary.innerHTML='<strong>'+issues.toLocaleString()+'</strong> '+(unknown?'known ':'')+(issues===1?'issue':'issues')+' across <strong>'+titles.toLocaleString()+'</strong> '+(partial?'listed ':'')+(titles===1?'title':'titles')+(partial?' · Includes issues from shared archives':'');
   summary.hidden=false;
   const recency=x=>x?.catalog_batch||x?.added_on||'';
-  const sorted=items.sort((a,b)=>recency(b).localeCompare(recency(a))||a.name.localeCompare(b.name));
+  const sorted=items.sort((a,b)=>recency(b).localeCompare(recency(a))||(b.added_on||'').localeCompare(a.added_on||'')||a.name.localeCompare(b.name));
   const latest=latest_batch||recency(sorted[0]);
   for(const name of [...new Set(items.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b))){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
-  const addedLink=(id,name)=>`<a class="source-catalog-action is-added" href="/admin/sources/${id}" aria-label="${e('View '+name)}">Added</a>`;
+  const addedLink=(id,name,state)=>`<a class="source-catalog-action is-added" href="/admin/sources/${id}" aria-label="${e('View '+name+(state?' · '+RdmLibraryShell.catalogLabel(state):''))}">${RdmLibraryShell.catalogLabel(state)}</a>`;
   list.innerHTML=sorted.map((x,index)=>{
    const isNew=latest!==''&&recency(x)===latest, titles=x.titles||[];
    const issueCount=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?shownCount(x.issue_count):'Issue count not yet checked';
    let host='';try{host=new URL(x.url).hostname}catch{}
-   return `<li data-index="${index}" data-year="${x.latest_issue_year||0}" data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
+   return `<li data-index="${index}" data-name="${e(x.name)}" data-year="${x.latest_issue_year||0}" data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
     <div class="source-catalog-content">
      ${magazineCatalogArt(x)}
      <div class="source-catalog-kicker"><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${['nintendo_power_archive','unverified_archive_index'].includes(x.kind)?'<span class="tag unknown">Unverified</span>':''}${isNew?'<span class="source-catalog-new">New</span>':''}</div>
@@ -626,14 +631,9 @@ async function renderSourceCatalog(c,restore={}){
    </li>`;
   }).join('');
   filters.hidden=false;order.hidden=false;
-  const sortCatalog=()=>{
-   const mode=order.value;
-   const rows=[...list.children].sort((a,b)=>
-    (mode==='added'?0:compareYears(Number(a.dataset.year),Number(b.dataset.year),mode))||Number(a.dataset.index)-Number(b.dataset.index));
-   for(const row of rows)list.append(row);
-  };
-  order.addEventListener('change',sortCatalog);
-  const newAvailable=()=>[...list.children].filter(row=>row.dataset.new==='yes'&&row.dataset.added!=='yes').length;
+  const sortCatalog=()=>RdmLibraryShell.catalogOrder(list,order.value);
+  order.addEventListener('change',()=>{sortCatalog();filter();});
+  const newAvailable=()=>RdmLibraryShell.catalogRows(list).filter(row=>row.dataset.new==='yes'&&row.dataset.added!=='yes').length;
   const updateAddNew=()=>{
    const count=newAvailable();
    addNew.hidden=!latest;
@@ -644,27 +644,29 @@ async function renderSourceCatalog(c,restore={}){
   };
   syncButtons=updateAddNew;
   const filter=()=>{
-   const query=search.value.toLowerCase().trim();let found=0, available=0;
-   for(const row of list.children){
-    const matchesMode=mode.value==='new'?row.dataset.new==='yes':mode.value!=='available'||row.dataset.added!=='yes';
-    row.hidden=!matchesMode||!row.dataset.match.includes(query)||(category.value&&row.dataset.category!==category.value);
-    if(!row.hidden){found++;if(row.dataset.added!=='yes')available++;}
-   }
-   status.textContent=found?found+' shown · '+available+' available':mode.value==='new'&&!latest?'No new batch has been published yet.':'No sources match these filters.';
+   const query=search.value.toLowerCase().trim();
+   const {shown,available}=RdmLibraryShell.catalogVisibility(list,row=>{
+    const matchesMode=mode.value==='new'?row.dataset.new==='yes':mode.value==='available'?row.dataset.added!=='yes':mode.value==='configured'?row.dataset.added==='yes':true;
+    return matchesMode&&row.dataset.match.includes(query)&&(!category.value||row.dataset.category===category.value);
+   });
+   status.textContent=shown?shown+' shown · '+available+' available':mode.value==='new'&&!latest?'No new batch has been published yet.':'No sources match these filters.';
   };
-  const markAdded=(row,id)=>{
+  const markAdded=(row,id,state)=>{
    const button=row.querySelector('button[data-source-pack-key]');
-   if(button)button.outerHTML=addedLink(id,row.querySelector('strong').textContent);
+   if(button)button.outerHTML=addedLink(id,row.dataset.name,state);
    row.dataset.added='yes';
    row.querySelector('.source-select-checkbox')?.remove();
   };
+  const reorder=()=>{sortCatalog();filter();};
   multiple=RdmLibraryShell.multipleSources(page,{
-   blocked:()=>checking||addingNew||!!addingSingle,changed:updateAddNew,finished:async()=>filter(),
+   blocked:()=>checking||addingNew||!!addingSingle,changed:updateAddNew,
+   finished:()=>RdmLibraryShell.keepCatalogPosition(list,reorder),
    add:async key=>{
     const button=[...list.querySelectorAll('[data-source-pack-key]')].find(b=>b.dataset.sourcePackKey===key);
-    if(!button)return;
+    if(!button)return false;
     const r=await api('/sources/catalog/'+encodeURIComponent(key),'POST');
-    markAdded(button.closest('li'),r.id);filter();
+    markAdded(button.closest('li'),r.id,RdmLibraryShell.catalogResult(r));
+    return r.added!==false;
    },
   });
   addNew.addEventListener('click',async ()=>{
@@ -673,12 +675,14 @@ async function renderSourceCatalog(c,restore={}){
    addingNew=true;updateAddNew();
    try{
     const r=await api('/sources/catalog/add-all-new','POST',{batch:latest});
-    for(const row of list.children){
-     const key=row.querySelector('button[data-source-pack-key]')?.dataset.sourcePackKey;
-     if(key&&Object.hasOwn(r.source_ids,key))markAdded(row,r.source_ids[key]);
-    }
-    filter();
-    toast(r.added+' added · '+r.queued+' queued for scan');
+    RdmLibraryShell.keepCatalogPosition(list,()=>{
+     for(const row of RdmLibraryShell.catalogRows(list)){
+      const key=row.querySelector('button[data-source-pack-key]')?.dataset.sourcePackKey;
+      if(key&&Object.hasOwn(r.source_ids,key))markAdded(row,r.source_ids[key]);
+     }
+     reorder();
+    });
+    toast(r.added+' added'+(r.queued?' · '+r.queued+' queued for scan':''));
    }catch(err){status.textContent=err.message;}
    finally{addingNew=false;updateAddNew();}
   });
@@ -690,14 +694,14 @@ async function renderSourceCatalog(c,restore={}){
   list.addEventListener('click',async event=>{
    const button=event.target.closest('button[data-source-pack-key]');
    if(!button||button.disabled||addingNew||checking||multiple.active)return;
-   const row=button.closest('li'), span=button.querySelector('span'), name=row.querySelector('strong').textContent;
+   const row=button.closest('li'), span=button.querySelector('span'), focus=document.activeElement===button;
    button.disabled=true;span.textContent='Adding…';addingSingle++;updateAddNew();
    try{
     const r=await api('/sources/catalog/'+encodeURIComponent(button.dataset.sourcePackKey),'POST');
-    markAdded(row,r.id);updateAddNew();
-    if(mode.value==='available')mode.value='';
-    filter();row.querySelector('a.source-catalog-action')?.focus();
-    toast(r.queued?name+' added and queued for scanning.':name+' is configured.');
+    if(!page.isConnected)return;
+    const state=RdmLibraryShell.catalogResult(r);
+    RdmLibraryShell.keepCatalogPosition(list,()=>{markAdded(row,r.id,state);reorder();},{button,focus,fallback:search});
+    toast(r.added===false?'Already added':RdmLibraryShell.catalogLabel(state));
    }catch(err){button.disabled=false;span.textContent='Add';status.textContent=err.message;}
    finally{addingSingle--;updateAddNew();}
   });
@@ -1101,15 +1105,33 @@ function indexIssueRow(i){
  const owned=i.downloaded?'<span class="index-ownership is-owned">'+pubIcon('check')+'<span>In library</span></span>':'<span class="index-ownership">Not downloaded</span>';
  return `<tr><td><a class="indexTitle" href="/issues/${i.id}">${e(i.title)}</a><div class="index-row-meta"><a class="indexSub" href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">${e(i.publication)}</a>${owned}</div></td><td>${e(i.date||'—')}</td><td>${i.source_id?`<a href="/admin/sources/${i.source_id}">${e(i.source_name)}</a>`:e(i.source_name)}</td><td>${tags(i)}</td><td>${i.downloaded?fmt(i.size):'—'}</td><td>${indexIssueAction(i)}</td></tr>`;
 }
+let indexCountRequest;
 async function loadIndex(){
- if(!$('#indexResults'))return;
+ const host=$('#indexResults');
+ if(!host)return;
  if(indexLoading){indexReload=true;return;}
+ indexCountRequest?.abort();
  indexLoading=true;
  try{
-  const r=await api('/indexer?'+indexParams.toString());
+  const params=new URLSearchParams(indexParams);
+  params.set('count','deferred');
+  const r=await api('/indexer?'+params.toString());
   const rows=r.items.map(indexIssueRow).join('');
-  $('#indexResults').innerHTML=pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues · Page ${r.page}`)+(rows?`<div class="indexTable"><table><thead><tr><th>Title / issue</th><th>Date</th><th>Source</th><th>Rights / access</th><th>Size</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`:empty('No matching issues. Scan more sources or change the filters.'))+pager(r.page,r.page*r.limit<r.total,`${r.total.toLocaleString()} issues`);
- }catch(err){$('#indexResults').innerHTML=empty(err.message)}finally{indexLoading=false;if(indexReload){indexReload=false;loadIndex();}}
+  const label=`${r.items.length.toLocaleString()} shown`;
+  host.innerHTML=pager(r.page,r.has_more,`${label} · Page ${r.page}`)+(rows?`<div class="indexTable"><table><thead><tr><th>Title / issue</th><th>Date</th><th>Source</th><th>Rights / access</th><th>Size</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`:empty('No matching issues. Scan more sources or change the filters.'))+pager(r.page,r.has_more,label);
+  const labels=host.querySelectorAll('.indexPager > span');
+  const putTotal=total=>{labels[0].textContent=`${total.toLocaleString()} issues · Page ${r.page}`;labels[1].textContent=`${total.toLocaleString()} issues`;};
+  if(!r.has_more&&(r.page===1||r.items.length)){
+   putTotal((r.page-1)*r.limit+r.items.length);
+  }else{
+   params.set('count','only');
+   const controller=new AbortController();
+   indexCountRequest=controller;
+   api('/indexer?'+params.toString(),'GET',undefined,controller.signal)
+    .then(({total})=>{if(indexCountRequest===controller&&!controller.signal.aborted&&labels[0]?.isConnected)putTotal(total);})
+    .catch(()=>{}).finally(()=>{if(indexCountRequest===controller)indexCountRequest=undefined;});
+  }
+ }catch(err){host.innerHTML=empty(err.message)}finally{indexLoading=false;if(indexReload){indexReload=false;loadIndex();}}
 }
 async function loadRemoteIndex(){
  const host=$('#indexResults');

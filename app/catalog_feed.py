@@ -354,6 +354,7 @@ class CatalogFeed:
         self.clock = clock
         self._state = threading.Lock()
         self._run = threading.Lock()
+        self._refreshing = threading.Event()
         self._stop = threading.Event()
         self._thread = None
         self._feed = dict(EMPTY,schema_version=version)
@@ -411,6 +412,10 @@ class CatalogFeed:
             return dict(available=self._success is not None,stale=self._failed,checked_at=_stamp(self._success),
                         attempted_at=_stamp(self._attempt),revision=self._feed['revision'],items=len(self._items))
 
+    def activity(self):
+        with self._state:
+            return self._refreshing.is_set(), self._attempt if self._failed else None
+
     def _request(self):
         started=time.monotonic()
         with self.fetch(self.url,timeout=(4,5),same_origin=True,no_redirects=True) as r:
@@ -437,6 +442,7 @@ class CatalogFeed:
             if attempt is not None and now-attempt < interval:
                 return 'unchanged'
             try:
+                self._refreshing.set()
                 new,items = self._request()
                 if new['revision'] < old['revision'] or (new['revision']==old['revision'] and new!=old):
                     raise ValueError('Catalog feed revision rolled back or changed in place')
@@ -454,6 +460,7 @@ class CatalogFeed:
                 self._feed,self._items,self._attempt,self._success,self._failed = new,items,now,now,False
             return 'updated' if new!=old else 'unchanged'
         finally:
+            self._refreshing.clear()
             self._run.release()
 
     def start(self):

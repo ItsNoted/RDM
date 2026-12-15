@@ -1,4 +1,4 @@
-import asyncio, tempfile, json, os, sqlite3, re, time, uuid, socket, ipaddress, threading, shutil, unicodedata
+import asyncio, tempfile, json, os, sqlite3, re, time, uuid, socket, ipaddress, threading, unicodedata
 from pathlib import Path
 from hashlib import sha256
 from urllib.parse import urlparse, urljoin, unquote, parse_qs
@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import requests, fitz
 from bs4 import BeautifulSoup
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sources import PRESETS
@@ -17,6 +17,7 @@ import archive_source_review
 import zip_import
 import magazine_search
 import catalog_previews
+import cover_thumbnails
 import catalog_feed
 import nintendo_power
 import verified_publishers
@@ -26,6 +27,9 @@ import auto_downloads
 import storage_layout
 import daily_scan
 import initial_scan
+import workspace_activity
+
+workspace_imports=workspace_activity.Imports()
 from auth import Auth
 import source_categories
 from contextlib import asynccontextmanager, contextmanager
@@ -41,6 +45,7 @@ import mimetypes
 mimetypes.add_type('image/webp', '.webp')
 
 BASE=Path(__file__).resolve().parent
+WORKSPACE_TEMPLATE = (BASE / "static/index.html").read_text(encoding="utf-8")
 SOURCE_PACK = tuple(json.loads((BASE / 'source_catalog.json').read_text(encoding='utf-8')))
 MAGAZINE_COVER_ART = json.loads((BASE / 'magazine_cover_art.json').read_text(encoding='utf-8'))
 SOURCE_PACK_URLS = frozenset(source['url'] for source in SOURCE_PACK)
@@ -48,6 +53,7 @@ SOURCE_PACK_BY_KEY = {sha256(x['url'].encode()).hexdigest()[:24]: x for x in SOU
 PUBLICATION_DESCRIPTIONS={unicodedata.normalize('NFKC', ' '.join(name.split())).casefold(): desc for name, desc in json.loads((BASE/'publication_descriptions.json').read_text(encoding='utf-8')).items()}
 DATA=Path(os.environ.get('MDM_DATA', BASE/'data')).resolve(); DATA.mkdir(parents=True,exist_ok=True)
 COVERS=DATA/'covers'; COVERS.mkdir(exist_ok=True)
+cover_variants=cover_thumbnails.CoverThumbnails(DATA/'cover-thumbnails')
 ROOT=Path(os.environ.get('MDM_STORAGE_ROOT', BASE/'magazines')).resolve(); ROOT.mkdir(parents=True,exist_ok=True)
 DB = DATA / 'mdm.sqlite3'
 MAX_PARALLEL_DOWNLOADS = 3
@@ -156,8 +162,13 @@ def init():
         c.execute("UPDATE issues SET free=1 WHERE catalog_only=0 AND (rights<>'' OR source_id IN (SELECT id FROM sources WHERE url IN ("+','.join('?' for _ in FREE_URLS)+'))) ',tuple(sorted(FREE_URLS)))
         c.execute('CREATE INDEX IF NOT EXISTS idx_issues_publication ON issues(publication_id)')
         c.execute('CREATE INDEX IF NOT EXISTS idx_issues_source ON issues(source_id)')
+        # These small rank indexes let a page stop when it has enough text matches.
+        c.execute('CREATE INDEX IF NOT EXISTS idx_issues_indexer_date ON issues(date,id)')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_issues_indexer_az ON issues(publication COLLATE NOCASE,title COLLATE NOCASE,id)')
         c.execute("CREATE INDEX IF NOT EXISTS idx_issues_saved ON issues(publication_id) WHERE local_path<>''")
         c.execute("CREATE INDEX IF NOT EXISTS idx_jobs_active ON jobs(id) WHERE history_hidden=0 AND status IN ('queued','downloading','processing')")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_jobs_recent_failed ON jobs(created DESC,id DESC) WHERE history_hidden=0 AND status='failed'")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_sources_work ON sources(status,id) WHERE status IN ('Scanning','Queued')")
         c.execute('CREATE TABLE IF NOT EXISTS view_revisions(name TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0)')
         for table in ('issues', 'sources', 'publications', 'jobs'):
             c.execute('INSERT OR IGNORE INTO view_revisions(name) VALUES(?)', (table,))
@@ -452,6 +463,7 @@ def download(jid, iid, dest, event):
                 r.close()
                 raise ValueError('Google Drive requires a browser for this file or did not return a PDF')
         with r:
+            if event.is_set(): raise InterruptedError()
             total=int(r.headers.get('Content-Length','0') or 0)
             if total>MAX: raise ValueError('PDF exceeds 500 MB limit')
             update_job(jid,total=total)
@@ -959,6 +971,22 @@ def old_publication_link(legacy_id: str):
         if legacy_id == slug + "-" + sha256(key.encode()).hexdigest()[:16]:
             return RedirectResponse("/discover/" + str(row['publication_id']), status_code=301)
     raise HTTPException(404, "Magazine title not found")
+def workspace_shell(path):
+    # Set the active destination in the first HTML response, before JavaScript
+    # and the page's API requests finish loading.
+    root, *parts = path.strip('/').split('/')
+    view = root or 'discover'
+    if root == 'admin':
+        section = parts[0] if parts else 'sources'
+        view = 'source-catalog' if parts[:2] == ['sources', 'catalog'] else section
+    template = WORKSPACE_TEMPLATE
+    if view in {'discover', 'source-catalog', 'indexer', 'public-domain', 'library',
+                'whats-new', 'files', 'insights', 'downloads', 'about', 'sources', 'settings'}:
+        marker = f'data-view="{view}"'
+        template = template.replace(marker, marker + ' class="selected" aria-current="page"', 1)
+    return HTMLResponse(template, headers={'Cache-Control': 'no-store'})
+
+
 @app.get('/')
 @app.get('/insights')
 @app.get('/whats-new')
@@ -995,13 +1023,13 @@ def old_publication_link(legacy_id: str):
 @app.get('/issues/{iid:int}')
 @app.get('/issues/{iid:int}/read')
 @app.get('/issues/{iid:int}/pdf')
-def home(): return FileResponse(BASE/'static/index.html',headers={'Cache-Control':'no-store'})
+def home(request: Request): return workspace_shell(request.url.path)
 
 @app.get('/library')
 def library_home(tab:str=''):
     if tab!='magazines' and saved_comic_count() and not sql("SELECT 1 FROM issues WHERE local_path<>'' LIMIT 1",one=True):
         return RedirectResponse('/library/comics',status_code=302,headers={'Cache-Control':'no-store'})
-    return home()
+    return workspace_shell('/library')
 
 import library_insights
 library_insights.register(app, DATA, sql)
@@ -1049,6 +1077,15 @@ def cover_files():
         return {entry.name for entry in entries if entry.is_file()}
 
 
+def magazine_job_status(rows):
+    for job in rows:
+        event=cancels.get(job['id'])
+        if event is not None and event.is_set() and job['status'] in ('queued','downloading','processing'):
+            job['stopping']=True
+            job['speed']=0
+    return rows
+
+
 def view_activity(scan=False):
     revisions={row['name']: row['revision'] for row in sql('SELECT name,revision FROM view_revisions')}
     # Cover generation writes files independently of the issue metadata.
@@ -1056,12 +1093,20 @@ def view_activity(scan=False):
     return dict(revisions=revisions,comic_library_count=saved_comic_count(),daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
                 folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],
                 library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
-                active_jobs=sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC'))
+                active_jobs=magazine_job_status(sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC')))
 
 
 @app.get('/api/activity')
 def activity(scan:bool=False):
     return view_activity(scan)
+
+
+@app.get('/api/workspace-activity')
+def workspace_activity_status(details:bool=False):
+    return workspace_activity.snapshot(sql, saved_comic_count.retry_tracker, paused=queue_paused,
+        daily_running=daily_scanner.running, imports=workspace_imports,
+        feeds=(catalog_updates,curated_updates), comic_signals=saved_comic_count.activity_signals,
+        details=details)
 
 
 @app.get('/api/state')
@@ -1130,7 +1175,7 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     missing_pack_sources=len(SOURCE_PACK_URLS - {source['url'] for source in sources}) if legacy else 0
     if legacy or scope=='downloads':
         job_filter,job_args=(' AND jobs.id=?',(item,)) if scope=='downloads' and item else ('',())
-        jobs=sql(JOB_ROWS+' WHERE jobs.history_hidden=0'+job_filter+' ORDER BY jobs.id DESC',job_args)
+        jobs=magazine_job_status(sql(JOB_ROWS+' WHERE jobs.history_hidden=0'+job_filter+' ORDER BY jobs.id DESC',job_args))
     elif scope=='updates':
         jobs=sql(JOB_ROWS+" WHERE jobs.history_hidden=0 AND jobs.status='complete'"
                  " ORDER BY coalesce(nullif(jobs.completed_at,''),jobs.created) DESC,jobs.id DESC LIMIT 30")
@@ -1270,26 +1315,69 @@ def save_reviewed_archive(x:ReviewedArchiveIn):
 
 
 
+INDEXER_COLUMNS = ('SELECT i.id,i.publication,i.publication_id,i.title,i.date,i.source_id,i.free,'
+                   'i.rights,i.catalog_only,i.local_path,i.size,coalesce(s.name,"Manual / removed source") AS source_name')
+INDEXER_JOIN = ' LEFT JOIN sources s ON s.id=i.source_id'
+INDEXER_MATCH = ("instr(lower(coalesce(i.publication,'')||' '||coalesce(i.title,'')||' '||"
+                 "coalesce(i.date,'')||' '||coalesce(i.description,'')||' '||"
+                 "coalesce(i.body,'')||' '||coalesce(s.name,'')),lower(?))>0")
+INDEXER_ORDERS = {'new':'i.date DESC,i.id DESC','old':'i.date ASC,i.id ASC',
+                  'az':'i.publication COLLATE NOCASE,i.title COLLATE NOCASE,i.id'}
+
+
+def indexer_rows(c, order, predicate, filters, needle, source_id, wanted, offset):
+    suffix=' ORDER BY '+order+' LIMIT ? OFFSET ?'
+    if not needle:
+        return c.execute(INDEXER_COLUMNS+' FROM issues i'+INDEXER_JOIN+predicate+suffix,(*filters,wanted,offset)).fetchall()
+    if not source_id and offset+wanted<=512:
+        # Read text only for a bounded slice in display order. A full requested
+        # page here is final; later records cannot outrank any of these rows.
+        # Materialize IDs first so miss-heavy queries cannot cause unbounded
+        # random reads of large issue bodies through the rank indexes.
+        probe=(INDEXER_COLUMNS+' FROM (SELECT i.id FROM issues i'+predicate+' ORDER BY '+order+
+               ' LIMIT 2048) r CROSS JOIN issues i ON i.id=r.id'+INDEXER_JOIN+
+               ' WHERE '+INDEXER_MATCH+suffix)
+        rows=c.execute(probe,(*filters,needle,wanted,offset)).fetchall()
+        if len(rows)==wanted:
+            return rows
+    # Rare matches, empty queries for this term and deep pages use a sequential
+    # text scan (or just the selected source), followed by the original sort.
+    # Letting SQLite walk a rank index here can otherwise reread a large DB out of order.
+    access=' INDEXED BY idx_issues_source' if source_id else ' NOT INDEXED'
+    return c.execute(INDEXER_COLUMNS+' FROM issues i'+access+INDEXER_JOIN+predicate+
+                     ' AND '+INDEXER_MATCH+suffix,(*filters,needle,wanted,offset)).fetchall()
+
+
 @app.get('/api/indexer')
-def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999):
-    if tag not in ('all','free','public-domain','unknown') or sort not in ('new','old','az') or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
+def indexer(q:str='',source_id:int=0,tag:str='all',sort:str='new',page:int=1,limit:int=50,lo:int=0,hi:int=9999,count:str='exact'):
+    if count not in ('exact','deferred','only') or tag not in ('all','free','public-domain','unknown') or sort not in INDEXER_ORDERS or not 1<=limit<=100 or not 1<=page<=100000 or not 0<=lo<=hi<=9999 or len(q)>300: raise HTTPException(400,'Invalid search filters')
     clauses=['1=1']; args=[]
-    if q.strip():
-        clauses.append("instr(lower(coalesce(i.publication,'')||' '||coalesce(i.title,'')||' '||coalesce(i.date,'')||' '||coalesce(i.description,'')||' '||coalesce(i.body,'')||' '||coalesce(s.name,'')),lower(?))>0"); args.append(q.strip())
     if source_id: clauses.append('i.source_id=?'); args.append(source_id)
     if tag=='free': clauses.append('i.free=1 AND i.catalog_only=0')
     if tag=='public-domain': clauses.append("i.rights<>'' AND i.catalog_only=0")
     if tag=='unknown': clauses.append("i.free=0 AND i.rights='' ")
     if lo or hi!=9999: clauses.append('CAST(substr(i.date,1,4) AS INTEGER) BETWEEN ? AND ?'); args.extend([lo,hi])
-    where=' FROM issues i LEFT JOIN sources s ON s.id=i.source_id WHERE '+' AND '.join(clauses)
-    order={'new':'i.date DESC,i.id DESC','old':'i.date ASC,i.id ASC','az':'i.publication COLLATE NOCASE,i.title COLLATE NOCASE,i.id'}[sort]
+    predicate=' WHERE '+' AND '.join(clauses)
+    needle=q.strip()
     with connect(DB) as c:
         c.row_factory=sqlite3.Row
-        total=c.execute('SELECT count(*)'+where,args).fetchone()[0]
-        rows=[dict(r) for r in c.execute('SELECT i.id,i.publication,i.publication_id,i.title,i.date,i.source_id,i.free,i.rights,i.catalog_only,i.local_path,i.size,coalesce(s.name,"Manual / removed source") AS source_name'+where+' ORDER BY '+order+' LIMIT ? OFFSET ?',(*args,limit,(page-1)*limit))]
+        total=None
+        if count!='deferred':
+            # A source join is only needed when text search includes its name.
+            count_where=' FROM issues i'+(INDEXER_JOIN if needle else '')+predicate
+            if needle: count_where+=' AND '+INDEXER_MATCH
+            total=c.execute('SELECT count(*)'+count_where,(*args,needle) if needle else args).fetchone()[0]
+            if count=='only':
+                return dict(total=total)
+        rows=[dict(r) for r in indexer_rows(c,INDEXER_ORDERS[sort],predicate,args,needle,source_id,
+                                          limit+(count=='deferred'),(page-1)*limit)]
+    has_more=len(rows)>limit
+    rows=rows[:limit]
     for i in rows:
         path=i.pop('local_path'); i['downloaded']=bool(path and Path(path).is_file())
-    return dict(items=rows,total=total,page=page,limit=limit)
+    result=dict(items=rows,total=total,page=page,limit=limit)
+    if count=='deferred': result['has_more']=has_more
+    return result
 
 @app.get('/api/search')
 def search(q:str='',scope:str='full',item:int=0):
@@ -1458,8 +1546,13 @@ def add_catalog_source(key:str):
             sid=next(i for u,i in c.execute('SELECT url,id FROM sources') if catalog_feed.url_key(u)==key)
         else:
             sid=c.execute('SELECT id FROM sources WHERE url=?',(entry['url'],)).fetchone()[0]
+        ready=not queued and bool(c.execute(
+            """SELECT 1 FROM sources s WHERE s.id=? AND s.enabled=1 AND s.initial_scan_pending=0
+                  AND s.status NOT IN ('Queued','Scanning') AND s.status NOT LIKE 'Error:%'
+                  AND s.status NOT LIKE 'Scan interrupted%' AND s.status NOT LIKE 'No matching%'
+                  AND EXISTS(SELECT 1 FROM issues WHERE source_id=s.id)""",(sid,)).fetchone())
     if queued: initial_scanner.notify()
-    return {'id':sid,'added':bool(added),'queued':bool(queued)}
+    return {'id':sid,'added':bool(added),'queued':bool(queued),**({'ready':True} if ready else {})}
 
 @app.post('/api/sources/pack')
 def add_source_pack():
@@ -1799,9 +1892,16 @@ def settings(x:FolderIn):
     except OSError as e: raise HTTPException(400,str(e))
     sql('UPDATE settings SET value=? WHERE key="folder"',(str(p),)); return {'ok':True}
 @app.get('/api/cover/{iid}')
-def cover(iid:int):
+def cover(iid:int, request:Request, thumb:int=0):
     p=COVERS/f'{iid}.png'
     if not p.is_file(): raise HTTPException(404)
+    if thumb and (variant:=cover_variants.variant(p,iid,thumb)):
+        body,version=variant
+        etag=f'"cover-webp-v1-{version}"'
+        headers={'ETag':etag,'Cache-Control':'private, no-cache','X-Content-Type-Options':'nosniff'}
+        if etag in (tag.strip() for tag in request.headers.get('if-none-match','').split(',')):
+            return Response(status_code=304,headers=headers)
+        return Response(body,media_type='image/webp',headers=headers)
     return FileResponse(p,media_type='image/png')
 @app.get('/api/read/{iid}')
 def read(iid:int):
@@ -1846,10 +1946,12 @@ async def zip_preview(request:Request):
     if progress_key and not re.fullmatch(r'[0-9a-f]{32}',progress_key):
         raise HTTPException(422,'Invalid progress identifier.')
     def update(**fields):
+        workspace_imports.update(activity_token,**fields)
         if progress_key:
             zip_import.progress.write(progress_key,fields)
     if not zip_import.upload_gate.acquire(blocking=False):
         raise HTTPException(409,'Another ZIP is being checked. Try again in a moment.')
+    activity_token=workspace_imports.begin()
     preview=None
     kept=False
     try:
@@ -1882,8 +1984,9 @@ async def zip_preview(request:Request):
             zip_import.require_space(preview.path,declared)
         except ValueError as exc:
             raise HTTPException(507,str(exc)) from exc
-        update(stage='upload')
+        update(stage='upload',title=name,bytes_done=0,bytes_total=declared)
         next_disk_check=64*1024**2
+        next_activity_update=0.0
         with (preview.path/'upload.zip').open('xb') as f:
             async for chunk in request.stream():
                 count+=len(chunk)
@@ -1896,6 +1999,10 @@ async def zip_preview(request:Request):
                         raise HTTPException(507,str(exc)) from exc
                     next_disk_check=count+64*1024**2
                 f.write(chunk)
+                now=time.monotonic()
+                if now>=next_activity_update:
+                    workspace_imports.update(activity_token,bytes_done=count)
+                    next_activity_update=now+.2
         update(stage='opening')
         try:
             await asyncio.wrap_future(pdf_pool.submit(preview.collect,update))
@@ -1925,10 +2032,13 @@ async def zip_preview(request:Request):
         update(stage="ready")
         return dict(token=token,publication=name,description=record[1] if record else "",rows=rows,ignored=preview.ignored,invalid=preview.invalid)
     finally:
-        if preview and not kept:
-            update(stage="failed")
-            preview.tmp.cleanup()
-        zip_import.upload_gate.release()
+        try:
+            if preview and not kept:
+                update(stage="failed")
+                preview.tmp.cleanup()
+        finally:
+            workspace_imports.end(activity_token,failed=preview is not None and not kept)
+            zip_import.upload_gate.release()
 
 
 class ZipIssueIn(BaseModel):
@@ -1958,7 +2068,11 @@ def zip_import_save(x:ZipCommitIn):
     total=len(x.issues)
     clock=time.monotonic
     started=clock()
+    activity_token=workspace_imports.begin()
+    succeeded=False
+    workspace_imports.update(activity_token,title=preview.publication)
     def notify(**fields):
+        workspace_imports.update(activity_token,**fields)
         if x.progress_key:
             zip_import.progress.write(x.progress_key,{**fields,'elapsed':int(clock()-started)})
     notify(stage='saving',completed=0,total=total,current='',bytes_done=0,bytes_total=0)
@@ -2017,12 +2131,14 @@ def zip_import_save(x:ZipCommitIn):
                 c.execute("UPDATE publications SET import_description=? WHERE id=?",
                           (x.description.strip(),pid))
         notify(stage='saved',completed=total,total=total,current='',filename='',bytes_done=0,bytes_total=0)
+        succeeded=True
     except (OSError,sqlite3.Error,ValueError) as exc:
         notify(stage='failed',current='',filename='')
         for path in created:
             path.unlink(missing_ok=True)
         raise HTTPException(409,'The library could not save these files. No issues were imported.') from exc
     finally:
+        workspace_imports.end(activity_token,failed=not succeeded)
         preview.tmp.cleanup()
     return dict(imported=inserted,skipped=skipped,publication_id=pid,issue_ids=issue_ids,elapsed=int(clock()-started))
 
@@ -2043,7 +2159,10 @@ async def upload_missing_pdf(request:Request):
         raise HTTPException(422,'Enter an issue title and a valid date, or leave the date blank.')
     if not zip_import.upload_gate.acquire(blocking=False):
         raise HTTPException(409,'Another upload is being checked. Try again in a moment.')
+    activity_token=workspace_imports.begin()
+    workspace_imports.update(activity_token,stage='upload',title=publication['name'])
     preview=None
+    checking=True
     try:
         preview=zip_import.Preview(publication['name'],'')
         preview.description='Uploaded from a local PDF.'
@@ -2057,6 +2176,7 @@ async def upload_missing_pdf(request:Request):
                     raise HTTPException(413,'Single PDF uploads may not exceed 256 MiB.')
                 digest.update(chunk)
                 f.write(chunk)
+        workspace_imports.update(activity_token,stage='checking')
         def pdf_pages():
             with path.open('rb') as f:
                 if not f.read(5).startswith(b'%PDF-'):
@@ -2072,11 +2192,15 @@ async def upload_missing_pdf(request:Request):
         preview.rows=[zip_import.Row(path,'issue.pdf',digest.hexdigest(),title,stamp,size,pages)]
         token=zip_import.cache.remember(preview)
         args=ZipCommitIn(token=token,issues=[ZipIssueIn(key=0,title=title,date=stamp)])
+        workspace_imports.end(activity_token)
+        checking=False
         result=await asyncio.to_thread(zip_import_save,args)
         if not result['imported']:
             raise HTTPException(409,'This PDF or issue is already in your library or queue, or matches more than one record.')
         return dict(id=result['issue_ids'][0], publication_id=result['publication_id'])
     finally:
+        if checking:
+            workspace_imports.end(activity_token,failed=True)
         if preview:
             preview.tmp.cleanup()
         zip_import.upload_gate.release()

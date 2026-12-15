@@ -56,7 +56,7 @@ window.RdmLibraryShell = (() => {
    try{
     for(const key of selected){
      if(!page.isConnected)break;
-     try{await add(key);selected.delete(key);added++;}
+     try{const result=await add(key);selected.delete(key);if(result!==false)added++;}
      catch{failed++;}
     }
     if(page.isConnected)await finished();
@@ -68,13 +68,116 @@ window.RdmLibraryShell = (() => {
     running=false;active=selected.size>0;
     message+=added+' added'+(failed?' · '+failed+' could not be added. Try again.':'')+'';
     sync();changed();
-    if(page.isConnected)(active?find('[data-multiple-commit]'):find('[data-multiple-start]'))?.focus();
+    if(page.isConnected&&(typeof document==='undefined'||document.activeElement===document.body||document.activeElement===button))
+     (active?find('[data-multiple-commit]'):find('[data-multiple-start]'))?.focus({preventScroll:true});
    }
   });
   return {sync,get active(){return active},get running(){return running}};
  }
+ const catalogRows=list=>Array.from(list.children).filter(row=>row.hasAttribute('data-index'));
+ const catalogLabel=state=>state==='queued'?'Added · Scan queued':state==='ready'?'Added · Ready':'Added';
+ const catalogResult=result=>result.queued?'queued':result.ready?'ready':'added';
+ const catalogGroupNames={available:'Not added',added:'Added'};
+ function catalogOrder(list,mode){
+  const rows=catalogRows(list);
+  const heading=key=>{
+   let node=list.querySelector('[data-catalog-group="'+key+'"]');
+   if(!node){
+    node=document.createElement('li');
+    node.dataset.catalogGroup=key;
+    node.setAttribute('role','presentation');
+    node.innerHTML='<h2>'+catalogGroupNames[key]+'</h2>';
+   }
+   return node;
+  };
+  const byOrder=(a,b)=>{
+   const years=mode==='year-old'||mode==='year-new';
+   const lhs=Number(a.dataset.year),rhs=Number(b.dataset.year);
+   const yearDiff=years&&lhs!==rhs?(!lhs?1:!rhs?-1:mode==='year-old'?lhs-rhs:rhs-lhs):0;
+   return (mode==='az'?a.dataset.name.localeCompare(b.dataset.name):yearDiff)||Number(a.dataset.index)-Number(b.dataset.index);
+  };
+  const active=document.activeElement;
+  const ordered=[heading('available'),...rows.filter(r=>r.dataset.added!=='yes').sort(byOrder),
+                 heading('added'),...rows.filter(r=>r.dataset.added==='yes').sort(byOrder)];
+  let at=list.firstElementChild;
+  for(const row of ordered){
+   if(row!==at)list.insertBefore(row,at);
+   at=row.nextElementSibling;
+  }
+  if(list.contains(active)&&active!==document.activeElement)active.focus({preventScroll:true});
+ }
+ function catalogVisibility(list, matches){
+  let shown=0,available=0;
+  for(const row of catalogRows(list)){
+   row.hidden=!matches(row);
+   if(!row.hidden){shown++; if(row.dataset.added!=='yes')available++;}
+  }
+  list.querySelector('[data-catalog-group=available]').hidden=!available;
+  list.querySelector('[data-catalog-group=added]').hidden=shown===available;
+  return {shown,available};
+ }
+ function keepCatalogPosition(list,update,{button,focus=false,fallback}={}){
+  const top=window.scrollY,left=window.scrollX;
+  const prior=button?.getBoundingClientRect().top??0;
+  update();
+  if(window.scrollY!==top||window.scrollX!==left)window.scrollTo({top,left,behavior:'instant'});
+  if(!focus||!(document.activeElement===document.body||document.activeElement===button))return;
+  const actions=catalogRows(list).filter(row=>!row.hidden).map(row=>row.querySelector('.source-catalog-action')).filter(node=>{
+   if(!node||node.disabled)return false;
+   const rect=node.getBoundingClientRect();
+   return rect.bottom>0&&rect.top<window.innerHeight;
+  });
+  actions.sort((a,b)=>Math.abs(a.getBoundingClientRect().top-prior)-Math.abs(b.getBoundingClientRect().top-prior));
+  (actions[0]||fallback)?.focus({preventScroll:true});
+ }
+ let noticeTimer;
+ function catalogNotice(text){
+  const toast=document.querySelector('#toast');
+  toast.textContent=text;
+  toast.classList.add('show');
+  clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(()=>toast.classList.remove('show'),4500);
+ }
+ // Limit display covers to just ahead of the viewport; native lazy loading can
+ // initiate several more rows at once. Reader and original links do not use this.
+ const coverObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   const image=entry.target;coverObserver.unobserve(image);
+   if(image.isConnected)loadDisplayCover(image);
+  }
+ },{rootMargin:'100px 0px'}):null;
+ const observedCovers=new Set();
+ function loadDisplayCover(image){
+  const width=image.getBoundingClientRect().width || image.parentElement?.getBoundingClientRect().width || 192;
+  const url=image.dataset.rdmCover;
+  const local=/^\/api\/cover\/\d+$/.test(url);
+  const thumb=width*(window.devicePixelRatio||1)<=192?192:384;
+  image.addEventListener('error',()=>{
+   if(image.dataset.rdmTriedOriginal!=='yes'&&(local||image.dataset.rdmCoverFallback)){
+    image.dataset.rdmTriedOriginal='yes';
+    image.src=image.dataset.rdmCoverFallback||url;
+   }else{
+    image.hidden=true;
+    image.style.display='none';
+    const placeholder=image.parentElement?.querySelector('[data-rdm-cover-placeholder]');
+    if(placeholder)placeholder.hidden=false;
+   }
+  });
+  image.src=local?url+'?thumb='+thumb:url;
+ }
+ function watchDisplayCovers(parent){
+  for(const image of observedCovers)if(!image.isConnected){
+   coverObserver?.unobserve(image);observedCovers.delete(image);
+  }
+  for(const image of parent.querySelectorAll('img[data-rdm-cover]')){
+   if(observedCovers.has(image))continue;
+   observedCovers.add(image);
+   if(coverObserver)coverObserver.observe(image);else loadDisplayCover(image);
+  }
+ }
  return {
-  multipleToolbar,multipleCheckbox,multipleSources,
+  multipleToolbar,multipleCheckbox,multipleSources,watchDisplayCovers,
+  catalogRows,catalogLabel,catalogResult,catalogOrder,catalogVisibility,keepCatalogPosition,catalogNotice,
   setWorkspaceNav(view){
    document.querySelectorAll('#nav [data-view]').forEach(link=>{
     const current=link.dataset.view===view;
