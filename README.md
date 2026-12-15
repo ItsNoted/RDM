@@ -113,23 +113,24 @@ New listings appear under **New**. Checking for updates or browsing the catalog 
 
 In **Settings → Downloads**, you can enable **Auto-clear completed download history**. It is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
 
-### Put magazines and comics in host folders
+### Use host folders for a fresh install
 
-By default, RDM keeps the library in Docker volumes. To use folders you can open directly on the Docker host, create two folders and give the container user (UID and GID `1000:1000` on Linux) write access. For new folders, for example:
+The [host-folder Compose example](examples/compose.yaml) keeps RDM’s data, magazines, and comics in folders you can open directly on the Docker host. Edit the left side of each mapping to use your own absolute paths:
 
-~~~sh
-sudo install -d -m 0755 -o 1000 -g 1000 /files/RDM/magazines /files/RDM/comics
+~~~yaml
+volumes:
+  - /files/RDM/data:/data
+  - /files/RDM/magazines:/magazines
+  - /files/RDM/comics:/comics
 ~~~
 
-Edit the two `source:` paths in `compose.bind.yaml` if you prefer different host folders. Leave the `target:` paths as they are.
-
-Start RDM with both Compose files:
+Create these folders first and give the container user (UID and GID `1000:1000` on Linux) write access. Otherwise Docker can create missing folders owned by root. Then run this one line from the repository:
 
 ~~~sh
-docker compose -f compose.yaml -f compose.bind.yaml up -d --build
+docker compose -f examples/compose.yaml up -d --build
 ~~~
 
-The database and settings still use the separate `data` volume. If you already have saved issues, [copy them before switching](docs/configuration.md#moving-an-existing-library-to-host-folders). The existing `compose.storage.yaml` still works for a magazine-only bind mount.
+The default Compose file still uses Docker-managed volumes. If you already have an RDM install, [keep its current data storage and copy media before switching](docs/configuration.md#moving-an-existing-library-to-host-folders).
 
 ### How downloads are saved
 
