@@ -74,13 +74,13 @@ def metadata(row):
         SubElement(tree,tag).text = str(val)
     return tostring(tree,encoding='utf-8',xml_declaration=True)
 
-def register(app, data, fetch, *, paused, auto_clear):
+def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
     root = Path(os.environ.get('RDM_COMICS_ROOT', data/'comics')).resolve()
     root.mkdir(parents=True,exist_ok=True)
     manifest = data/'comics-index.json'
     work = threading.Lock()
     catalog_updates = comic_catalog.Updates(data,fetch)
-    tracker = comic_transfers.register(app,data,paused=paused,auto_clear=auto_clear)
+    tracker = comic_transfers.register(app,data,paused=paused,auto_clear=auto_clear,admission_lock=admission_lock)
     def bytes_from(url, limit):
         out = bytearray()
         with fetch(url, no_redirects=True, timeout=(5,10)) as response:
@@ -194,6 +194,28 @@ def register(app, data, fetch, *, paused, auto_clear):
         finally:
             tmp.unlink(missing_ok=True)
             work.release()
+
+    def retry_comic(number,progress):
+        if number>=10000:
+            issue=pdf_issue(number)
+            if not issue['saved']:
+                comic_pdf.save(issue,fetch,progress)
+            return
+        row=next((row for row in index() if row['number']==number),None)
+        if not row:
+            raise HTTPException(404,'Comic issue not found')
+        save_impl(number,row,progress)
+
+    def can_retry_comic(number):
+        if number>=10000:
+            try:
+                return not pdf_issue(number)['saved']
+            except HTTPException:
+                return False
+        return not path_for(number).is_file() and any(row['number']==number for row in index())
+
+    tracker.resolve_run=retry_comic
+    tracker.can_retry=can_retry_comic
 
     @app.post('/api/comics/issues/{number:int}/save')
     def save_comic(number: int):
@@ -316,4 +338,5 @@ def register(app, data, fetch, *, paused, auto_clear):
                 for s in pdf_series() if s['added'] for i in s['issues']}
 
     tracker.labels=transfer_labels
+    saved_count.retry_tracker=tracker
     return saved_count

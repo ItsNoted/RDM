@@ -130,6 +130,8 @@ def init():
         if 'initial_scan_pending' not in {col[1] for col in c.execute('PRAGMA table_info(sources)')}:
             c.execute('ALTER TABLE sources ADD COLUMN initial_scan_pending INTEGER NOT NULL DEFAULT 0')
         auto_downloads.migrate(c)
+        if 'retry_state' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
+            c.execute('ALTER TABLE jobs ADD COLUMN retry_state INTEGER NOT NULL DEFAULT 0')
         if 'history_hidden' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
             c.execute('ALTER TABLE jobs ADD COLUMN history_hidden INTEGER NOT NULL DEFAULT 0')
         if not c.execute('SELECT 1 FROM sources WHERE url=?',(verified_publishers.CERN,)).fetchone():
@@ -167,7 +169,7 @@ def init():
                     UPDATE view_revisions SET revision=revision+1 WHERE name='{table}'; END""")
         c.execute("""UPDATE jobs SET status='interrupted',speed=0
                      WHERE status IN ('downloading','processing')
-                        OR (status='queued' AND NOT EXISTS (
+                        OR (status='queued' AND retry_state<>2 AND NOT EXISTS (
                             SELECT 1 FROM settings WHERE key='download_paused' AND value='1'))""")
         c.execute("UPDATE sources SET status='Scan interrupted; scan again' WHERE initial_scan_pending=0 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET status='Queued' WHERE initial_scan_pending=1 AND enabled=1 AND status IN ('Scanning','Queued')")
@@ -234,17 +236,58 @@ def schedule_download(jid, iid, dest):
 
 
 def restore_paused_downloads():
-    # Only an explicitly paused queue survives a restart. Recreate its in-memory
-    # bookkeeping without starting any work; Resume will dispatch in ID order.
+    # Restore explicitly paused work and retries reserved before a restart.
     with queue_gate:
-        if not queue_paused:
-            return
-        for job in sql("SELECT id,issue_id,destination FROM jobs WHERE status='queued' ORDER BY id"):
+        for job in sql("SELECT id,issue_id,destination FROM jobs WHERE status='queued' AND (retry_state=2 OR ?) ORDER BY id",(int(queue_paused),)):
             jid=job['id']
             if jid not in cancels:
                 cancels[jid]=threading.Event()
                 pending_downloads[jid]=(job['issue_id'],job['destination'])
+        dispatch_downloads()
 
+
+def reserve_failed_magazines(*, manual=False):
+    with connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        rows=c.execute("""SELECT j.id,j.issue_id,j.destination,i.local_path FROM jobs j JOIN issues i ON i.id=j.issue_id
+            WHERE (? OR j.retry_state=1) AND j.status='failed' AND j.history_hidden=0
+            AND i.catalog_only=0
+            AND NOT EXISTS (SELECT 1 FROM jobs n WHERE n.issue_id=j.issue_id
+                            AND (n.id>j.id OR n.status IN ('queued','downloading','processing')))
+            ORDER BY j.id""",(int(manual),)).fetchall()
+        rows=[(jid,iid,dest) for jid,iid,dest,path in rows if not path or not Path(path).is_file()]
+        c.executemany("""UPDATE jobs SET retry_state=2,status='queued',received=0,total=0,speed=0,error=''
+                         WHERE id=?""",((r[0],) for r in rows))
+    return rows
+
+def retry_drained_downloads():
+    # States: 0 = legacy/ineligible, 1 = first attempt, 2 = retry reserved or used.
+    # The same admission lock covers both queues; ordinary work always runs first.
+    with queue_gate:
+        tracker=saved_comic_count.retry_tracker
+        if queue_paused or pending_downloads or running_downloads or tracker.has_active():
+            return
+        if sql("SELECT 1 FROM jobs WHERE status IN ('queued','downloading','processing') LIMIT 1",one=True):
+            return
+        reserve_retries(tracker)
+
+def reserve_retries(tracker,*,manual=False):
+    jobs=reserve_failed_magazines(manual=manual)
+    try:
+        comics_count=tracker.retry_failed(manual=manual)
+    finally:
+        for jid,iid,dest in jobs:
+            schedule_download(jid,iid,dest)
+    return len(jobs)+comics_count
+
+async def retry_download_loop():
+    while True:
+        try:
+            await asyncio.to_thread(retry_drained_downloads)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception('Could not check the drained download queue')
+        await asyncio.sleep(2)
 
 def wait_for_queue(event):
     with queue_gate:
@@ -856,6 +899,8 @@ initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: 
 async def mdm_lifespan(_app):
     auth.initialize()
     restore_paused_downloads()
+    saved_comic_count.retry_tracker.restore_retries()
+    retries=asyncio.create_task(retry_download_loop())
     initial_scanner.start()
     daily_scanner.start()
     if os.environ.get('RDM_CATALOG_AUTO_CHECK','1')!='0':
@@ -864,6 +909,8 @@ async def mdm_lifespan(_app):
     try:
         yield
     finally:
+        retries.cancel()
+        await asyncio.gather(retries,return_exceptions=True)
         initial_scanner.close()
         daily_scanner.close()
         catalog_updates.close()
@@ -1531,7 +1578,7 @@ def queue_publication(pid, public_domain):
                 if iid in active_ids or (row['local_path'] and Path(row['local_path']).is_file()):
                     skipped+=1
                     continue
-                jid=db.execute('INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)',(iid,'queued',dest)).lastrowid
+                jid=db.execute('INSERT INTO jobs(issue_id,status,destination,retry_state) VALUES(?,?,?,1)',(iid,'queued',dest)).lastrowid
                 queued.append((jid,iid))
         # Commit the batch first, then preserve newest-first admission to the queue.
         for jid,iid in queued:
@@ -1554,7 +1601,7 @@ def enqueue(iid:int):
         if i['catalog_only']: raise HTTPException(400,'Attach an authorized direct PDF URL first')
         if i['local_path'] and Path(i['local_path']).exists(): raise HTTPException(409,'Already downloaded')
         if sql('SELECT id FROM jobs WHERE issue_id=? AND status IN ("queued","downloading","processing")',(iid,),True): raise HTTPException(409,'Already queued')
-        dest=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value']; jid=sql('INSERT INTO jobs(issue_id,status,destination) VALUES(?,?,?)',(iid,'queued',dest)); schedule_download(jid,iid,dest)
+        dest=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value']; jid=sql('INSERT INTO jobs(issue_id,status,destination,retry_state) VALUES(?,?,?,1)',(iid,'queued',dest)); schedule_download(jid,iid,dest)
     return {'id':jid}
 def _auto_source_ids():
     scanner=globals().get('daily_scanner')
@@ -1566,7 +1613,7 @@ def _reserve_auto_job(conn,row):
                     (iid,'automatic','queued','downloading','processing')).fetchone():
         return None
     dest=conn.execute('SELECT value FROM settings WHERE key="folder"').fetchone()[0]
-    jid=conn.execute('INSERT INTO jobs(issue_id,status,destination,origin) VALUES(?,?,?,?)',
+    jid=conn.execute('INSERT INTO jobs(issue_id,status,destination,origin,retry_state) VALUES(?,?,?,?,1)',
                      (iid,'queued',dest,'automatic')).lastrowid
     return (jid,iid,dest)
 
@@ -1604,6 +1651,11 @@ def dismiss_history(status):
 def clear_completed():
     return dismiss_history('complete')
 
+@app.post('/api/jobs/retry-failed')
+def retry_failed_jobs():
+    with queue_gate:
+        return {'queued':reserve_retries(saved_comic_count.retry_tracker,manual=True)}
+
 @app.post('/api/jobs/clear-failed')
 def clear_failed():
     return dismiss_history('failed')
@@ -1611,7 +1663,7 @@ def clear_failed():
 def auto_clear_completed_enabled():
     return bool(sql("SELECT 1 FROM settings WHERE key='auto_clear_completed_downloads' AND value='1'",one=True))
 
-saved_comic_count=comics.register(app, DATA, fetch, paused=lambda:queue_paused, auto_clear=lambda:auto_clear_completed_enabled())
+saved_comic_count=comics.register(app, DATA, fetch, paused=lambda:queue_paused, auto_clear=lambda:auto_clear_completed_enabled(), admission_lock=lock)
 
 class AutoClearCompletedIn(BaseModel):
     enabled: bool = Field(strict=True)
