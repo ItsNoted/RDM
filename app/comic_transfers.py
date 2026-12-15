@@ -121,11 +121,13 @@ class Transfers:
         return [dict(job,**labels.get(job['number'],{})) for job in jobs]
 
     def clear(self, kind):
-        statuses = {"completed": ("complete","complete"), "failed": ("failed","interrupted")}
+        statuses = {"completed": ("complete","complete"), "failed": ("failed",),
+                    "history": ("complete","cancelled","canceled")}
         if kind not in statuses:
             raise HTTPException(404)
         with self.db() as db:
-            return {"cleared": db.execute("UPDATE jobs SET hidden=1 WHERE hidden=0 AND status IN (?,?)", statuses[kind]).rowcount}
+            slots=','.join('?' for _ in statuses[kind])
+            return {"cleared": db.execute(f"UPDATE jobs SET hidden=1 WHERE hidden=0 AND status IN ({slots})", statuses[kind]).rowcount}
 
 
 def register(app, data, paused=lambda:False, auto_clear=lambda:False, admission_lock=None):

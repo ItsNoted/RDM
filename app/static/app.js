@@ -218,7 +218,11 @@ function libraryView(p){
   '<div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search saved magazines" placeholder="Search magazines…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div>'+
   '<div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></section>';
 
- return '<div class="library-page">'+(id?'<a class="library-back" href="/library">← My library</a>':'')+'<div class="library-head"><div><h1>' +e(id?p.name:'My library')+'</h1>'+(p?.import_category?'<p class="small">'+e(p.import_category)+'</p>':'')+publicationDescription(p)+'<div id="stats" class="library-stats"></div>'+(id?'<div id="library-title-updates"></div><a class="library-auto-link" href="/admin/settings#auto-downloads">Automatic download settings</a>':'')+'</div><div class="library-nav-links">'+(id?'<a class="library-file-link" href="/issues/new?publication='+Number(id)+'">Add missing issue <span aria-hidden="true">›</span></a><a class="library-file-link" href="/library/'+Number(id)+'/organize">Organize Files <span aria-hidden="true">›</span></a>':'<a class="library-file-link" href="/library/import">Import ZIP <span aria-hidden="true">›</span></a>')+'<a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div>'+(id?'':comicTabs('/library?tab=magazines','/library/comics','Library type',data.comic_library_count))+'<div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
+ const addIssue='/issues/new?publication='+Number(id), organize='/library/'+Number(id)+'/organize';
+ const settings='/admin/settings#auto-downloads';
+ const desktopLinks='<div class="library-nav-links library-title-desktop-actions"><a class="library-file-link" href="'+addIssue+'">Add missing issue <span aria-hidden="true">›</span></a><a class="library-file-link" href="'+organize+'">Organize Files <span aria-hidden="true">›</span></a><a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div>';
+ const mobileLinks='<div class="library-title-mobile-actions" aria-label="Magazine actions" role="group"><a class="library-title-add" href="'+addIssue+'">Add missing issue</a><details class="library-title-more"><summary>More actions <span aria-hidden="true">⌄</span></summary><nav aria-label="More magazine actions"><a href="/whats-new">What’s New</a><a href="/files">View files</a><a href="'+organize+'">Organize Files</a><a href="'+settings+'">Automatic download settings</a></nav></details></div>';
+ return '<div class="library-page"><a class="library-back" href="/library">← My library</a><div class="library-head library-title-head"><div><h1>'+e(p.name)+'</h1>'+(p?.import_category?'<p class="small">'+e(p.import_category)+'</p>':'')+publicationDescription(p)+'<div id="stats" class="library-stats"></div><div id="library-title-updates"></div><a class="library-auto-link library-title-desktop-settings" href="'+settings+'">Automatic download settings</a></div>'+desktopLinks+mobileLinks+'</div>'+'<div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
 }
 function pubIcon(kind){
  const paths={info:'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0m9 -4h.01M11 12h1v4m-1 0h2',check:'M5 12l4 4l10 -10',storage:'M4 6h16v12H4zM7 14h.01M10 14h7',download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
@@ -322,7 +326,7 @@ function publicDomainOverview(){
 }
 function groupView(){if(publicOverview)return publicDomainOverview();if(root==='discover'&&!id)return discoverOverview();const p=data.publications.find(x=>x.id===id);if(id&&!p)return empty('Publication not found.');if(root==='library')return libraryView(p);if(id)return publicationView(p);return (id?`<p class="back"><a href="${base}">← All ${root==='library'?'library titles':'magazines'}</a></p>`:'')+heading(root==='library'?'YOUR COLLECTION':'THE READING ROOM',id?p.name:root==='library'?'My library':root==='public-domain'?'Public domain':'Discover magazines',id?'Browse individual issues of this publication.':'Browse by publication. Select a cover to see its issues.',id&&root!=='library'?'<button class="primary" id="titleBulk" onclick="bulk(this)">↓ Download All</button>':root==='public-domain'&&!id?link('/public-domain/search','Search archives','primary'):id?'':link('/admin/sources','Manage sources'))+`<div class="stats" id="stats"></div><div class="toolbar"><input class="search" id="search" placeholder="Search titles, issues or PDF contents…" value="${e(query)}">${root==='public-domain'?`<select id="decade"><option value="">All decades</option>${Array.from(new Set(data.issues.filter(i=>i.rights&&i.date).map(i=>Math.floor(Number(i.date.slice(0,4))/10)*10))).filter(Number.isFinite).sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}s</option>`).join('')}</select>`:''}<select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><h2 id="resultTitle"></h2><div id="gaps"></div><div id="cards" class="grid"></div>`}
 function downloadRow(j,detail=false){
- const status={queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status;
+ const status={queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status;
  const running=j.status==='downloading'||j.status==='processing', known=j.total>0, pct=known?Math.max(0,Math.min(100,Math.floor(j.received/j.total*100))):0;
  const eta=j.speed>0&&known?Math.max(0,Math.ceil((j.total-j.received)/j.speed)):null;
  const meter=running?'<progress aria-label="Transfer progress" '+(known?'max="100" value="'+pct+'"':'')+'></progress>':'';
@@ -331,15 +335,15 @@ function downloadRow(j,detail=false){
  return '<li class="transfer-row'+(running?' transfer-running':'')+'"><div class="transfer-issue">'+(detail?'<strong>':'<a data-transfer="job-'+j.id+'" href="/downloads/'+j.id+'">')+e(j.publication)+' · '+e(j.title)+(detail?'</strong>':'</a>')+'<div class="transfer-meta"><a data-transfer="issue-'+j.id+'" href="/issues/'+j.issue_id+'">Issue details</a>'+(detail?' <span>· '+e(j.destination)+'</span>':'')+' <span class="transfer-attribution">· '+transferAttribution(j)+'</span></div></div><div class="transfer-state"><span class="transfer-status '+(running?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(status)+'</span>'+(metrics?'<span class="transfer-size">'+e(metrics)+'</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
 }
 const historyPending=new Set();
-const historyCopies={completed:'Completed',failed:'Failed'};
-function historyIcon(type){
- const path=type==='completed'?'M5 12l4 4l10 -10M4 21h16':'M12 8v4m0 4h.01M10 4.5L3.5 16a2.7 2.7 0 0 0 2.3 4h12.4a2.7 2.7 0 0 0 2.3 -4L14 4.5a2.3 2.3 0 0 0 -4 0z';
- return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
-}
+const clearableTransferStatuses=new Set(['complete','cancelled','canceled']);
 function historyControls(history){
- const actions=[['completed','complete'],['failed','failed']].filter(([,status])=>history.some(j=>j.status===status||(status==='failed'&&j.comic&&j.status==='interrupted')));
- const retry=history.some(j=>j.status==='failed')?'<button type="button" class="transfer-clear" data-transfer="retry-failed" onclick="retryFailedHistory()" '+(historyPending.has('retry')?'disabled':'')+'>Retry failed</button>':'';
- return actions.length?'<div class="transfer-history-actions">'+retry+actions.map(([type])=>'<button type="button" class="transfer-clear" '+(historyPending.has(type)?'disabled ':'')+'data-transfer="clear-'+type+'" onclick="clearHistory(this.dataset.transfer.slice(6))">'+historyIcon(type)+'<span>Clear '+type+'</span></button>').join('')+'</div>':'';
+ const clear=history.some(j=>clearableTransferStatuses.has(j.status));
+ const failed=history.some(j=>j.status==='failed');
+ if(!clear&&!failed)return '';
+ const button=(kind,label,handler,pending=kind)=>'<button type="button" class="transfer-clear" data-transfer="'+kind+'" onclick="'+handler+'" '+(historyPending.has(pending)?'disabled':'')+'>'+label+'</button>';
+ return '<div class="transfer-history-actions">'+
+  (failed?button('retry-failed','Retry failed','retryFailedHistory()','retry')+button('clear-failed','Clear failed',"clearHistory('failed')"):'')+
+  (clear?button('clear-history','Clear history',"clearHistory('history')"):'')+'</div>';
 }
 async function retryFailedHistory(){
  if(historyPending.has('retry'))return;
@@ -353,18 +357,20 @@ async function retryFailedHistory(){
  }catch(err){toast(err.message)}
  finally{historyPending.delete('retry');const button=document.querySelector(selector);if(button)button.disabled=false}
 }
-async function clearHistory(type){
- if(!Object.hasOwn(historyCopies,type)||historyPending.has(type))return;
- historyPending.add(type);
- const selector='[data-transfer="clear-'+type+'"]', button=document.querySelector(selector);
+async function clearHistory(kind){
+ if(!['history','failed'].includes(kind))return;
+ const action='clear-'+kind;
+ if(historyPending.has(action))return;
+ historyPending.add(action);
+ const selector='[data-transfer="'+action+'"]', button=document.querySelector(selector);
  if(button)button.disabled=true;
  try{
-  const result=await api('/jobs/clear-'+type,'POST');
-  const comicResult=await api('/comics/transfers/clear/'+type,'POST');
+  const result=await api('/jobs/'+action,'POST');
   await pollComics();await refresh();
-  toast((result.cleared+comicResult.cleared) ? historyCopies[type]+' entries cleared. Files kept.' : 'No '+type+' entries to clear.');
+  const label=kind==='history'?'Download history':'Failed downloads';
+  toast(result.cleared ? label+' cleared. Files kept.' : 'No matching entries to clear.');
  }catch(err){toast(err.message)}
- finally{historyPending.delete(type);const button=document.querySelector(selector);if(button)button.disabled=false}
+ finally{historyPending.delete(action);const button=document.querySelector(selector);if(button)button.disabled=false}
 }
 function queuePauseText(paused){
  const path=paused?'M8 5v14l11-7z':'M9 5v14m6-14v14';
@@ -372,7 +378,7 @@ function queuePauseText(paused){
 }
 let comicJobs=[],comicPolling=false,comicTimer;
 function comicDownloadRow(j){
- const labels={queued:'Queued',downloading:'Downloading',complete:'Complete',failed:'Failed',interrupted:'Interrupted'};
+ const labels={queued:'Queued',downloading:'Downloading',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'};
  const number=Number(j.number), n=Number(j.id);
  const title=e(j.title), progress=j.status==='downloading';
  const link='/discover/comics/'+encodeURIComponent(j.slug||'pepper-and-carrot');
