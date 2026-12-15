@@ -170,6 +170,22 @@ class CuratedTests(unittest.TestCase):
                 self.assertTrue(new().status()['stale'])
 
 
+    def test_computer_entertainer_archival_dates_are_source_scoped(self):
+        row = curated('Computer Entertainer')
+        row['url'] = feed.COMPUTER_ENTERTAINER_ARCHIVE
+        row['latest_issue_year'] = 1990
+        for issue, stamp in zip(row['issues'], ('1982', '1982-04', '1986-06', '1989-12', '1990-03')):
+            issue['date'] = stamp
+        self.assertEqual([i.date for i in feed.validate(manifest(1,row),LABELS,BASE_TIME,2)[1][0]['issues']],
+                         ['1982','1982-04','1986-06','1989-12','1990-03'])
+        for source, date in ((row['url'],'1981-12'),(row['url'],'1991-01'),
+                             (row['url']+'/','1986-06'),('https://others.org/archive','1986-06')):
+            candidate = copy.deepcopy(row)
+            candidate['url'] = source
+            candidate['issues'][0]['date'] = date
+            with self.assertRaises(ValueError):
+                feed.validate(manifest(1,candidate),LABELS,BASE_TIME,2)
+
     def test_authenticated_add_scan_update_and_explicit_pdf(self):
         import app as m
         with TemporaryDirectory() as d:
