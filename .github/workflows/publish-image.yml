@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: refreshed bundled historical magazine catalog.
+# Release checkpoint: additional optional public archive sources.
 
 on:
   workflow_dispatch:

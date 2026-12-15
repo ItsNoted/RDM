@@ -255,7 +255,7 @@ class CuratedTests(unittest.TestCase):
             direct=feed.CatalogFeed(root/'v1.json',LABELS,fetch,lambda:now)
             store=feed.CatalogFeed(root/'v2.json',LABELS,fetch,lambda:now,version=2)
             with patch.multiple(m,DB=root/'app.sqlite',ROOT=root/'pdfs',catalog_updates=direct,curated_updates=store,
-                                fetch=fetch),patch.object(m.auth,'path',root/'auth.sqlite'),                  patch.object(m,'BUNDLED_HISTORICAL',{}),patch.object(m.initial_scanner,'start'),patch.object(m.initial_scanner,'notify') as notify,                  patch.object(m.daily_scanner,'start'),patch.object(m,'schedule_download') as schedule,                  patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):
+                                fetch=fetch),patch.object(m.auth,'path',root/'auth.sqlite'),                  patch.object(m,'BUNDLED_HISTORICAL',{}),patch.object(m.archive_catalog,'ENTRIES',{}),patch.object(m.initial_scanner,'start'),patch.object(m.initial_scanner,'notify') as notify,                  patch.object(m.daily_scanner,'start'),patch.object(m,'schedule_download') as schedule,                  patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):
                 m.ROOT.mkdir()
                 m.init()
                 with TestClient(m.app,base_url=HOST,follow_redirects=False) as c:
