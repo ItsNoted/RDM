@@ -41,6 +41,7 @@ import mimetypes
 mimetypes.add_type('image/webp', '.webp')
 
 BASE=Path(__file__).resolve().parent
+WORKSPACE_TEMPLATE = (BASE / "static/index.html").read_text(encoding="utf-8")
 SOURCE_PACK = tuple(json.loads((BASE / 'source_catalog.json').read_text(encoding='utf-8')))
 MAGAZINE_COVER_ART = json.loads((BASE / 'magazine_cover_art.json').read_text(encoding='utf-8'))
 SOURCE_PACK_URLS = frozenset(source['url'] for source in SOURCE_PACK)
@@ -967,7 +968,7 @@ def workspace_shell(path):
     if root == 'admin':
         section = parts[0] if parts else 'sources'
         view = 'source-catalog' if parts[:2] == ['sources', 'catalog'] else section
-    template = (BASE / 'static/index.html').read_text(encoding='utf-8')
+    template = WORKSPACE_TEMPLATE
     if view in {'discover', 'source-catalog', 'indexer', 'public-domain', 'library',
                 'whats-new', 'files', 'insights', 'downloads', 'about', 'sources', 'settings'}:
         marker = f'data-view="{view}"'
