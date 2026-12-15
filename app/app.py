@@ -39,6 +39,7 @@ def connect(path, timeout=30):
 
 BASE=Path(__file__).resolve().parent
 SOURCE_PACK = tuple(json.loads((BASE / 'source_catalog.json').read_text(encoding='utf-8')))
+MAGAZINE_COVER_ART = json.loads((BASE / 'magazine_cover_art.json').read_text(encoding='utf-8'))
 SOURCE_PACK_URLS = frozenset(source['url'] for source in SOURCE_PACK)
 SOURCE_PACK_BY_KEY = {sha256(x['url'].encode()).hexdigest()[:24]: x for x in SOURCE_PACK}
 PUBLICATION_DESCRIPTIONS={unicodedata.normalize('NFKC', ' '.join(name.split())).casefold(): desc for name, desc in json.loads((BASE/'publication_descriptions.json').read_text(encoding='utf-8')).items()}
@@ -1318,12 +1319,17 @@ def source_catalog():
         curated_cover = ''
         if x.get('starter') and (BASE/'static'/'starter-magazine-covers'/f'{key}.webp').is_file():
             curated_cover = f'/static/starter-magazine-covers/{key}.webp'
-        bundled_credit = None
         if x['kind']==catalog_feed.KIND_V2 and x['url']==catalog_feed.COMPUTER_ENTERTAINER_ARCHIVE:
             curated_cover = '/static/licensed-catalog-covers/computer-entertainer.webp'
-            bundled_credit = 'Video Game History Foundation (CC BY 4.0; resized)'
-            cover_link = 'https://gamehistory.org/computerentertainer/'
+            cover_link = ''  # Required attribution travels with the asset in the repository.
         source_id=configured_catalog_id(x,configured,normalized)
+        issue_covers = covers.get(source_id, [])
+        preview = catalog_preview_urls(x)
+        artist_file = MAGAZINE_COVER_ART.get(x['url'], '')
+        if (not curated_cover and not issue_covers and not cover_url and not preview
+                and re.fullmatch(r'[a-z0-9-]+\.webp', artist_file)
+                and (BASE / 'static' / 'licensed-catalog-covers' / artist_file).is_file()):
+            curated_cover = f'/static/licensed-catalog-covers/{artist_file}'
         snapshot_year=x.get('latest_issue_year')
         snapshot_year=snapshot_year if type(snapshot_year) is int and 1000<=snapshot_year<=current_year+1 else 0
         latest_issue_year=max(known_years.get(source_id,0),snapshot_year) or None
@@ -1331,8 +1337,9 @@ def source_catalog():
                           configured_id=source_id,issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
                           latest_issue_year=latest_issue_year,
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
-                          issue_covers=covers.get(source_id,[]),curated_cover=curated_cover,cover_url=cover_url,cover_credit=bundled_credit or (x.get('cover_credit') if cover_url else None),cover_link=cover_link,
-                          preview_url=f'/api/sources/catalog/{key}/cover' if catalog_preview_urls(x) else ''))
+                          issue_covers=issue_covers,curated_cover=curated_cover,cover_url=cover_url,
+                          cover_credit=x.get('cover_credit') if cover_url and cover_link else None,cover_link=cover_link,
+                          preview_url=f'/api/sources/catalog/{key}/cover' if preview else ''))
     return {'items':items,'feed':catalog_status(),
             'latest_batch':max((catalog_recency(x) for x in entries.values()),default='')}
 
