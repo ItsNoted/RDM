@@ -18,27 +18,29 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 | **Indexer** | Search the local catalog and text extracted from saved PDFs. Remote search checks public-domain title metadata and shows results as each Internet Archive collection responds. |
 | **My Library** | Read saved PDFs in your browser and find them on disk by publication and year. |
 
-## Get started
+## Quick install
 
-On an Intel or AMD 64-bit host, use the [prebuilt Docker image](#install-from-github-container-registry) if you don’t want to clone or build the app.
-
-With Git and Docker Compose installed:
+On Linux x86-64, save the [Compose file](compose.yaml) as `compose.yaml` and run:
 
 ~~~sh
-git clone https://github.com/ItsNoted/Reader-Discovery-Manager.git
-cd Reader-Discovery-Manager
-docker compose up -d --build
+docker compose up -d
 ~~~
 
-### First run
+Open `http://<server-ip>:8080` and sign in as `admin`. On the Docker host, get the first-run password:
 
-1. Open [http://localhost:8080](http://localhost:8080) and sign in with username `admin` and password `admin`. Choose a new password when prompted.
-2. Go to **Admin → Sources** and click **Scan all**. This checks your enabled sources for issues without downloading any PDFs.
-3. Return to **Discover** to see titles as the scan finds them. Open a title to browse its issues.
+~~~sh
+docker compose exec rdm cat /data/first-run-password
+~~~
 
-You don’t have to wait for every source to finish. Automatic PDF downloads are off by default. In **Settings → Downloads**, you can choose one, two, or three simultaneous downloads. The default is one.
+RDM asks you to replace it before opening the library and removes the file afterward. On an existing install, keep using your current password.
 
-**Keep RDM private.** The login protects the library and settings. Compose listens on localhost by default, and the default password only works at a loopback address. For a LAN or remote installation, [set a strong first-run password before opening access](docs/configuration.md#sign-in-and-passwords), and use HTTPS or a private tunnel. Add only sources you trust.
+If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090`. The main Compose keeps data, magazines, and comics in named Docker volumes. For a fresh install with editable host paths, use the [host-folder example](examples/compose.yaml) instead.
+
+Keep RDM on a trusted network. The Compose file publishes its port on all interfaces; don’t forward plain HTTP to the Internet.
+
+Once signed in, go to **Admin → Sources** and choose **Scan all**. Scanning finds issues without downloading them. Automatic downloads are off by default.
+
+[Build from source on localhost](docs/configuration.md#build-from-source-on-localhost)
 
 ## Sources
 
@@ -115,28 +117,6 @@ New listings appear under **New**. Checking for updates or browsing the catalog 
 
 In **Settings → Downloads**, you can enable **Auto-clear completed download history**. It is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
 
-### Install from GitHub Container Registry
-
-For a fresh install, save the [example](examples/compose.yaml) as `compose.yaml`. It uses the prebuilt RDM image, so there’s no repository checkout or local build. Edit the left side of each volume mapping to choose your folders. Create them first and give UID/GID `1000:1000` write access.
-
-Start RDM:
-
-~~~sh
-docker compose up -d
-~~~
-
-The prebuilt image supports Linux on x86-64 (`linux/amd64`). If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090` instead.
-
-Open `http://<server-ip>:8080` on your trusted network. Use `admin` and retrieve the unique initial password on the Docker host:
-
-~~~sh
-docker compose exec rdm cat /data/first-run-password
-~~~
-
-RDM prompts you to replace the initial password before opening the library and deletes the file after you do. This Compose example publishes port 8080 on all interfaces. Use a firewall, private tunnel, or HTTPS proxy as appropriate; don’t forward the plain HTTP port to the Internet.
-
-The [local build](#get-started) still uses named Docker volumes by default. For an existing RDM install, [keep the current data mount and copy media before switching](docs/configuration.md#moving-an-existing-library-to-host-folders).
-
 ### How downloads are saved
 
 Whether you use a host folder or a Docker volume, RDM groups PDFs by publication and year. Here is an example:
@@ -155,7 +135,7 @@ Whether you use a host folder or a Docker volume, RDM groups PDFs by publication
 
 Seasonal and combined issue labels are kept when available. If RDM cannot determine a year, it uses `Unknown year` rather than guessing. The catalog and cover cache stay in the separate `/data` volume.
 
-Back up the data, magazines, and comics volumes. When upgrading an existing install, retain its actual volumes and local Compose overrides. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
+Back up the data, magazines, and comics volumes. When upgrading an existing install, retain its actual volumes, Compose project name, and local overrides. The main Compose now publishes on all interfaces; use the source-build file or keep your previous port mapping if you want loopback only. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
 
 ## Project layout
 
