@@ -2954,8 +2954,8 @@
   "name": "Retro Gamer",
   "item": "retro-gamer-ultimate-collection",
   "category": "Computing & Gaming",
-  "description": "British retro gaming magazine covering classic systems, game history and interviews. Six checked later issues; incomplete early scans excluded.",
-  "latest_issue_year": 2025,
+  "description": "British retro gaming magazine covering classic systems, game history and interviews. Selected issues from 2013 through 2026; incomplete or unresolved scans are excluded.",
+  "latest_issue_year": 2026,
   "issues": [
     [
       "Issue #123",
@@ -2988,10 +2988,178 @@
       "Retro Gamer - Issue 252.pdf"
     ],
     [
+      "Issue #261",
+      "2024-07",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 261.pdf"
+    ],
+    [
+      "Issue #263",
+      "2024-08",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 263.pdf"
+    ],
+    [
+      "Issue #264",
+      "2024-09",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 264.pdf"
+    ],
+    [
+      "Issue #265",
+      "2024-10",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 265.pdf"
+    ],
+    [
+      "Issue #266",
+      "2024-11",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 266.pdf"
+    ],
+    [
+      "Issue #267",
+      "2024-12",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 267.pdf"
+    ],
+    [
+      "Issue #268",
+      "2025-01",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 268.pdf"
+    ],
+    [
+      "Issue #269",
+      "2025-02",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 269.pdf"
+    ],
+    [
+      "Issue #271",
+      "2025-04",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 271.pdf"
+    ],
+    [
+      "Issue #272",
+      "2025-05",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 272.pdf"
+    ],
+    [
+      "Issue #274",
+      "2025-07",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 274.pdf"
+    ],
+    [
       "Issue #275",
       "2025-07",
       "retro-gamer-ultimate-collection",
       "Retro Gamer - Issue 275.pdf"
+    ],
+    [
+      "Issue #276",
+      "2025-08",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 276.pdf"
+    ],
+    [
+      "Issue #277",
+      "2025-09",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 277.pdf"
+    ],
+    [
+      "Issue #278",
+      "2025-10",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 278.pdf"
+    ],
+    [
+      "Issue #279",
+      "2025-11",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 279.pdf"
+    ],
+    [
+      "Issue #280",
+      "2025-12",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 280.pdf"
+    ],
+    [
+      "Issue #281",
+      "2026-01",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 281.pdf"
+    ],
+    [
+      "Issue #282",
+      "2026-02",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 282.pdf"
+    ],
+    [
+      "Issue #283",
+      "2026-03",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 283.pdf"
+    ],
+    [
+      "Issue #284",
+      "2026-04",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 284.pdf"
+    ],
+    [
+      "Issue #285",
+      "2026-05",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 285.pdf"
+    ],
+    [
+      "Issue #286",
+      "2026-06",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 286.pdf"
+    ],
+    [
+      "Issue #287",
+      "2026-07",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 287.pdf"
+    ],
+    [
+      "Issue #288",
+      "2026-07",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 288.pdf"
+    ],
+    [
+      "Issue #289",
+      "2026-08",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 289.pdf"
+    ],
+    [
+      "Issue #290",
+      "2026-09",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 290.pdf"
+    ],
+    [
+      "Issue #291",
+      "2026-10",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 291.pdf"
+    ],
+    [
+      "Issue #292",
+      "2026-11",
+      "retro-gamer-ultimate-collection",
+      "Retro Gamer - Issue 292.pdf"
     ]
   ],
   "catalog_batch": "2026-12-15T16:52:54Z"
@@ -3000,14 +3168,38 @@
   "name": "Popular Photography",
   "item": "popular-photography-2009-2013-in-complete",
   "category": "History & Culture",
-  "description": "U.S. photography magazine with camera reviews, gear tests and shooting advice. Five selected issues from 2007 to 2010.",
-  "latest_issue_year": 2010,
+  "description": "U.S. photography magazine with camera reviews, gear tests and shooting advice. Available issues span May 2007 through March 2013, with gaps.",
+  "latest_issue_year": 2013,
   "issues": [
     [
       "2007-05",
       "2007-05",
       "popular-photography-2009-2013-in-complete",
       "Popular.Photography.and.Imaging.Magazine.71-05.-.May.2007.-.Big.How-To.Issue.pdf"
+    ],
+    [
+      "2008-01",
+      "2008-01",
+      "popular-photography-2009-2013-in-complete",
+      "Popular.Photography.Magazine.72-01.-.Jan.2008.-.The.Greatest.Nikon.Ever.pdf"
+    ],
+    [
+      "2008-08",
+      "2008-08",
+      "popular-photography-2009-2013-in-complete",
+      "Popular.Photography.08.2008.pdf"
+    ],
+    [
+      "2008-09",
+      "2008-09",
+      "popular-photography-2009-2013-in-complete",
+      "Popular.Photography.Magazine.72-09.-.Sep.2008.-.Nikon.D700.pdf"
+    ],
+    [
+      "2008-11",
+      "2008-11",
+      "popular-photography-2009-2013-in-complete",
+      "Popular.Photography.Magazine.72-11.-.Nov.2008.-.New.DSLRs.pdf"
     ],
     [
       "2009-01",
@@ -3022,16 +3214,130 @@
       "Popular.Photography.Magazine.73-02.-.Feb.2009.-.New.Nikon.pdf"
     ],
     [
+      "2009-04",
+      "2009-04",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography Magazine - April 2009 - Nikon D700.pdf"
+    ],
+    [
       "2009-08",
       "2009-08",
       "popular-photography-2009-2013-in-complete",
       "Popular Photography - August 2009 (Malestrom).pdf"
     ],
     [
+      "2009-09",
+      "2009-09",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - 9 September 2009.pdf"
+    ],
+    [
+      "2009-10",
+      "2009-10",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography Magazine - October 2009 - Olympus EP-1.pdf"
+    ],
+    [
+      "2009-11",
+      "2009-11",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography Magazine - November 2009 - Eos 7D.pdf"
+    ],
+    [
       "2010-09",
       "2010-09",
       "popular-photography-2009-2013-in-complete",
       "Popular Photography 2010-09.pdf"
+    ],
+    [
+      "2011-02",
+      "2011-02",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - 2011-02 d7000.pdf"
+    ],
+    [
+      "2011-09",
+      "2011-09",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography – September 2011.pdf"
+    ],
+    [
+      "2011-12",
+      "2011-12",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - December 2011.pdf"
+    ],
+    [
+      "2012-01",
+      "2012-01",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography 2012-01.pdf"
+    ],
+    [
+      "2012-04",
+      "2012-04",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography – April 2012.pdf"
+    ],
+    [
+      "2012-05",
+      "2012-05",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - May 2012.pdf"
+    ],
+    [
+      "2012-06",
+      "2012-06",
+      "popular-photography-2009-2013-in-complete",
+      "Popular-Photography-2012-06-Jun.pdf"
+    ],
+    [
+      "2012-07",
+      "2012-07",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography 2012.07.pdf"
+    ],
+    [
+      "2012-08",
+      "2012-08",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - August - 2012.pdf"
+    ],
+    [
+      "2012-09",
+      "2012-09",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - September 2012.pdf"
+    ],
+    [
+      "2012-10",
+      "2012-10",
+      "popular-photography-2009-2013-in-complete",
+      "Popular_Photography_2012-10.pdf"
+    ],
+    [
+      "2012-12",
+      "2012-12",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - December 2012.pdf"
+    ],
+    [
+      "2013-01",
+      "2013-01",
+      "popular-photography-2009-2013-in-complete",
+      "Popular Photography - January 2013.pdf"
+    ],
+    [
+      "2013-02",
+      "2013-02",
+      "popular-photography-2009-2013-in-complete",
+      "Popular.Photography..February.2013.HQ.PDF.pdf"
+    ],
+    [
+      "2013-03",
+      "2013-03",
+      "popular-photography-2009-2013-in-complete",
+      "Popular.Photography.2013-03.[sharethefiles.com].pdf"
     ]
   ],
   "catalog_batch": "2026-12-15T16:52:54Z"
@@ -3040,9 +3346,33 @@
   "name": "Hot Rod",
   "item": "pub_hot-rod",
   "category": "Business & Trades",
-  "description": "Classic and modern hot rods, with project builds, performance upgrades and drag racing.",
-  "latest_issue_year": 2016,
+  "description": "Hot rod builds, performance upgrades and drag racing. Selected issues from July 1961 to March 2021, with gaps.",
+  "latest_issue_year": 2021,
   "issues": [
+    [
+      "Hot Rod · 1961-07",
+      "1961-07",
+      "hot-rod-july-1961-600-dpi",
+      "Hot Rod July 1961_text.pdf"
+    ],
+    [
+      "Hot Rod · 2009-03",
+      "2009-03",
+      "hot-rod-2009-03",
+      "hot-rod-2009-03.pdf"
+    ],
+    [
+      "Hot Rod · 2009-12",
+      "2009-12",
+      "hot-rod-2009-12",
+      "hot-rod-2009-12.pdf"
+    ],
+    [
+      "Hot Rod · 2013-05",
+      "2013-05",
+      "hot-rod-2013-05",
+      "hot-rod-2013-05_text.pdf"
+    ],
     [
       "Hot Rod · 2015-10",
       "2015-10",
@@ -3072,6 +3402,54 @@
       "2016-04",
       "hot-rod-2016-04",
       "hot-rod-2016-04.pdf"
+    ],
+    [
+      "Hot Rod · 2020-04",
+      "2020-04",
+      "hot-rod-magazine-2020-04-apr-april-2020",
+      "Hot Rod Magazine 2020_04APR April 2020.pdf"
+    ],
+    [
+      "Hot Rod · 2020-05",
+      "2020-05",
+      "hot-rod-magazine-2020-05-may-may-2020",
+      "Hot Rod Magazine 2020_05MAY May 2020.pdf"
+    ],
+    [
+      "Hot Rod · 2020-07",
+      "2020-07",
+      "hot-rod-magazine-2020-07-jul-july-2020",
+      "Hot Rod Magazine 2020_07JUL July 2020.pdf"
+    ],
+    [
+      "Hot Rod · 2020-09",
+      "2020-09",
+      "hot-rod-magazine-2020-09-sep-september-2020",
+      "Hot Rod Magazine 2020_09SEP September 2020.pdf"
+    ],
+    [
+      "Hot Rod · 2020-10",
+      "2020-10",
+      "hot-rod-magazine-2020-10-oct-october-2020",
+      "Hot Rod Magazine 2020_10OCT October 2020.pdf"
+    ],
+    [
+      "Hot Rod · 2020-11",
+      "2020-11",
+      "hot-rod-magazine-2020-11-nov-november-2020",
+      "Hot Rod Magazine 2020_11NOV November 2020.pdf"
+    ],
+    [
+      "Hot Rod · 2021-02",
+      "2021-02",
+      "hot-rod-magazine-2021-02-feb-february-2021",
+      "Hot Rod Magazine 2021_02FEB February 2021.pdf"
+    ],
+    [
+      "Hot Rod · 2021-03",
+      "2021-03",
+      "hot-rod-magazine-2021-03-mar-march-2021",
+      "Hot Rod Magazine 2021_03MAR March 2021.pdf"
     ]
   ],
   "catalog_batch": "2026-12-15T16:52:54Z"
