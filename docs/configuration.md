@@ -1,17 +1,17 @@
 # Configuration
 
-The root Docker Compose configuration for local builds listens only on loopback. The separate prebuilt-image example publishes port 8080 for a trusted local network. Keep RDM private or behind an HTTPS proxy. `MDM_TRUSTED_HOSTS` checks hostnames; it is not authentication.
+The root `compose.yaml` pulls the prebuilt image and publishes port 8080 on all interfaces for a trusted local network. The source-build alternative, `compose.build.yaml`, listens only on loopback. Keep RDM private or behind an HTTPS proxy. `MDM_TRUSTED_HOSTS` checks hostnames; it is not authentication.
 
 | Environment variable | Purpose |
 | --- | --- |
 | `RDM_INITIAL_PASSWORD` | Optional strong first-run password for `admin`. Only used before an account has been created. |
-| `RDM_GENERATE_INITIAL_PASSWORD` | When enabled on a fresh install, writes a unique initial password to `/data/first-run-password` and requires replacing it on first login. The prebuilt-image example enables this by default. |
+| `RDM_GENERATE_INITIAL_PASSWORD` | When enabled on a fresh install, writes a unique initial password to `/data/first-run-password` and requires replacing it on first login. The main Compose and host-folder example both enable this by default. |
 | `RDM_SECURE_COOKIE` | Set to `on` if HTTPS terminates at your reverse proxy and the app receives HTTP. |
 | `MDM_DATA` | Catalog directory. The container uses `/data`. |
 | `RDM_MAGAZINES_DIR` | Absolute path on the Docker host, used only with `compose.storage.yaml`. |
 | `MDM_STORAGE_ROOT` | Magazine download directory. The container uses `/magazines`. |
 | `RDM_COMICS_ROOT` | Comic download directory. The container uses `/comics`. |
-| `MDM_TRUSTED_HOSTS` | Optional comma-separated hostnames. The sample Compose file allows `localhost` and `127.0.0.1`. |
+| `MDM_TRUSTED_HOSTS` | Optional comma-separated hostnames. The source-build Compose file allows `localhost` and `127.0.0.1`. |
 | `MDM_DAILY_SCAN` | Set to `off` to turn off the automatic scan. The default schedule is 3 a.m., 9 a.m., 3 p.m., and 9 p.m. U.S. Eastern time. |
 | `MDM_OCR_PAGES` | Maximum pages to try for OCR on eligible public-domain PDFs; defaults to 20. |
 
@@ -19,9 +19,9 @@ Publisher cover URLs are preferred. A saved PDF can supply its first page as a c
 
 ## Sign-in and passwords
 
-- The prebuilt-image example signs in as `admin`. Retrieve the generated initial password with `docker compose exec rdm cat /data/first-run-password`. It is not in the container logs. Replace it on first login; the file is then removed. No API token is needed.
-- The root local-build example retains the legacy `admin` / `admin` flow on localhost only. The first successful login requires a replacement password of at least 12 characters.
-- For a new LAN or proxy install, put a strong `RDM_INITIAL_PASSWORD` in the untracked local `.env` before first launch. It is used once. Changing or removing the variable after account creation does not reset the account. Keep the file private and remove the variable from your runtime configuration after initialization.
+- Fresh installs using the main Compose or host-folder example sign in as `admin`. Retrieve the generated initial password with `docker compose exec rdm cat /data/first-run-password`. It is not in the container logs. Replace it on first login; the file is then removed. No API token is needed.
+- The `compose.build.yaml` source build retains the legacy `admin` / `admin` flow on localhost only. The first successful login requires a replacement password of at least 12 characters.
+- The generated password is the default for a fresh prebuilt install. If you explicitly set a strong `RDM_INITIAL_PASSWORD` before first launch, the main Compose uses it instead. Changing or removing the variable after account creation does not reset the account. Keep your `.env` private and remove any initialization password from it afterward.
 - The password is stored as a salted hash in `auth.sqlite3` in the persistent `/data` volume. Back up that volume. Password changes sign out all other sessions. Go to **Settings → Account** to change your password or sign out.
 - Use HTTPS for remote access, preserve the original Host header at the proxy, and enable `RDM_SECURE_COOKIE=on` if the proxy terminates HTTPS. Plain HTTP on untrusted networks does not protect your password in transit.
 
@@ -72,6 +72,16 @@ Do not start an existing installation with an empty host folder mounted over `/d
 
 A new mount does not automatically copy or erase files in the old volume. Never use `docker compose down -v` to switch folders.
 
+## Build from source on localhost
+
+From a Git checkout, run:
+
+~~~sh
+docker compose -f compose.build.yaml up -d --build
+~~~
+
+This alternative listens on localhost and uses the same named volumes as the root Compose. Open `http://localhost:8080`. A fresh local build without a custom first-run password uses `admin` / `admin` on localhost and asks you to replace it.
+
 ## Run without Docker
 
 With Python 3.12:
@@ -91,6 +101,10 @@ Without explicit storage paths, the app creates `app/data/` and `app/magazines/`
 pip install -r requirements-dev.txt
 MDM_DAILY_SCAN=off PYTHONPATH=app python -m unittest discover -s tests -v
 ~~~
+
+## Switching an existing source build to the prebuilt image
+
+Keep the existing Compose project name and all three volume mappings. The new root file uses the same default volume names and preserves the existing account. Stop the old container after scans and transfers finish, then start the new root Compose in the same project. If you rely on localhost-only access, keep your previous port mapping or use `compose.build.yaml` instead. If an old installation still uses the unchanged legacy password, finish setup locally before switching to the registry image.
 
 ## Moving an existing install to a Git checkout
 
