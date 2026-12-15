@@ -8,11 +8,14 @@ from fastapi import HTTPException
 
 
 class Transfers:
-    def __init__(self, path, paused, auto_clear):
+    def __init__(self, path, paused, auto_clear, admission_lock=None):
         self.path = path
         self.paused = paused
         self.auto_clear = auto_clear
-        self.lock = threading.Lock()
+        self.lock = admission_lock or threading.RLock()
+        self.resolve_run = None
+        self.can_retry = lambda _number: True
+        self.restored = False
         self.pending = SimpleQueue()
         self.labels = lambda: {}
         with self.db() as db:
@@ -20,7 +23,10 @@ class Transfers:
                        id INTEGER PRIMARY KEY, number INTEGER NOT NULL, title TEXT NOT NULL,
                        status TEXT NOT NULL, pages INTEGER NOT NULL, total INTEGER NOT NULL,
                        error TEXT NOT NULL DEFAULT '', created REAL, hidden INTEGER NOT NULL DEFAULT 0)""")
-            db.execute("UPDATE jobs SET status='interrupted',error='The server restarted.' WHERE status IN ('queued','downloading')")
+            if 'retry_state' not in {r[1] for r in db.execute('PRAGMA table_info(jobs)')}:
+                db.execute('ALTER TABLE jobs ADD COLUMN retry_state INTEGER NOT NULL DEFAULT 0')
+            db.execute("""UPDATE jobs SET status='interrupted',error='The server restarted.'
+                          WHERE status='downloading' OR (status='queued' AND retry_state<>2)""")
 
         threading.Thread(target=self._worker,daemon=True,name="rdm-comic").start()
 
@@ -48,10 +54,41 @@ class Transfers:
                 return {"id": old["id"]}
             if db.execute("SELECT count(*) FROM jobs WHERE status='queued'").fetchone()[0] >= 40:
                 raise HTTPException(429, "The comic queue is full.")
-            jid = db.execute("INSERT INTO jobs(number,title,status,pages,total,created) VALUES(?,?,'queued',0,?,?)",
+            jid = db.execute("INSERT INTO jobs(number,title,status,pages,total,created,retry_state) VALUES(?,?,'queued',0,?,?,1)",
                              (number,title,total,time.time())).lastrowid
-        self.pending.put((jid,total,run))
+            self.pending.put((jid,total,run))
         return {"id": jid}
+
+    def has_active(self):
+        with self.db() as db:
+            return db.execute("SELECT 1 FROM jobs WHERE status IN ('queued','downloading') LIMIT 1").fetchone() is not None
+
+    def _put_retries(self, rows):
+        for jid,number,total in rows:
+            self.pending.put((jid,total,lambda progress,n=number:self.resolve_run(n,progress)))
+
+    def restore_retries(self):
+        with self.lock:
+            if self.restored:
+                return
+            with self.db() as db:
+                rows=db.execute("SELECT id,number,total FROM jobs WHERE status='queued' AND retry_state=2 ORDER BY id").fetchall()
+            self._put_retries(rows)
+            self.restored=True
+
+    def retry_failed(self,*,manual=False):
+        with self.lock, self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            rows=db.execute("""SELECT j.id,j.number,j.total FROM jobs j
+                  WHERE j.status='failed' AND j.hidden=0 AND (? OR j.retry_state=1)
+                  AND NOT EXISTS (SELECT 1 FROM jobs n WHERE n.number=j.number
+                                  AND (n.id>j.id OR n.status IN ('queued','downloading')))
+                  ORDER BY j.id""",(int(manual),)).fetchall()
+            rows=[r for r in rows if not manual or self.can_retry(r[1])]
+            db.executemany("UPDATE jobs SET status='queued',pages=0,error='',retry_state=2 WHERE id=?",
+                           ((r[0],) for r in rows))
+        self._put_retries(rows)
+        return len(rows)
 
     def _run(self, jid, total, run):
         while self.paused():
@@ -91,8 +128,8 @@ class Transfers:
             return {"cleared": db.execute("UPDATE jobs SET hidden=1 WHERE hidden=0 AND status IN (?,?)", statuses[kind]).rowcount}
 
 
-def register(app, data, paused=lambda:False, auto_clear=lambda:False):
-    tracker=Transfers(data/"comic-transfers.sqlite3",paused,auto_clear)
+def register(app, data, paused=lambda:False, auto_clear=lambda:False, admission_lock=None):
+    tracker=Transfers(data/"comic-transfers.sqlite3",paused,auto_clear,admission_lock)
     app.get("/api/comics/transfers")(tracker.listing)
     app.post("/api/comics/transfers/clear/{kind}")(tracker.clear)
     return tracker

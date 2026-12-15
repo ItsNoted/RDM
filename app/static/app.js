@@ -338,7 +338,20 @@ function historyIcon(type){
 }
 function historyControls(history){
  const actions=[['completed','complete'],['failed','failed']].filter(([,status])=>history.some(j=>j.status===status||(status==='failed'&&j.comic&&j.status==='interrupted')));
- return actions.length?'<div class="transfer-history-actions">'+actions.map(([type])=>'<button type="button" class="transfer-clear" '+(historyPending.has(type)?'disabled ':'')+'data-transfer="clear-'+type+'" onclick="clearHistory(this.dataset.transfer.slice(6))">'+historyIcon(type)+'<span>Clear '+type+'</span></button>').join('')+'</div>':'';
+ const retry=history.some(j=>j.status==='failed')?'<button type="button" class="transfer-clear" data-transfer="retry-failed" onclick="retryFailedHistory()" '+(historyPending.has('retry')?'disabled':'')+'>Retry failed</button>':'';
+ return actions.length?'<div class="transfer-history-actions">'+retry+actions.map(([type])=>'<button type="button" class="transfer-clear" '+(historyPending.has(type)?'disabled ':'')+'data-transfer="clear-'+type+'" onclick="clearHistory(this.dataset.transfer.slice(6))">'+historyIcon(type)+'<span>Clear '+type+'</span></button>').join('')+'</div>':'';
+}
+async function retryFailedHistory(){
+ if(historyPending.has('retry'))return;
+ historyPending.add('retry');
+ const selector='[data-transfer="retry-failed"]';
+ const button=document.querySelector(selector);if(button)button.disabled=true;
+ try{
+  const result=await api('/jobs/retry-failed','POST');
+  await pollComics();await refresh();
+  toast(result.queued ? result.queued+' failed downloads queued again.' : 'No eligible failed downloads to retry.');
+ }catch(err){toast(err.message)}
+ finally{historyPending.delete('retry');const button=document.querySelector(selector);if(button)button.disabled=false}
 }
 async function clearHistory(type){
  if(!Object.hasOwn(historyCopies,type)||historyPending.has(type))return;
