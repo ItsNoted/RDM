@@ -75,6 +75,14 @@ window.RdmLibraryShell = (() => {
  }
  return {
   multipleToolbar,multipleCheckbox,multipleSources,
+  setWorkspaceNav(view){
+   document.querySelectorAll('#nav [data-view]').forEach(link=>{
+    const current=link.dataset.view===view;
+    link.classList.toggle('selected',current);
+    if(current)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+   });
+  },
   header(active, section='library'){
    const sources=section==='sources';
    const choices=sources?[['magazines','Magazines','/admin/sources'],['comics','Comics','/admin/sources/comics']]:tabs;

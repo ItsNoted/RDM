@@ -1,4 +1,5 @@
 name: Publish RDM container image
+# Release checkpoint: direct Source Catalog navigation.
 
 on:
   workflow_dispatch:

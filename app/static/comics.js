@@ -82,7 +82,7 @@
   list.innerHTML=rows||(tokens.length?'<li class="library-empty">No matches in your library.</li>':'<li class="library-empty">No saved comics yet. <a href="'+common+'">Discover comics</a>.</li>');
  }
  document.querySelector('#crumb').textContent=inFiles?'Files':inLibrary?'My Library':inCatalog?'Source Catalog':inSources?'Sources':'Discover';
- document.querySelectorAll('#nav [data-view]').forEach(a=>a.classList.toggle('selected',a.dataset.view===(inFiles?'files':inLibrary?'library':(inCatalog||inSources)?'sources':'discover')));
+ RdmLibraryShell.setWorkspaceNav(inFiles?'files':inLibrary?'library':inCatalog?'source-catalog':inSources?'sources':'discover');
  let live=null;
  const titleURL = (series=live) => common+'/'+series.slug;
  const allSeries=()=>[live,...(live.series_list||[])];
