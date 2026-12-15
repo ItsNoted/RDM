@@ -20,6 +20,8 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 
 ## Get started
 
+On an Intel or AMD 64-bit host, use the [prebuilt Docker image](#install-from-github-container-registry) if you don’t want to clone or build the app.
+
 With Git and Docker Compose installed:
 
 ~~~sh
@@ -122,6 +124,8 @@ Start RDM:
 ~~~sh
 docker compose up -d
 ~~~
+
+The prebuilt image supports Linux on x86-64 (`linux/amd64`). If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090` instead.
 
 Open `http://<server-ip>:8080` on your trusted network. Use `admin` and retrieve the unique initial password on the Docker host:
 
