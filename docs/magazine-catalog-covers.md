@@ -9,3 +9,10 @@ These are authentic issue front pages resized and encoded as WebP; only the indi
 | `pclinuxos-december-2026.webp` | Paul Arnote (parnote), [The PCLinuxOS Magazine, issue 239, December 2026](https://www.pclosmag.com/html/Issues/202612/links.html). [Publisher’s original cover](https://www.pclosmag.com/Images/Covers/2026-12-600-75.webp). Cover thumbnail remains under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), as noted by the [publisher](https://www.pclosmag.com/) and in the issue. |
 
 See [the Computer Entertainer attribution](computer-entertainer-cover.md) for that separate asset.
+
+## When there is no issue cover
+
+The magazine grid uses small, original typographic catalog art when no issue cover
+is available or when every supplied image fails to load. This is not publisher
+artwork. It adds no external requests, and a working real cover always takes
+precedence. The compact list and the comics catalog are unchanged.

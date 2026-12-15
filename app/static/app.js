@@ -49,6 +49,16 @@ function coverInitials(title){
  const words=title.match(/[\p{L}\p{N}]+/gu)||[];
  return (words.length>1?words.slice(0,2).map(w=>Array.from(w)[0]).join(''):Array.from(words[0]||'R').slice(0,2).join('')).toUpperCase();
 }
+function magazineCatalogArt(x){
+ const urls=[...new Set([x.curated_cover,...(x.issue_covers||[])].filter(Boolean))];
+ if(x.cover_url&&!urls.includes(x.cover_url))urls.push(x.cover_url);
+ if(x.preview_url&&!urls.includes(x.preview_url))urls.push(x.preview_url);
+ const img=tileImage(urls,x.name+' issue cover');
+ const tone=(Array.from(x.key||x.name).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))>>>0,0)>>>0)%4;
+ const fallback='<div class="magazine-catalog-cover-fallback tone-'+tone+'" aria-hidden="true" title="Catalog artwork, not an issue cover"'+(img?' hidden':'')+'><span>'+e(coverInitials(x.name))+'</span></div>';
+ return '<figure class="source-catalog-art"><div>'+img+fallback+'</div>'+
+  (x.cover_credit&&x.cover_link?'<figcaption><a href="'+e(x.cover_link)+'" target="_blank" rel="noopener noreferrer">'+e(x.cover_credit)+'</a></figcaption>':'')+'</figure>';
+}
 function discoverArt(items,mini=false,summary=null){
  const title=summary?.name||items[0]?.publication||'Untitled';
  const tint=Math.abs(Array.from(title).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))|0,0))%4;
@@ -548,15 +558,6 @@ async function renderSourceCatalog(c,restore={}){
   for(const name of [...new Set(items.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b))){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
-  const art=x=>{
-   const urls=[...new Set([x.curated_cover,...(x.issue_covers||[])].filter(Boolean))];
-   if(x.cover_url&&!urls.includes(x.cover_url))urls.push(x.cover_url);
-   if(x.preview_url&&!urls.includes(x.preview_url))urls.push(x.preview_url);
-   if(!urls.length)return '';
-   const img=tileImage(urls,x.name+' issue cover');
-   return '<figure class="source-catalog-art"><div>'+img+'</div>'+
-    (x.cover_credit&&x.cover_link?'<figcaption><a href="'+e(x.cover_link)+'" target="_blank" rel="noopener noreferrer">'+e(x.cover_credit)+'</a></figcaption>':'')+'</figure>';
-  };
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
   const addedLink=(id,name)=>`<a class="source-catalog-action is-added" href="/admin/sources/${id}" aria-label="${e('View '+name)}">Added</a>`;
   list.innerHTML=sorted.map((x,index)=>{
@@ -565,7 +566,7 @@ async function renderSourceCatalog(c,restore={}){
    let host='';try{host=new URL(x.url).hostname}catch{}
    return `<li data-index="${index}" data-year="${x.latest_issue_year||0}" data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
     <div class="source-catalog-content">
-     ${art(x)}
+     ${magazineCatalogArt(x)}
      <div class="source-catalog-kicker"><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${['nintendo_power_archive','unverified_archive_index'].includes(x.kind)?'<span class="tag unknown">Unverified</span>':''}${isNew?'<span class="source-catalog-new">New</span>':''}</div>
      <strong class="source-catalog-name">${e(x.name)}</strong>
      <small class="source-catalog-host">${e(host)}</small>
