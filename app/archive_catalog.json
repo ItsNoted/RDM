@@ -6615,6 +6615,7 @@
   "description": "British video game magazine with news, reviews and features. Selected original UK issues from Internet Archive and Datassette, with gaps.",
   "latest_issue_year": 2004,
   "issues": [
+      ["Issue #246", "2002-05", "Computer_and_Video_Games_Issue_0246", "Computer_and_Video_Games_Issue_0246.pdf"],
       [
         "Issue #161",
         "1995-04",
@@ -7247,9 +7248,10 @@
   "name": "Cinefantastique",
   "item": "cinefantastiquemag",
   "category": "History & Culture",
-  "description": "Film and television coverage focused on science fiction, horror and fantasy. This optional selection has 41 individual issue files from 1970 through October 2002, with gaps. Double issues count as one file.",
+  "description": "Film and television coverage focused on science fiction, horror and fantasy. This optional selection has 42 individual issue files from 1970 through October 2002, with gaps. Double issues count as one file.",
   "latest_issue_year": 2002,
   "issues": [
+      ["Vol. 5 No. 4 · Spring 1977", "1977-04", "cinefantastique-v5n4-spring-1977", "cinefantastique-v5n4-spring-1977_text.pdf"],
     [
       "Cinefantastique Vol. 32 No. 2 · 2000-08",
       "2000-08",
