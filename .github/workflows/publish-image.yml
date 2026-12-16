@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: improve the starter guide and Add Source layout.
+# Release checkpoint: update workspace navigation and add an error bell.
 
 on:
   workflow_dispatch:

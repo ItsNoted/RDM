@@ -145,6 +145,8 @@ def init():
             c.execute('ALTER TABLE jobs ADD COLUMN retry_state INTEGER NOT NULL DEFAULT 0')
         if 'history_hidden' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
             c.execute('ALTER TABLE jobs ADD COLUMN history_hidden INTEGER NOT NULL DEFAULT 0')
+        if 'failed_at' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
+            c.execute('ALTER TABLE jobs ADD COLUMN failed_at REAL')
         if not c.execute('SELECT 1 FROM sources WHERE url=?',(verified_publishers.CERN,)).fetchone():
             c.execute("UPDATE sources SET url=?,status='Ready',last_scan='' WHERE name='CERN Courier' AND url='https://cern-courier.web.cern.ch/p/magazine/'",(verified_publishers.CERN,))
         if not c.execute('SELECT 1 FROM sources WHERE url=?',(verified_publishers.WIREFRAME,)).fetchone():
@@ -355,6 +357,8 @@ def html(r):
 def update_job(id,**kw):
     if kw.get('status')=='complete':
         kw.setdefault('completed_at',datetime.now(timezone.utc).isoformat(timespec='seconds'))
+    if kw.get('status')=='failed':
+        kw.setdefault('failed_at',time.time())
     sql('UPDATE jobs SET '+','.join(k+'=?' for k in kw)+' WHERE id=?',(*kw.values(),id))
 
 def swu_drive_id(item):
@@ -1028,7 +1032,11 @@ def workspace_shell(path):
     if view in {'discover', 'source-catalog', 'indexer', 'public-domain', 'library',
                 'whats-new', 'files', 'insights', 'downloads', 'about', 'sources', 'settings'}:
         marker = f'data-view="{view}"'
-        template = template.replace(marker, marker + ' class="selected" aria-current="page"', 1)
+        if view == 'downloads':
+            target = marker + ' class="workspace-downloads"'
+            template = template.replace(target, marker + ' class="workspace-downloads selected" aria-current="page"', 1)
+        else:
+            template = template.replace(marker, marker + ' class="selected" aria-current="page"', 1)
     return HTMLResponse(template, headers={'Cache-Control': 'no-store'})
 
 
@@ -1147,11 +1155,24 @@ def activity(scan:bool=False):
 
 
 @app.get('/api/workspace-activity')
-def workspace_activity_status(details:bool=False):
-    return workspace_activity.snapshot(sql, saved_comic_count.retry_tracker, paused=queue_paused,
-        daily_running=daily_scanner.running, imports=workspace_imports,
-        feeds=(catalog_updates,curated_updates), comic_signals=saved_comic_count.activity_signals,
-        details=details)
+def workspace_activity_status(details:bool=False, alerts:bool=False, alert_details:bool=False):
+    tracker=saved_comic_count.retry_tracker
+    feeds=(catalog_updates,curated_updates)
+    result=workspace_activity.snapshot(sql, tracker, paused=queue_paused,
+        daily_running=daily_scanner.running, imports=workspace_imports, feeds=feeds,
+        comic_signals=saved_comic_count.activity_signals, details=details, legacy_failures=not alerts)
+    if alerts:
+        result['alerts']=workspace_activity.alerts(sql, tracker, workspace_imports,
+            feeds, saved_comic_count.activity_signals, details=alert_details)
+    return result
+
+
+@app.post('/api/workspace-activity/errors/clear')
+def clear_workspace_errors():
+    cleared=time.time()
+    sql("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (workspace_activity.CLEARED_ERRORS,str(cleared)))
+    return {'cleared': True}
 
 
 @app.get('/api/state')

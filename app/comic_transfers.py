@@ -60,6 +60,8 @@ class Transfers:
                        error TEXT NOT NULL DEFAULT '', created REAL, hidden INTEGER NOT NULL DEFAULT 0)""")
             if 'retry_state' not in {r[1] for r in db.execute('PRAGMA table_info(jobs)')}:
                 db.execute('ALTER TABLE jobs ADD COLUMN retry_state INTEGER NOT NULL DEFAULT 0')
+            if 'failed_at' not in {r[1] for r in db.execute('PRAGMA table_info(jobs)')}:
+                db.execute('ALTER TABLE jobs ADD COLUMN failed_at REAL')
             db.execute("CREATE INDEX IF NOT EXISTS idx_comic_jobs_work ON jobs(status,id) WHERE hidden=0 AND status IN ('queued','downloading','paused')")
             db.execute("CREATE INDEX IF NOT EXISTS idx_comic_jobs_recent_failed ON jobs(created DESC,id DESC) WHERE hidden=0 AND status='failed'")
             db.execute("""UPDATE jobs SET status='interrupted',error='The server restarted.'
@@ -245,7 +247,7 @@ class Transfers:
                 if event.is_set():
                     db.execute("UPDATE jobs SET status='cancelled',error=?,retry_state=0 WHERE id=? AND status!='complete'", (cleanup_error,jid))
                 elif error:
-                    db.execute("UPDATE jobs SET status='failed',error=? WHERE id=? AND status!='complete'", (error[:300],jid))
+                    db.execute("UPDATE jobs SET status='failed',error=?,failed_at=? WHERE id=? AND status!='complete'", (error[:300],time.time(),jid))
                 else:
                     db.execute("UPDATE jobs SET status='complete',pages=total,hidden=? WHERE id=? AND status!='complete'", (int(self.auto_clear()),jid))
                 self.running.pop(jid,None)
