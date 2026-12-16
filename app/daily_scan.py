@@ -102,11 +102,12 @@ def window_key(slot):
     return slot.astimezone(timezone.utc).isoformat()
 
 class DailyScan:
-    def __init__(self, sql, mutex, scan, active_urls=ACTIVE_URLS, now=None, after_scan=None):
+    def __init__(self, sql, mutex, scan, active_urls=ACTIVE_URLS, now=None, after_scan=None, ready=None):
         self.sql = sql
         self.lock = mutex
         self.scan = scan
         self.after_scan = after_scan
+        self.ready = ready or (lambda: True)
         self.now = now or (lambda: datetime.now(timezone.utc))
         self.active_urls = frozenset(active_urls)
         self.enabled = os.environ.get('MDM_DAILY_SCAN', 'on').lower() not in {'off', 'no', 'false', '0'}
@@ -172,6 +173,8 @@ class DailyScan:
         due_utc = due.astimezone(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
         with self.lock:
             self._initialize()
+            if not self.ready():
+                return False
             record = self._read()
             if self.running or window <= max(record.get('enrolled_after', ''), record.get('last_window', '')):
                 return False

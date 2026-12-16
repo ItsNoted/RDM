@@ -28,6 +28,8 @@ class DiscoveryStartTests(TestCase):
     def test_fresh_discovery_has_real_nasa_cover_and_no_downloads(self):
         summary=self.discover()
         self.assertTrue(summary['onboarding'])
+        self.assertTrue(summary['show_starter_guide'])
+        self.assertFalse(m.scheduled_discovery_ready())
         self.assertEqual(summary['saved'],0)
         nasa=next(t for t in summary['titles'] if t['name']=='NASA Spinoff')
         self.assertEqual(nasa['count'],1)
@@ -54,17 +56,27 @@ class DiscoveryStartTests(TestCase):
         self.assertEqual(self.client.post('/api/discover/start').json(),{'count':0})
         self.notify.assert_called_once_with()
         self.assertFalse(self.discover()['onboarding'])
+        self.assertTrue(self.discover()['show_starter_guide'])
+        self.assertTrue(m.scheduled_discovery_ready())
+        m.init()
+        self.assertTrue(self.discover()['show_starter_guide'])
+        self.client.post('/api/discover/dismiss-start')
+        self.assertFalse(self.discover()['show_starter_guide'])
         self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
 
     def test_dismissal_persists_and_does_not_scan(self):
         self.assertEqual(self.client.post('/api/discover/dismiss-start').json(),{'ok':True})
         m.init()
         self.assertFalse(self.discover()['onboarding'])
+        self.assertFalse(self.discover()['show_starter_guide'])
         self.assertEqual(self.client.post('/api/discover/start').json(),{'count':0})
         self.notify.assert_not_called()
 
     def test_existing_scan_or_signed_out_does_not_expose_onboarding(self):
         m.sql("UPDATE sources SET last_scan='2026-12-15 18:00:00' WHERE id=(SELECT min(id) FROM sources)")
         self.assertFalse(self.discover()['onboarding'])
+        self.assertTrue(self.discover()['show_starter_guide'])
+        m.sql("DELETE FROM settings WHERE key='discover_start_pending'")
+        self.assertFalse(self.discover()['show_starter_guide'])
         with TestClient(m.app,base_url='http://localhost') as guest:
             self.assertEqual(guest.post('/api/discover/start').status_code,401)

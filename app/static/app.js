@@ -283,22 +283,39 @@ function discoverTitleRow(items,category){
  return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+discoverArt(items,true)+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(first.publication)+'</a><span>'+(publicOverview?'':'<span class="discover-category">'+e(category||'General Collections')+'</span> · ')+items.length+' '+(items.length===1?'issue':'issues')+(saved?' · '+saved+' saved':'')+'</span></div><a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+first.publication)+'">'+pubIcon('read')+'<span>Browse</span></a></article>';
 }
 function comicTabs(a,b,label,count){return '<nav class="comic-tabs" aria-label="'+label+'"><a href="'+a+'" aria-current="page">Magazines</a><a href="'+b+'">Comics'+(count?' ('+Number(count)+')':'')+'</a></nav>'}
+const welcomePreviewKey='rdm-start-guide-preview';
+let welcomePreview=new URLSearchParams(location.search).get('guide')==='1',guideDismissed=false;
+try{
+ if(welcomePreview)localStorage.setItem(welcomePreviewKey,'1');
+ else welcomePreview=localStorage.getItem(welcomePreviewKey)==='1';
+}catch{}
 async function discoverStart(action){
  const panel=$('#discoverStart');
  if(!panel||panel.dataset.busy==='yes')return;
  panel.dataset.busy='yes';const buttons=panel.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
  try{
-  const result=await api(action==='scan'?'/discover/start':'/discover/dismiss-start','POST');
+  if(action==='dismiss'){
+   if(discoverSummaries?.show_starter_guide)await api('/discover/dismiss-start','POST');
+   guideDismissed=true;welcomePreview=false;
+   try{localStorage.removeItem(welcomePreviewKey)}catch{}
+   const url=new URL(location.href);url.searchParams.delete('guide');history.replaceState(null,'',url);
+   if(discoverSummaries){discoverSummaries.onboarding=false;discoverSummaries.show_starter_guide=false;}
+   panel.hidden=true;$('#search')?.focus({preventScroll:true});return;
+  }
+  const result=await api('/discover/start','POST');
   if(discoverSummaries)discoverSummaries.onboarding=false;
-  panel.hidden=true;
-  if(action==='scan')toast(result.count?result.count+' starter sources queued. No downloads started.':'No starter sources need scanning.');
-  $('#search')?.focus({preventScroll:true});
-  if(action==='scan')await refresh();
+  $('#discoverStartScan').hidden=true;
+  const sources=$('#discoverStartSources');sources.hidden=false;sources.focus({preventScroll:true});
+  toast(result.count?result.count+' starter sources queued. No downloads started.':'No starter sources need scanning.');
+  await refresh();
  }catch(err){toast(err.message)}
  finally{delete panel.dataset.busy;buttons.forEach(b=>b.disabled=false);}
 }
 function discoverOverview(){
- const start=`<section class="discover-start" id="discoverStart" aria-labelledby="discoverStartTitle" hidden><div><h2 id="discoverStartTitle">Start here</h2><p>Scan the starter sources to find issues. Nothing downloads until you choose it.</p></div><div class="discover-start-actions"><button class="primary" type="button" onclick="discoverStart('scan')">Scan starter sources</button><a href="/admin/sources/catalog">Browse Source Catalog</a><button type="button" class="discover-start-dismiss" onclick="discoverStart('dismiss')" aria-label="Dismiss Start here">Dismiss</button></div></section>`;
+ const start=`<section class="discover-start" id="discoverStart" aria-labelledby="discoverStartTitle" hidden>
+  <div class="discover-start-copy"><span class="discover-start-kicker">First steps</span><h2 id="discoverStartTitle">Start here</h2><p>Find something worth reading. Scan the starter sources to bring issues into Discover, or browse the catalog to choose your own. Nothing downloads until you choose it.</p></div>
+  <div class="discover-start-actions"><button class="primary" type="button" id="discoverStartScan" onclick="discoverStart('scan')">Scan starter sources</button><a href="/admin/sources" id="discoverStartSources" hidden>View Sources</a><a href="/admin/sources/catalog">Browse Source Catalog</a></div>
+  <button type="button" class="discover-start-dismiss" onclick="discoverStart('dismiss')"><span aria-hidden="true">×</span> Dismiss</button></section>`;
  return RdmDiscover.overview({query,start,controls:discoverModeControls(),options:[
   ['added','Recently added'],['issues','Most issues'],['new','Latest issue'],['old','Earliest issue'],
   ['year-new','Year: newest first'],['year-old','Year: oldest first'],['az','Title A–Z']
@@ -309,7 +326,12 @@ function renderDiscoverSummaries(){
  const cards=$('#cards');
  if(!cards)return;
  const start=$('#discoverStart');
- if(start)start.hidden=!discoverSummaries?.onboarding;
+ if(start){
+  const fresh=Boolean(discoverSummaries?.onboarding);
+  start.hidden=guideDismissed||!(discoverSummaries?.show_starter_guide||welcomePreview);
+  $('#discoverStartScan').hidden=!fresh;
+  $('#discoverStartSources').hidden=fresh;
+ }
  const list=discoverMode==='list';
  RdmDiscover.mode(cards,list);
  if(!discoverSummaries){cards.innerHTML=empty('Loading magazines…');return}
@@ -624,8 +646,8 @@ async function renderSourceCatalog(c,restore={}){
   const summary=page.querySelector('#source-catalog-insight');
   summary.innerHTML='<strong>'+issues.toLocaleString()+'</strong> '+(unknown?'known ':'')+(issues===1?'issue':'issues')+' across <strong>'+titles.toLocaleString()+'</strong> '+(partial?'listed ':'')+(titles===1?'title':'titles')+(partial?' · Includes issues from shared archives':'');
   summary.hidden=false;
-  const recency=x=>x?.catalog_batch||x?.added_on||'';
-  const sorted=items.sort((a,b)=>recency(b).localeCompare(recency(a))||(b.added_on||'').localeCompare(a.added_on||'')||a.name.localeCompare(b.name));
+  const recency=sourceCatalogRecency;
+  const sorted=items.sort(compareCatalogNewest);
   const latest=latest_batch||recency(sorted[0]);
   for(const name of [...new Set(items.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b))){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
@@ -755,7 +777,69 @@ function sourceDetail(s){
   <section class="source-detail-titles" aria-labelledby="source-detail-titles"><h2 id="source-detail-titles">Publications</h2>${rows?'<ul>'+rows+'</ul>':'<p>No publications cataloged from this source yet.</p>'}</section>
  </article>`;
 }
-function sourceForm(){return heading('MANAGEMENT','Add source','Add an authorized magazine archive, feed or PDF.')+`<div class="panel settings"><form id="sourceForm"><label>Name</label><input name="name" required placeholder="Publication name"><label>Source URL</label><input name="url" type="url" required placeholder="https://publisher.example/issues"><label for="source-category">Category</label><select id="source-category" name="category" required><option value="">Choose a category</option>${sourceCategoryOptions()}</select><label>Source type</label><select name="kind">${Object.entries(kinds).filter(([k])=>!['catalog_publisher','catalog_issue_index','nintendo_power_archive','unverified_archive_index','archive_metadata_only'].includes(k)).map(([k,v])=>`<option value="${k}">${e(v)}</option>`).join('')}</select><p class="small">New archives and feeds are scanned when saved. Direct PDFs are listed without downloading. Catalog-only sites still require a manual scan.</p><div class="formactions">${link('/admin/sources','Cancel')}<button class="primary">Save source</button></div></form></div>`}
+function sourceForm(){return heading('MANAGEMENT','Add source','Add an authorized magazine archive, feed or PDF.')+`<div class="source-add-layout"><div class="panel settings source-add-form"><form id="sourceForm"><label for="source-name">Name</label><input id="source-name" name="name" required placeholder="Publication name"><label for="source-url">Source URL</label><input id="source-url" name="url" type="url" required placeholder="https://publisher.example/issues"><label for="source-category">Category</label><select id="source-category" name="category" required><option value="">Choose a category</option>${sourceCategoryOptions()}</select><label for="source-kind">Source type</label><select id="source-kind" name="kind">${Object.entries(kinds).filter(([k])=>!['catalog_publisher','catalog_issue_index','nintendo_power_archive','unverified_archive_index','archive_metadata_only'].includes(k)).map(([k,v])=>`<option value="${k}">${e(v)}</option>`).join('')}</select><p class="small">New archives and feeds are scanned when saved. Direct PDFs are listed without downloading. Catalog-only sites still require a manual scan.</p><div class="formactions">${link('/admin/sources','Cancel')}<button class="source-add-save" type="submit">Save source</button></div></form></div>
+ <section class="source-add-recent" aria-labelledby="source-add-recent-title">
+  <h2 id="source-add-recent-title">New in the catalog</h2><p class="source-add-intro">Recently added sources you can add here.</p>
+  <ul class="source-add-picks"></ul><p class="source-add-status" role="status" aria-live="polite">Loading sources…</p>
+  <a class="source-add-catalog-link" href="/admin/sources/catalog">Browse the full catalog <span aria-hidden="true">→</span></a>
+ </section></div>`}
+function sourceCatalogRecency(item){return item?.catalog_batch||item?.added_on||''}
+function compareCatalogNewest(a,b){
+ return sourceCatalogRecency(b).localeCompare(sourceCatalogRecency(a))||
+  (b.added_on||'').localeCompare(a.added_on||'')||a.name.localeCompare(b.name);
+}
+function recentAddableSources(items,added=new Set()){
+ return items.filter(x=>!x.configured_id&&!added.has(x.key)&&sourceCatalogRecency(x)).sort(compareCatalogNewest).slice(0,5);
+}
+async function loadRecentSourcePicks(panel){
+ const list=panel.querySelector('.source-add-picks'), status=panel.querySelector('.source-add-status');
+ let items=[],busy=false;const added=new Set();
+ const draw=()=>{
+  const picks=recentAddableSources(items,added);
+  list.innerHTML=picks.map(x=>{
+   const count=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?x.issue_count.toLocaleString()+' '+(x.issue_count===1?'issue':'issues'):'';
+   const warning=['nintendo_power_archive','unverified_archive_index'].includes(x.kind)?'Unverified':'';
+   const details=[x.category,count].filter(Boolean).join(' · ');
+   return '<li><div><strong>'+e(x.name)+'</strong><small>'+e(details)+(warning?' <span class="source-add-verification">· '+e(warning)+'</span>':'')+'</small></div><button type="button" class="source-add-pick" data-recent-source="'+e(x.key)+'" aria-label="'+e('Add '+x.name)+'">Add</button></li>';
+  }).join('');
+  return picks.length;
+ };
+ list.addEventListener('click',async event=>{
+  const button=event.target.closest('button[data-recent-source]');
+  if(!button||busy||!list.contains(button))return;
+  const pick=recentAddableSources(items,added).find(x=>x.key===button.dataset.recentSource);
+  if(!pick)return;
+  busy=true;
+  list.querySelectorAll('button').forEach(b=>b.disabled=true);
+  button.textContent='Adding…';
+  status.textContent='';
+  try{
+   const result=await api('/sources/catalog/'+encodeURIComponent(pick.key),'POST');
+   if(!panel.isConnected)return;
+   added.add(pick.key);
+   const wasFocused=document.activeElement===button;
+   const available=draw();
+   status.textContent=pick.name+(result.queued?' added. Scan queued.':result.added?' added.':' is already added.')+(available?'':' No newer sources to add.');
+   if(wasFocused)list.querySelector('button')?.focus({preventScroll:true});
+  }catch{
+   if(!panel.isConnected)return;
+   button.textContent='Add';
+   status.textContent='Could not add '+pick.name+'. Try again.';
+  }finally{
+   busy=false;
+   if(panel.isConnected)list.querySelectorAll('button').forEach(b=>b.disabled=false);
+  }
+ });
+ try{
+  const r=await api('/sources/catalog');
+  if(!panel.isConnected)return;
+  items=Array.isArray(r.items)?r.items:[];
+  status.textContent=draw()?'':'No newer sources to add.';
+ }catch{
+  if(panel.isConnected)status.textContent='Could not load the recent sources. You can still open the catalog.';
+ }
+}
+
 function filesView(){
   const folder=new URLSearchParams(location.search).get('folder')||'';
   const prefix=folder?folder+'/':'';
@@ -806,7 +890,7 @@ function render(){const c=$('#content'),navView=section==='sources'&&mode==='cat
  if(discoveryOverview||query.trim())searchDelay=setTimeout(()=>lookupIssues(token),250);
 };renderCards()}return}
 if(section==='downloads'){downloadsView(c);return}
-if(section==='sources'){if(parts[2]==='catalog'){renderSourceCatalog(c);return}if(parts[2]==='new'){c.innerHTML=sourceForm();submit('#sourceForm',async x=>{const r=await api('/sources','POST',x);location.href='/admin/sources/'+r.id});return}if(id){const s=data.sources.find(x=>x.id===id);c.innerHTML=s?sourceDetail(s):'<p><a href="/admin/sources">← All sources</a></p>'+empty('Source not found.');return}renderSourceList(c);return}
+if(section==='sources'){if(parts[2]==='catalog'){renderSourceCatalog(c);return}if(parts[2]==='new'){if(c.querySelector('#sourceForm'))return;c.innerHTML=sourceForm();submit('#sourceForm',async x=>{const r=await api('/sources','POST',x);location.href='/admin/sources/'+r.id});void loadRecentSourcePicks(c.querySelector('.source-add-recent'));return}if(id){const s=data.sources.find(x=>x.id===id);c.innerHTML=s?sourceDetail(s):'<p><a href="/admin/sources">← All sources</a></p>'+empty('Source not found.');return}renderSourceList(c);return}
 if(section==='settings'){c.innerHTML=`<div class="settings-page">`+heading('PREFERENCES','Settings','Manage your account, downloads, and PDF storage.')+accountSettings()+downloadSettings()+`<section class="settings-section" aria-labelledby="storage-settings-title"><h2 id="storage-settings-title">Storage</h2><form id="settingsForm"><label for="download-folder">Download directory</label><input id="download-folder" name="folder" value="${e(data.folder)}" required><p>Storage root: ${e(data.root)}</p><div class="formactions"><button class="primary">Save download directory</button></div></form><h3>Folder structure</h3><p>New issues are saved by publication and year. Printed season labels stay in the filenames.</p><pre>${e(data.folder)}/
 ├── The MagPi/
 │   └── 2023/

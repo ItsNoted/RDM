@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: add a verified magazine run and fill archive gaps.
+# Release checkpoint: improve the starter guide and Add Source layout.
 
 on:
   workflow_dispatch:

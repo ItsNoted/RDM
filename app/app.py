@@ -196,6 +196,8 @@ def init():
         c.execute('BEGIN IMMEDIATE')
         if not c.execute("SELECT 1 FROM settings WHERE key='seeded'").fetchone():
             seeded = True
+            if not c.execute('SELECT 1 FROM sources LIMIT 1').fetchone() and not c.execute('SELECT 1 FROM issues LIMIT 1').fetchone():
+                c.execute("INSERT OR IGNORE INTO settings VALUES('discover_start_pending','1')")
             add_pack_entries(c, starter_only=True)
             c.executemany('INSERT OR IGNORE INTO settings VALUES (?,?)',
                           [(key, 'yes') for key in ('seeded', 'presets_v2', 'presets_v3', 'presets_v3_catalog')])
@@ -968,7 +970,7 @@ def configured_catalog_id(entry, configured, normalized):
     return configured.get(entry['url'])
 
 auth = Auth(DATA / "auth.sqlite3")
-daily_scanner=daily_scan.DailyScan(sql,lock,scan)
+daily_scanner=daily_scan.DailyScan(sql,lock,scan, ready=lambda: scheduled_discovery_ready())
 initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: daily_scanner.running)
 @asynccontextmanager
 async def mdm_lifespan(_app):
@@ -1241,6 +1243,12 @@ def onboarding_starter_ids(c):
                  if row[1] in ONBOARDING_STARTER_URLS and row[2] not in initial_scan.SKIP_KINDS)
 
 
+def scheduled_discovery_ready():
+    with connect(DB) as c:
+        pending=c.execute("SELECT 1 FROM settings WHERE key='discover_start_pending'").fetchone()
+        return not pending or not onboarding_starter_ids(c)
+
+
 @app.post('/api/discover/start')
 def start_discovery():
     with lock:
@@ -1253,13 +1261,16 @@ def start_discovery():
                 return {'count':0}
             c.executemany("UPDATE sources SET status='Queued',initial_scan_pending=1 WHERE id=?", ((i,) for i in ids))
             c.execute("INSERT OR IGNORE INTO settings VALUES('discover_start_done','1')")
+            c.execute("INSERT OR IGNORE INTO settings VALUES('discover_start_pending','1')")
     initial_scanner.notify()
     return {'count':len(ids)}
 
 
 @app.post('/api/discover/dismiss-start')
 def dismiss_discovery_start():
-    sql("INSERT OR IGNORE INTO settings VALUES('discover_start_done','1')")
+    with connect(DB) as c:
+        c.executemany('INSERT OR IGNORE INTO settings VALUES (?,?)',(
+            ('discover_start_done','1'),('discover_start_guide_dismissed','1')))
     return {'ok':True}
 
 
@@ -1311,7 +1322,10 @@ def discover_titles(q: str = Query(default='', max_length=300)):
         t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
     with connect(DB) as c:
         onboarding=bool(onboarding_starter_ids(c))
-    return dict(titles=list(titles.values()),total=len(title_ids),saved=saved,saved_bytes=saved_bytes,onboarding=onboarding)
+        flags={key for (key,) in c.execute("SELECT key FROM settings WHERE key IN ('discover_start_pending','discover_start_guide_dismissed')")}
+        show_starter_guide=(onboarding or 'discover_start_pending' in flags) and 'discover_start_guide_dismissed' not in flags
+    return dict(titles=list(titles.values()),total=len(title_ids),saved=saved,saved_bytes=saved_bytes,
+                onboarding=onboarding,show_starter_guide=show_starter_guide)
 
 
 @app.get('/api/indexer/find')
