@@ -3,14 +3,39 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit
 
 KIND = 'unverified_archive_index'
 BATCH = '2026-12-14T02:43:30Z'
 ROOT = 'https://archive.org'
+PC_ZONE_ITEM = 'pczonemagazine'
+PC_ZONE_HOST = 'www.pixsoriginadventures.co.uk'
+PC_ZONE_FOLDER = re.compile(r'/PCZone/PC Zone (\d{1,3}) \(([^()/]{1,60})\)/', re.ASCII)
+PC_ZONE_FILE = re.compile(r'PC[ _-]*Zone[ _-]*(?:Issue[ _-]*)?0*(\d{1,3})(?!\d)[^/]*\.pdf', re.ASCII | re.IGNORECASE)
 ID = re.compile(r'[A-Za-z0-9_.-]{1,120}')
 STAMP = re.compile(r'(?:19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?')
 BATCH_STAMP = re.compile(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
+
+
+def pc_zone_mirror_paths(page, pdf):
+    """Validate an exact public PC Zone issue folder and its direct PDF."""
+    urls = (page, pdf)
+    for value in urls:
+        if not isinstance(value, str) or not value.isascii() or len(value) > 512 or re.search(r'[\x00-\x20\x7f\\]', value):
+            raise ValueError('Invalid PC Zone mirror URL')
+    parts = [urlsplit(v) for v in urls]
+    if any(x.scheme != 'https' or x.netloc != PC_ZONE_HOST or x.query or x.fragment for x in parts):
+        raise ValueError('Invalid PC Zone mirror host')
+    folder, target = (unquote(x.path, errors='strict') for x in parts)
+    if any(re.search(r'[%\\\x00-\x1f\x7f]', value) for value in (folder, target)):
+        raise ValueError('Invalid PC Zone mirror path')
+    key = PC_ZONE_FOLDER.fullmatch(folder)
+    filename = target.removeprefix(folder)
+    pdf_key = PC_ZONE_FILE.fullmatch(filename) if target.startswith(folder) else None
+    if (not key or not pdf_key or int(key[1]) != int(pdf_key[1]) or
+            not 1 <= int(key[1]) <= 225 or re.search(r'(?:supplement|preview|index|cover|demo|sample)', filename, re.I)):
+        raise ValueError('Invalid PC Zone mirror issue')
+    return int(key[1])
 
 
 def index(manifest):
@@ -41,13 +66,26 @@ def index(manifest):
                 raise ValueError('Duplicate archive PDF')
             paths[pdf] = None if file else identifier
             rows.append((title,stamp,pdf,page))
+        mirror_urls = []
+        if 'pc_zone_mirror' in source:
+            if item != PC_ZONE_ITEM or not isinstance(source['pc_zone_mirror'], list):
+                raise ValueError('PC Zone mirror rows only belong to PC Zone')
+            existing = {int(number[1]) for title, *_ in rows if (number := re.fullmatch(r'Issue #(\d+)', title))}
+            for stamp, page, pdf in source['pc_zone_mirror']:
+                number = pc_zone_mirror_paths(page, pdf)
+                if (stamp and not STAMP.fullmatch(stamp)) or number in existing or pdf in paths:
+                    raise ValueError('Invalid or duplicate PC Zone mirror issue')
+                existing.add(number)
+                paths[pdf] = None
+                mirror_urls.append(pdf)
+                rows.append((f'Issue #{number}', stamp, pdf, page))
         if not 5 <= len(rows) <= 700:
             raise ValueError('Invalid archive issue count')
         items[url] = dict(name=source['name'],url=url,category=source['category'],kind=KIND,
                           description=source['description'],issue_count=len(rows),
                           latest_issue_year=source['latest_issue_year'],added_on=batch[:10],
                           checked_on=batch[:10],catalog_batch=batch,starter=False,enabled=True,
-                          rows=tuple(rows),paths=paths)
+                          rows=tuple(rows),paths=paths,mirror_urls=tuple(mirror_urls))
     return items
 
 

@@ -12,7 +12,15 @@ class ArchiveCatalogTests(unittest.TestCase):
         for entry in archive_catalog.ENTRIES.values():
             self.assertGreaterEqual(len(entry['rows']),5)
             self.assertEqual(len(entry['rows']),len(entry['paths']))
-            self.assertTrue(all(u.startswith('https://archive.org/') for u in entry['paths']))
+            mirror = set(entry.get('mirror_urls', ()))
+            self.assertTrue(all(u.startswith('https://archive.org/') for u in set(entry['paths']) - mirror))
+            if mirror:
+                self.assertEqual(entry['url'], 'https://archive.org/details/' + archive_catalog.PC_ZONE_ITEM)
+                self.assertEqual(len(mirror), 219)
+                self.assertEqual(entry['issue_count'], 225)
+                for _, _, pdf, page in entry['rows']:
+                    if pdf in mirror:
+                        self.assertTrue(archive_catalog.pc_zone_mirror_paths(page, pdf))
         mad=archive_catalog.ENTRIES['https://archive.org/details/mad-archive_202405']
         self.assertTrue(any('%23' in u for u in mad['paths']))
         self.assertTrue(all('/download/' in u for u in mad['paths']))

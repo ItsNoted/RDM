@@ -423,8 +423,11 @@ def download(jid, iid, dest, event):
             if automatic or not source or item['url'] not in source['paths']:
                 raise ValueError('This unverified archive PDF is not available for this download')
             identifier=source['paths'][item['url']]
-            target=nintendo_power.public_pdf(fetch,(identifier,),MAX) if identifier else item['url']
-            r=fetch(target,archive_download=True,allowed_url=nintendo_power.archive_host)
+            if item['url'] in source.get('mirror_urls', ()):
+                r=fetch(item['url'],timeout=(12,60),no_redirects=True)
+            else:
+                target=nintendo_power.public_pdf(fetch,(identifier,),MAX) if identifier else item['url']
+                r=fetch(target,archive_download=True,allowed_url=nintendo_power.archive_host)
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
                 raise ValueError('Archive did not return a direct PDF')
