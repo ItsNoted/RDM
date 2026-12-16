@@ -38,7 +38,7 @@ class InitialScan:
             if self.sql("SELECT 1 FROM sources WHERE status='Scanning' OR (status='Queued' AND initial_scan_pending=0) LIMIT 1", one=True):
                 return False
             row = self.sql(
-                "SELECT id FROM sources WHERE initial_scan_pending=1 AND enabled=1 AND status='Queued' ORDER BY id LIMIT 1",
+                "SELECT id FROM sources WHERE initial_scan_pending=1 AND enabled=1 AND status='Queued' ORDER BY id DESC LIMIT 1",
                 one=True,
             )
             if not row:

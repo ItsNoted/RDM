@@ -92,6 +92,9 @@ FREE_URLS=set(farm_publishers.SOURCES)|set(publisher_profiles.SOURCES)|set(verif
 
 NASA_SPINOFF_2025_PDF='https://ntts-prod.s3.amazonaws.com/t2p/prod/spinoff/NASA.Spinoff_2025_508.pdf'
 NASA_SPINOFF_2025_COVER='/static/starter-magazine-covers/nasa-spinoff-2025.webp'
+from starter_shelf import STARTER_MAGAZINES, STARTER_MAGAZINE_ART
+import comic_catalog
+
 ONBOARDING_STARTER_URLS=tuple(x['url'] for x in SOURCE_PACK if x['starter'])
 
 def issue(sid,publication,title,date,url,cover='',page='',description='',catalog_only=False,rights=''):
@@ -193,25 +196,21 @@ def init():
         c.execute("UPDATE sources SET status='Queued' WHERE initial_scan_pending=1 AND enabled=1 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET initial_scan_pending=0 WHERE initial_scan_pending=1 AND (enabled=0 OR status<>'Queued')")
         c.execute('INSERT OR IGNORE INTO settings VALUES("folder",?)',(str(ROOT),))
-    seeded = False
+    fresh_install = False
     with connect(DB) as c:
         c.execute('BEGIN IMMEDIATE')
         if not c.execute("SELECT 1 FROM settings WHERE key='seeded'").fetchone():
-            seeded = True
-            if not c.execute('SELECT 1 FROM sources LIMIT 1').fetchone() and not c.execute('SELECT 1 FROM issues LIMIT 1').fetchone():
+            fresh_install = not c.execute('SELECT 1 FROM sources LIMIT 1').fetchone() and not c.execute('SELECT 1 FROM issues LIMIT 1').fetchone()
+            if fresh_install:
                 c.execute("INSERT OR IGNORE INTO settings VALUES('discover_start_pending','1')")
             add_pack_entries(c, starter_only=True)
             c.executemany('INSERT OR IGNORE INTO settings VALUES (?,?)',
                           [(key, 'yes') for key in ('seeded', 'presets_v2', 'presets_v3', 'presets_v3_catalog')])
-    if seeded:
-        pi=sql("SELECT id FROM sources WHERE url=?",('https://magazine.raspberrypi.com/issues',),True)['id']
-        prefix='https://magazines-assets.raspberrypi.com/storage/representations/proxy/'
-        covers={1:'eyJfcmFpbHMiOnsiZGF0YSI6MTMwOCwicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--6242f0a347b63ffbd7a408928e1ce74853d686a4/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--ade0e924a0004d8a145a0fe65dec0b22b38e168e/MagPi-01-Cover1.png',60:'eyJfcmFpbHMiOnsiZGF0YSI6MTAwNSwicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--37d3295243cab905d5e6dc070221d552ee389fb1/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--ade0e924a0004d8a145a0fe65dec0b22b38e168e/MagPi60-Cover.png',130:'eyJfcmFpbHMiOnsiZGF0YSI6ODM4NywicHVyIjoiYmxvYl9pZCJ9fQ%3D%3D--33f9436b64f30dfb78900d234e13cc818905ba4d/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJqcGciLCJyZXNpemVfdG9fZml0IjpbNTAwLG51bGxdfSwicHVyIjoidmFyaWF0aW9uIn19--0746f39dc02728e06a69580ce8b044931fd99fad/001_MagPi130_Cover_JW_v2.jpg'}
-        for n,date,desc in [(1,'2012-05','Introducing Raspberry Pi'),(60,'2017-08','Raspberry Pi troubleshooting'),(130,'2023-06','Raspberry Pi micro brewery')]:
-            page=f'https://magazine.raspberrypi.com/issues/{n}'
-            issue(pi,'The MagPi',f'Issue {n:03}',date,page+'/pdf/download',prefix+covers[n],page,desc)
-        nasa=sql('SELECT id FROM sources WHERE url=?',('https://spinoff.nasa.gov/spinoff/archives',),True)['id']
-        issue(nasa,'NASA Spinoff','2025 Edition','2025',NASA_SPINOFF_2025_PDF,cover=NASA_SPINOFF_2025_COVER,page='https://spinoff.nasa.gov/Spinoff_2025_Release',description='Technology transfer and innovation')
+    if fresh_install:
+        comic_catalog.start_fresh(DATA)
+        for source, name, label, date, url, artwork, page, description in STARTER_MAGAZINES:
+            sid=sql('SELECT id FROM sources WHERE url=?',(source,),True)['id']
+            issue(sid,name,label,date,url,cover=artwork,page=page,description=description)
     with connect(DB) as c:
         c.execute("UPDATE issues SET cover=? WHERE url=? AND publication='NASA Spinoff' AND coalesce(cover,'')=''",(NASA_SPINOFF_2025_COVER,NASA_SPINOFF_2025_PDF))
         if not c.execute('SELECT 1 FROM settings WHERE key="presets_v2"').fetchone():
@@ -1175,6 +1174,36 @@ def clear_workspace_errors():
     return {'cleared': True}
 
 
+def publication_descriptions(entries):
+    descriptions={catalog_feed.name_key(entry['name']):entry['description']
+                  for entry in entries if entry.get('description')}
+    if entries:
+        descriptions[catalog_feed.name_key(nintendo_power.NAME)]=nintendo_power.DESCRIPTION
+        descriptions.update((catalog_feed.name_key(x['name']),x['description'])
+                            for x in archive_catalog.ENTRIES.values())
+        descriptions.update(PUBLICATION_DESCRIPTIONS)
+    return descriptions
+
+
+class PublicationDescriptionIn(BaseModel):
+    description: str = Field(max_length=1200)
+
+
+@app.patch('/api/publications/{pid}/description')
+def edit_publication_description(pid: int, update: PublicationDescriptionIn):
+    description=update.description.strip()
+    if re.search(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]',description):
+        raise HTTPException(422,'Description contains unsupported characters.')
+    with connect(DB) as c:
+        row=c.execute('SELECT name_key FROM publications WHERE id=?',(pid,)).fetchone()
+        if not row:
+            raise HTTPException(404,'Magazine title not found.')
+        c.execute('UPDATE publications SET import_description=? WHERE id=?',(description,pid))
+    if not description:
+        description=publication_descriptions(tuple(catalog_entries().values())).get(row[0],'')
+    return {'description':description}
+
+
 @app.get('/api/state')
 def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     if scope not in SCOPES:
@@ -1199,13 +1228,7 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     publications=sql('SELECT id,name,name_key,import_category,import_description FROM publications ORDER BY name COLLATE NOCASE') if legacy else (
         sql('SELECT id,name,name_key,import_category,import_description FROM publications WHERE id=?',(publication_id,)) if publication_id else [])
     entries=tuple(catalog_entries().values()) if publication_id or scope=='source' else ()
-    descriptions={catalog_feed.name_key(entry['name']):entry['description']
-                  for entry in entries if entry.get('description')}
-    if entries:
-        descriptions[catalog_feed.name_key(nintendo_power.NAME)]=nintendo_power.DESCRIPTION
-        descriptions.update((catalog_feed.name_key(x['name']),x['description'])
-                            for x in archive_catalog.ENTRIES.values())
-        descriptions.update(PUBLICATION_DESCRIPTIONS)
+    descriptions=publication_descriptions(entries)
     for publication in publications:
         key=publication.pop('name_key')
         description=publication.pop('import_description',None) or descriptions.get(key)
@@ -1296,9 +1319,11 @@ def dismiss_discovery_start():
 
 
 @app.get('/api/discover-titles')
-def discover_titles(q: str = Query(default='', max_length=300)):
+def discover_titles(q: str = Query(default='', max_length=300), titles_only: bool = False):
     # Fetch searchable issue IDs only for a search, and never export issue rows.
-    match = set(search(q, 'discover')) if q.strip() else None
+    query = q.strip()
+    title_query = query.casefold() if titles_only else ''
+    match = set(search(q, 'discover')) if query and not titles_only else None
     sql_query = """SELECT i.id,i.publication_id,i.publication,i.date,i.cover,i.local_path,i.size,
                    i.free,i.catalog_only,i.rights,i.source_id,s.category
                    FROM issues i LEFT JOIN sources s ON s.id=i.source_id
@@ -1320,6 +1345,8 @@ def discover_titles(q: str = Query(default='', max_length=300)):
             rank=(row['category']=='General Collections',row['source_id'],row['category'])
             if pid not in category_ranks or rank<category_ranks[pid]:
                 category_ranks[pid]=rank
+        if title_query and title_query not in row['publication'].casefold():
+            continue
         if match is not None and row['id'] not in match:
             continue
         date=row['date'] or ''
@@ -1337,7 +1364,7 @@ def discover_titles(q: str = Query(default='', max_length=300)):
         if len(t['covers'])<6:
             apply_cover(row,files)
             for url in (row['image'],row['cover_backup']):
-                if (url==NASA_SPINOFF_2025_COVER or re.match(r'(?i)^(https?://|/api/cover/\d+$)', url)) and url not in t['covers'] and len(t['covers'])<6:
+                if (url in STARTER_MAGAZINE_ART or re.match(r'(?i)^(https?://|/api/cover/\d+$)', url)) and url not in t['covers'] and len(t['covers'])<6:
                     t['covers'].append(url)
     for pid,t in titles.items():
         t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
@@ -1681,7 +1708,7 @@ def scan_all():
         if daily_scanner.running: raise HTTPException(409,'The daily source scan is running. Try again when it finishes.')
         if sql("SELECT 1 FROM sources WHERE initial_scan_pending=1 AND status='Scanning' LIMIT 1",one=True):
             raise HTTPException(409,'An initial source scan is running. Try again after it finishes.')
-        rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf","archive_metadata_only") AND status NOT IN ("Scanning","Queued")')
+        rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf","archive_metadata_only") AND status NOT IN ("Scanning","Queued") ORDER BY id DESC')
         for row in rows: sql('UPDATE sources SET status="Queued" WHERE id=?',(row['id'],))
         def run():
             for row in rows:

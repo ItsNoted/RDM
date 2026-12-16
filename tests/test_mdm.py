@@ -22,7 +22,7 @@ class TestMDM(unittest.TestCase):
     def test_sources_seed_once(self):
         before=m.sql('SELECT id,url FROM sources'); m.init(); self.assertEqual(before,m.sql('SELECT id,url FROM sources')); self.assertGreaterEqual(len(before),19)
     def test_fresh_install_and_opt_in_source_pack(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(m, 'DB', Path(tmp)/'fresh.sqlite3'):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m, 'DB', Path(tmp)/'fresh.sqlite3'), patch.object(m, 'DATA', Path(tmp)):
             m.init()
             self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],24)
             configured = m.sql('SELECT name,kind,enabled FROM sources')
@@ -44,7 +44,15 @@ class TestMDM(unittest.TestCase):
             self.assertEqual(m.sql("SELECT COUNT(*) AS n FROM sources WHERE initial_scan_pending=1 AND status='Queued'",one=True)['n'],added['queued'])
             self.assertEqual(m.add_source_pack(),dict(added=0,queued=0,total=len(m.SOURCE_PACK)))
             self.assertEqual(m.sql('SELECT enabled FROM sources WHERE id=?',(original['id'],),True)['enabled'],0)
-            self.assertEqual(m.sql('SELECT count(*) AS n FROM issues',one=True)['n'],4)
+            self.assertEqual({r['publication'] for r in m.sql('SELECT publication FROM issues')},
+                             {'NASA Spinoff','The MagPi','Earth Is Blue','Library of Congress Magazine','Free Car Mag'})
+            self.assertEqual(m.sql("SELECT COUNT(*) AS n FROM issues WHERE coalesce(local_path,'')<>''",one=True)['n'],0)
+            self.assertFalse(list(Path(tmp).rglob('*.pdf')))
+            self.assertFalse(list(Path(tmp).rglob('*.cbz')))
+            import comic_pdf
+            curated=(*m.comic_catalog.rows(Path(tmp)),*comic_pdf.rows(Path(tmp)))
+            self.assertEqual({s['slug'] for s in curated if m.comic_catalog.enabled(Path(tmp),s)},
+                             {'astrobiology-graphic-histories','moose-kid-comics','overwatch-london-calling','spiral-accord-book-one'})
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             m.init()
             self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],len(m.SOURCE_PACK))
@@ -142,8 +150,9 @@ class TestMDM(unittest.TestCase):
     def test_initial_scan_cadence_serializes_outbound_source_work(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'paced.sqlite3'):
             m.init()
-            first=m.source('First fixture','https://example.org/first','publisher','Computing & Gaming',queue_initial=True)
-            second=m.source('Second fixture','https://example.org/second','publisher','Computing & Gaming',queue_initial=True)
+            second=m.source('Older fixture','https://example.org/first','publisher','Computing & Gaming',queue_initial=True)
+            first=m.source('Newest fixture','https://example.org/second','publisher','Computing & Gaming',queue_initial=True)
+            self.assertGreater(first,second)
             manual=m.source('Manual fixture','https://example.org/manual','publisher','Computing & Gaming')
             entered=threading.Event()
             release=threading.Event()

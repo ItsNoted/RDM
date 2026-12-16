@@ -190,16 +190,27 @@ def atomic(path,raw):
     finally:
         Path(f).unlink(missing_ok=True)
 
+# Pepper & Carrot has its own built-in index, outside the PDF source list.
+FRESH_STARTER_COMICS = frozenset({'astrobiology-graphic-histories', 'moose-kid-comics',
+                                 'overwatch-london-calling', 'spiral-accord-book-one'})
+
+def start_fresh(data):
+    atomic(data/'comic-starter-shelf-v1.txt', b'1')
+
 def enabled(data, series):
-    if not series.get('optional'):return True
-    path=data/f"comic-catalog-enabled-{series['catalog_id']}.txt"
+    fresh=(data/'comic-starter-shelf-v1.txt').is_file()
+    if fresh and series['slug'] in FRESH_STARTER_COMICS:
+        return True
+    if not fresh and not series.get('optional'):
+        return True
+    path=data/f"comic-catalog-enabled-{series.get('catalog_id', series['slug'])}.txt"
     try:return path.read_text()==series['slug']
     except OSError:return False
 
-def enable(data,slug):
-    s=next((s for s in rows(data) if s['slug']==slug),None)
+def enable(data,slug,builtins=()):
+    s=next((s for s in (*rows(data),*builtins) if s['slug']==slug),None)
     if s is None:return None
-    atomic(data/f"comic-catalog-enabled-{s['catalog_id']}.txt",slug.encode())
+    atomic(data/f"comic-catalog-enabled-{s.get('catalog_id', slug)}.txt",slug.encode())
     return s
 
 def starter_cover(slug):

@@ -189,7 +189,8 @@ window.RdmLibraryShell = (() => {
   header(active, section='library'){
    const sources=section==='sources';
    const choices=sources?[['magazines','Magazines','/admin/sources'],['comics','Comics','/admin/sources/comics']]:tabs;
-   return '<div class="library-shared-head'+(sources?' sources-shared-head':'')+'"><h1>'+(sources?'Sources':'My Library')+'</h1><nav class="library-switch" aria-label="'+(sources?'Source type':'Library type')+'">'+choices.map(([id,label,href])=>
+   const landing=!sources&&/^\/library(?:\/comics)?\/?$/.test(location.pathname);
+   return '<div class="library-shared-head'+(sources?' sources-shared-head':'')+'"><div><h1>'+(sources?'My Sources':'My Library')+'</h1>'+(landing?'<p class="library-shared-description">The magazines and comics you’ve saved on this server, ready to read.</p>':'')+'</div><nav class="library-switch" aria-label="'+(sources?'Source type':'Library type')+'">'+choices.map(([id,label,href])=>
     '<a href="'+href+'"'+(id===active?' aria-current="page"':'')+'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[id]+'"/></svg><span>'+label+'</span></a>'
    ).join('')+'</nav></div>';
   }
