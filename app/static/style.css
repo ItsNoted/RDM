@@ -717,4 +717,3 @@ html:has(.library-shared){scrollbar-gutter:stable}
 .discover-start-dismiss span{font-size:1.35rem;line-height:1}
 .discover-start :is(a,button):focus-visible{outline:2px solid #d5ffe8;outline-offset:3px}
 @media(max-width:520px){.discover-start-dismiss{inset:.36rem .36rem auto auto}.discover-start-actions{gap:.22rem .75rem}}
-
