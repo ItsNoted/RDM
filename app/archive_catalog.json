@@ -6615,6 +6615,12 @@
   "description": "British video game magazine with news, reviews and features. Selected original UK issues from Internet Archive and Datassette, with gaps.",
   "latest_issue_year": 2004,
   "issues": [
+      [
+        "Issue #161",
+        "1995-04",
+        "computer-and-video-games-uk-161",
+        "Computer and Video Games UK 161.pdf"
+      ],
     ["Issue #119", "1991-10", "Computer_Video_Games_Issue_119_1991-10_EMAP_Publishing_GB", "Computer__Video_Games_Issue_119_1991-10_EMAP_Publishing_GB.pdf"],
     ["Issue #169", "1995-12", "Computer_and_Video_Games_Issue_169_1995-12_EMAP_Images_GB", "Computer_and_Video_Games_Issue_169_1995-12_EMAP_Images_GB.pdf"],
     ["Issue #172", "1996-03", "Computer_and_Video_Games_Issue_172_1996-03_EMAP_Images_GB", "Computer_and_Video_Games_Issue_172_1996-03_EMAP_Images_GB.pdf"],
@@ -7241,7 +7247,7 @@
   "name": "Cinefantastique",
   "item": "cinefantastiquemag",
   "category": "History & Culture",
-  "description": "Film and television coverage focused on science fiction, horror and fantasy. This optional selection has 35 individual issue files from 1970 through October 2002, with gaps. Double issues count as one file.",
+  "description": "Film and television coverage focused on science fiction, horror and fantasy. This optional selection has 41 individual issue files from 1970 through October 2002, with gaps. Double issues count as one file.",
   "latest_issue_year": 2002,
   "issues": [
     [
@@ -7313,7 +7319,13 @@
     ["Vol. 33 No. 1/2 · Apr 2001","2001-04","CinefantastiqueVol33No12Apr2001","Cinefantastique Vol 33 No 1-2 (Apr 2001).pdf"],
     ["Vol. 34 No. 2 · Apr 2002","2002-04","CinefantastiqueVol34No2Apr2002","CinefantastiqueVol34No2apr2002.pdf"],
     ["Vol. 34 No. 5 · Aug 2002","2002-08","CinefantastiqueVol34No5Aug2002","Cinefantastique Vol 34 No 5 (Aug 2002).pdf"],
-    ["Vol. 34 No. 6 · Oct 2002","2002-10","CinefantastiqueVol34No6Oct2002","Cinefantastique Vol 34 No 6 (Oct 2002).pdf"]
+    ["Vol. 34 No. 6 · Oct 2002","2002-10","CinefantastiqueVol34No6Oct2002","Cinefantastique Vol 34 No 6 (Oct 2002).pdf"],
+    ["Vol. 5 No. 2 · Fall 1976","1976","cinefantastique-v05n02-fall-1976","cinefantastique-v05n02-fall-1976_text.pdf"],
+    ["Vol. 15 No. 3 · July 1985","1985-07","cinefantastique-1985-07","cinefantastique-1985-07_text.pdf"],
+    ["Vol. 21 No. 4 · February 1991","1991-02","cinefantastique-v21-n04-1991-02","cinefantastique-v21-n04-1991-02.pdf"],
+    ["Vol. 28 No. 1 · August 1996","1996-08","cinefantastique-v28-b-1996-08","cinefantastique-v28-b-1996-08_text.pdf"],
+    ["Vol. 31 No. 7 · August 1999","1999-08","cinefantastique-1999-08","cinefantastique-1999-08_text.pdf"],
+    ["Vol. 31 No. 12 / Vol. 32 No. 1 · June 2000","2000-06","cinefantastique-2000-06","cinefantastique-2000-06.pdf"]
   ],
   "catalog_batch": "2026-12-15T18:23:27Z"
 },
