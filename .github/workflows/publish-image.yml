@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: batch optional magazine catalog updates.
+# Release checkpoint: refresh two optional magazine catalog sources.
 
 on:
   workflow_dispatch:
