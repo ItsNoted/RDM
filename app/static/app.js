@@ -389,8 +389,10 @@ function renderDiscoverSummaries(){
  });
  $('#resultTitle').textContent=query.trim()?rows.length+' matching '+(rows.length===1?'title':'titles'):'Magazines';
  $('#stats').innerHTML=RdmDiscover.metrics(discoverSummaries.total,discoverSummaries.saved,fmt(discoverSummaries.saved_bytes));
+ const pd='<span class="tag pd" title="Verified for the original issues in the United States">Public domain (U.S.)</span>';
  cards.innerHTML=rows.map(t=>RdmDiscover.card({url:'/discover/'+t.id,title:t.name,art:discoverArt([],list,t),
-  list,count:t.count,saved:t.saved,category:t.category||'General Collections',extra:tags(t,true)
+  list,count:t.count,saved:t.saved,category:t.category||'General Collections',
+  detail:list&&t.public_domain_verified?' · '+pd:'',extra:t.public_domain_verified?'<span class="tags">'+pd+'</span>':tags(t,true)
  })).join('')||empty(query?'No matching magazines.':'Scan a source to discover magazines.');
 }
 function discoverTotals(){
@@ -628,22 +630,21 @@ async function renderSourceCatalog(c,restore={}){
   ${comicTabs('/admin/sources/catalog','/admin/sources/catalog/comics','Source catalog type')}
   <div class="source-filter-row" hidden><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…">
    <select aria-label="Filter catalog by category"><option value="">All categories</option></select>
-   <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="configured">Added</option><option value="new">New</option></select>
+   <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="configured">Added</option><option value="new">New</option><option value="public-domain">Public domain only</option></select>
+   <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="az">Title A–Z</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select>
   </div>
   <div class="source-catalog-updatebar"><p class="source-catalog-update-state" role="status" aria-live="polite">Reading update status…</p>
-   <button type="button" class="source-catalog-check">Check for updates</button></div>
-  <div class="source-catalog-sortbar"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite">Loading source catalog…</p>
-   <div class="source-catalog-tools"><button type="button" class="source-catalog-add-new" hidden disabled>Add all new</button>
-   <select aria-label="Sort source catalog" hidden><option value="added">Recently added</option><option value="az">Title A–Z</option><option value="year-new">Year: newest first</option><option value="year-old">Year: oldest first</option></select></div></div>
-  ${RdmLibraryShell.multipleToolbar}
+   <div class="source-catalog-update-actions"><button type="button" class="source-catalog-check">Check for updates</button>
+   ${RdmLibraryShell.multipleToolbar}</div></div>
+  <div class="source-catalog-results-status"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite">Loading source catalog…</p></div>
+  <p class="source-catalog-empty small" role="status" hidden>No Catalog entries with fully verified public-domain coverage match these filters.</p>
   <ul class="source-pack-results"></ul>
  </section>`;
  const page=c.querySelector('.source-pack-page'), list=page.querySelector('ul'), status=page.querySelector('.source-catalog-match-status');
  const filters=page.querySelector('.source-filter-row'), search=filters.querySelector('input'), [category,mode]=filters.querySelectorAll('select');
  const check=page.querySelector('.source-catalog-check'), updateStatus=page.querySelector('.source-catalog-update-state');
- const toggles=page.querySelectorAll('[data-catalog-layout]'), order=page.querySelector('.source-catalog-sortbar select');
- const addNew=page.querySelector('.source-catalog-add-new');
- let addingNew=false, addingSingle=0, checking=false;
+ const toggles=page.querySelectorAll('[data-catalog-layout]'), order=filters.querySelector('[aria-label="Sort source catalog"]');
+ let addingSingle=0, checking=false;
  let syncButtons=()=>{}, multiple=null;
  function showUpdate(feed){
   if(feed?.stale){
@@ -656,7 +657,7 @@ async function renderSourceCatalog(c,restore={}){
   }else updateStatus.textContent='Updates are checked daily.';
  }
  check.addEventListener('click',async ()=>{
-  if(checking||addingNew||addingSingle||multiple?.active)return;
+  if(checking||addingSingle||multiple?.active)return;
   checking=true;check.disabled=true;check.textContent='Checking…';
   updateStatus.textContent='Checking for catalog updates…';syncButtons();
   try{
@@ -699,11 +700,11 @@ async function renderSourceCatalog(c,restore={}){
    const isNew=latest!==''&&recency(x)===latest, titles=x.titles||[];
    const issueCount=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?shownCount(x.issue_count):'Issue count not yet checked';
    let host='';try{host=new URL(x.url).hostname}catch{}
-   return `<li data-index="${index}" data-name="${e(x.name)}" data-year="${x.latest_issue_year||0}" data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
+   return `<li data-index="${index}" data-public-domain="${x.public_domain_verified===true?'yes':''}" data-name="${e(x.name)}" data-year="${x.latest_issue_year||0}" data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
     <div class="source-catalog-content">
      ${magazineCatalogArt(x)}
      <div class="source-catalog-kicker"><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${['nintendo_power_archive','unverified_archive_index'].includes(x.kind)?'<span class="tag unknown">Unverified</span>':''}${isNew?'<span class="source-catalog-new">New</span>':''}</div>
-     <strong class="source-catalog-name">${e(x.name)}</strong>
+     <strong class="source-catalog-name">${e(x.name)}${x.public_domain_verified===true?'<svg class="source-catalog-pd-mark" role="img" aria-label="Public domain (U.S.): original issues in this Catalog entry only" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>Public domain (U.S.): original issues in this Catalog entry only</title><path d="M12 3l8 4v5c0 4.3-2.7 7.2-8 9c-5.3-1.8-8-4.7-8-9V7zM9 12l2 2 4-4"/></svg>':''}</strong>
      <small class="source-catalog-host">${e(host)}</small>
      ${x.description?'<p class="source-catalog-description">'+e(x.description)+'</p>':''}
      ${titles.length>1?`<details><summary>Featured titles</summary><ul>${titles.map(t=>`<li><b>${e(t.name)}</b> · ${e(shownCount(t.issue_count))}<p>${e(t.description)}</p></li>`).join('')}</ul></details>`:''}
@@ -714,23 +715,21 @@ async function renderSourceCatalog(c,restore={}){
   filters.hidden=false;order.hidden=false;
   const sortCatalog=()=>RdmLibraryShell.catalogOrder(list,order.value);
   order.addEventListener('change',()=>{sortCatalog();filter();});
-  const newAvailable=()=>RdmLibraryShell.catalogRows(list).filter(row=>row.dataset.new==='yes'&&row.dataset.added!=='yes').length;
-  const updateAddNew=()=>{
-   const count=newAvailable();
-   addNew.hidden=!latest;
-   addNew.disabled=addingNew||checking||!!addingSingle||!!multiple?.active||!count;
-   check.disabled=addingNew||checking||!!addingSingle||!!multiple?.active;
+  const updateButtons=()=>{
+   check.disabled=checking||!!addingSingle||!!multiple?.active;
    multiple?.sync();
-   addNew.textContent=addingNew?'Adding…':count?'Add all new ('+count+')':'All new sources added';
   };
-  syncButtons=updateAddNew;
+  syncButtons=updateButtons;
   const filter=()=>{
    const query=search.value.toLowerCase().trim();
    const {shown,available}=RdmLibraryShell.catalogVisibility(list,row=>{
-    const matchesMode=mode.value==='new'?row.dataset.new==='yes':mode.value==='available'?row.dataset.added!=='yes':mode.value==='configured'?row.dataset.added==='yes':true;
+    const matchesMode=mode.value==='public-domain'?row.dataset.publicDomain==='yes':mode.value==='new'?row.dataset.new==='yes':mode.value==='available'?row.dataset.added!=='yes':mode.value==='configured'?row.dataset.added==='yes':true;
     return matchesMode&&row.dataset.match.includes(query)&&(!category.value||row.dataset.category===category.value);
    });
-   status.textContent=shown?shown+' shown · '+available+' available':mode.value==='new'&&!latest?'No new batch has been published yet.':'No sources match these filters.';
+   const emptyPublicDomain=mode.value==='public-domain'&&!shown;
+   page.querySelector('.source-catalog-empty').hidden=!emptyPublicDomain;
+   status.textContent=emptyPublicDomain?'':shown?shown+' shown · '+available+' available':mode.value==='new'&&!latest?'No new batch has been published yet.':'No sources match these filters.';
+   RdmLibraryShell.placeCatalogStatus(list,status,{shown,available});
   };
   const markAdded=(row,id,state)=>{
    const button=row.querySelector('button[data-source-pack-key]');
@@ -740,7 +739,7 @@ async function renderSourceCatalog(c,restore={}){
   };
   const reorder=()=>{sortCatalog();filter();};
   multiple=RdmLibraryShell.multipleSources(page,{
-   blocked:()=>checking||addingNew||!!addingSingle,changed:updateAddNew,
+   blocked:()=>checking||!!addingSingle,changed:updateButtons,
    finished:()=>RdmLibraryShell.keepCatalogPosition(list,reorder),
    add:async key=>{
     const button=[...list.querySelectorAll('[data-source-pack-key]')].find(b=>b.dataset.sourcePackKey===key);
@@ -750,33 +749,16 @@ async function renderSourceCatalog(c,restore={}){
     return r.added!==false;
    },
   });
-  addNew.addEventListener('click',async ()=>{
-   const count=newAvailable();
-   if(addingNew||checking||addingSingle||multiple.active||!count||!confirm('Add '+count+' source'+(count===1?'':'s')+' from the latest batch? Eligible sources will scan without downloading PDFs.'))return;
-   addingNew=true;updateAddNew();
-   try{
-    const r=await api('/sources/catalog/add-all-new','POST',{batch:latest});
-    RdmLibraryShell.keepCatalogPosition(list,()=>{
-     for(const row of RdmLibraryShell.catalogRows(list)){
-      const key=row.querySelector('button[data-source-pack-key]')?.dataset.sourcePackKey;
-      if(key&&Object.hasOwn(r.source_ids,key))markAdded(row,r.source_ids[key]);
-     }
-     reorder();
-    });
-    toast(r.added+' added'+(r.queued?' · '+r.queued+' queued for scan':''));
-   }catch(err){status.textContent=err.message;}
-   finally{addingNew=false;updateAddNew();}
-  });
   search.value=restore.query||'';
   if(restore.category&&Array.from(category.options).some(option=>option.value===restore.category))category.value=restore.category;
   mode.value=restore.mode||'';order.value=restore.order||'added';sortCatalog();
-  search.addEventListener('input',filter);category.addEventListener('change',filter);mode.addEventListener('change',filter);filter();updateAddNew();
+  search.addEventListener('input',filter);category.addEventListener('change',filter);mode.addEventListener('change',()=>{filter();updateButtons()});filter();updateButtons();
   if(restore.focusCheck)check.focus({preventScroll:true});
   list.addEventListener('click',async event=>{
    const button=event.target.closest('button[data-source-pack-key]');
-   if(!button||button.disabled||addingNew||checking||multiple.active)return;
+   if(!button||button.disabled||checking||multiple.active)return;
    const row=button.closest('li'), span=button.querySelector('span'), focus=document.activeElement===button;
-   button.disabled=true;span.textContent='Adding…';addingSingle++;updateAddNew();
+   button.disabled=true;span.textContent='Adding…';addingSingle++;updateButtons();
    try{
     const r=await api('/sources/catalog/'+encodeURIComponent(button.dataset.sourcePackKey),'POST');
     if(!page.isConnected)return;
@@ -784,7 +766,7 @@ async function renderSourceCatalog(c,restore={}){
     RdmLibraryShell.keepCatalogPosition(list,()=>{markAdded(row,r.id,state);reorder();},{button,focus,fallback:search});
     toast(r.added===false?'Already added':RdmLibraryShell.catalogLabel(state));
    }catch(err){button.disabled=false;span.textContent='Add';status.textContent=err.message;}
-   finally{addingSingle--;updateAddNew();}
+   finally{addingSingle--;updateButtons();}
   });
  }catch(err){status.textContent=err.message;}
 }

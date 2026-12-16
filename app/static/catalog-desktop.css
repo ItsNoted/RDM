@@ -28,11 +28,8 @@
  .source-pack-page>.source-detail-back{grid-area:1 / 3;justify-self:end}
  .source-pack-page>.source-filter-row{grid-area:3 / 1 / 4 / -1;flex-wrap:nowrap}
  .source-pack-page>.comic-tabs{grid-area:2 / 1 / 3 / -1;margin:0 0 .1rem}
- .source-pack-page>.source-catalog-updatebar{grid-area:4 / 1;justify-content:flex-start;gap:.15rem .5rem}
- .source-pack-page>.source-catalog-sortbar{grid-area:4 / 2;justify-content:flex-end;gap:.22rem .65rem}
+ .source-pack-page>.source-catalog-updatebar{grid-area:4 / 1 / 5 / -1;justify-content:flex-start;gap:.15rem .5rem}
  .source-pack-page:not(:has(>.source-catalog-updatebar))>.source-catalog-sortbar{grid-column:1 / 3;justify-content:space-between}
- .source-pack-page>.source-multiple-tools{grid-area:4 / 3;justify-content:flex-end}
- .source-pack-page.source-multiple-active>.source-multiple-tools{grid-area:5 / 1 / 6 / -1}
  .source-pack-page>[data-comic-status],.source-pack-page>.source-pack-results{grid-column:1/-1}
  .source-pack-page>.source-filter-row select{min-width:0}
  .source-pack-page>.source-filter-row input{max-width:24rem}
@@ -47,3 +44,21 @@
 }
 
 .source-pack-page .source-catalog-intro{color:var(--muted);line-height:1.4}
+
+.source-catalog-empty{grid-column:1/-1;margin:.2rem 0 0;text-align:start}
+
+.source-pack-page .source-multiple-tools{margin:0;min-width:0}
+.source-pack-page .source-multiple-tools [role=status]{white-space:normal}
+.source-pack-page>.source-catalog-results-status{grid-column:1/-1}
+.source-catalog-results-status:empty,.source-catalog-match-status:empty{display:none}
+.source-pack-results[data-layout]>li[data-catalog-group]{display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;align-items:baseline;gap:.18rem .65rem}
+.source-pack-results [data-catalog-group]>.source-catalog-match-status{margin:0}
+@media(min-width:1050px){
+ .source-pack-page>.source-filter-row input{flex:1 1 10rem}
+ .source-pack-page>.source-filter-row select{flex:0 1 auto;max-width:13rem}
+ .source-pack-page>.source-filter-row .source-multiple-tools button{min-height:32px;padding:.25rem .42rem;font-size:.8rem;white-space:nowrap}
+ .source-pack-page.source-multiple-active>.source-filter-row{flex-wrap:wrap}
+}
+@media(max-width:540px){
+ .source-pack-page .source-multiple-tools{grid-column:1/-1}
+}
