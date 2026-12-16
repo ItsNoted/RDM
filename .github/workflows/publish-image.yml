@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: show live download speed in Activity.
+# Release checkpoint: group two optional magazine catalogs.
 
 on:
   workflow_dispatch:
