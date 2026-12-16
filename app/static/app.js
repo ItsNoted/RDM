@@ -19,12 +19,13 @@ async function act(fn){try{await fn();await refresh()}catch(err){toast(err.messa
 function heading(k,t,sub,button=''){return `<div class="intro"><div><div class="eyebrow">${e(k)}</div><h1>${e(t)}</h1><p>${e(sub)}</p></div>${button}</div>`}
 function empty(t){return `<div class="empty" style="grid-column:1/-1">${e(t)}</div>`}
 function stat(label,n){return `<div class="stat"><span>${e(label)}</span><strong>${e(n)}</strong></div>`}
-function cover(i){return `<div class="cover">${i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image)?`<img src="${e(i.image)}" alt="${e(i.publication+' '+i.title)} cover" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="placeholder" style="display:none">`:'<div class="placeholder">'}<small>PUBLICATION</small><div>${e(i.publication)}</div><small>${e(i.title)}</small></div>${i.downloaded?'<span class="pill">IN LIBRARY</span>':''}</div>`}
+const nasaStarterCover='/static/starter-magazine-covers/nasa-spinoff-2025.webp';
+function cover(i){return `<div class="cover">${i.image&&(i.image===nasaStarterCover||/^(https?:\/\/|\/api\/cover\/)/.test(i.image))?`<img src="${e(i.image)}" alt="${e(i.publication+' '+i.title)} cover" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="placeholder" style="display:none">`:'<div class="placeholder">'}<small>PUBLICATION</small><div>${e(i.publication)}</div><small>${e(i.title)}</small></div>${i.downloaded?'<span class="pill">IN LIBRARY</span>':''}</div>`}
 function issueAction(i){const j=data.jobs.find(j=>j.issue_id===i.id&&active(j));return i.downloaded?link('/issues/'+i.id+'/read','Read','primary'):j?link('/downloads/'+j.id,j.total?Math.floor(j.received/j.total*100)+'%':e(j.status)):i.catalog_only?link('/issues/'+i.id+'/pdf','Attach PDF'):`<button onclick="queue(${i.id})">↓ Download</button>`}
 function tags(i,hideFree=false){if(hideFree&&i.free&&!i.rights)return '';return `<span class="tags">${i.rights?'<span class="tag pd">Public Domain</span>':''}${i.free&&!hideFree?'<span class="tag free">Free</span>':''}${!i.free&&!i.rights?'<span class="tag unknown">'+(i.catalog_only?'Catalog only':'Unverified')+'</span>':''}</span>`}
 function issueCard(i){return `<article class="mag"><a class="coverlink" href="/issues/${i.id}">${cover(i)}</a><h3><a href="/issues/${i.id}">${e(i.title)}</a></h3><p>${e(i.date||'Date unavailable')}</p>${tags(i)}<div class="actions">${issueAction(i)}${link('/issues/'+i.id,'Details')}</div></article>`}
 function issueCoverChoices(items){
- const valid=x=>typeof x==='string'&&(/^https?:\/\//i.test(x)||/^\/api\/cover\/\d+$/.test(x));
+ const valid=x=>typeof x==='string'&&(x===nasaStarterCover||/^https?:\/\//i.test(x)||/^\/api\/cover\/\d+$/.test(x));
  const newest=[...items].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||Number(b.id)-Number(a.id));
  const urls=new Set();
  for(const item of newest){
@@ -282,8 +283,23 @@ function discoverTitleRow(items,category){
  return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+discoverArt(items,true)+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(first.publication)+'</a><span>'+(publicOverview?'':'<span class="discover-category">'+e(category||'General Collections')+'</span> · ')+items.length+' '+(items.length===1?'issue':'issues')+(saved?' · '+saved+' saved':'')+'</span></div><a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+first.publication)+'">'+pubIcon('read')+'<span>Browse</span></a></article>';
 }
 function comicTabs(a,b,label,count){return '<nav class="comic-tabs" aria-label="'+label+'"><a href="'+a+'" aria-current="page">Magazines</a><a href="'+b+'">Comics'+(count?' ('+Number(count)+')':'')+'</a></nav>'}
+async function discoverStart(action){
+ const panel=$('#discoverStart');
+ if(!panel||panel.dataset.busy==='yes')return;
+ panel.dataset.busy='yes';const buttons=panel.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+ try{
+  const result=await api(action==='scan'?'/discover/start':'/discover/dismiss-start','POST');
+  if(discoverSummaries)discoverSummaries.onboarding=false;
+  panel.hidden=true;
+  if(action==='scan')toast(result.count?result.count+' starter sources queued. No downloads started.':'No starter sources need scanning.');
+  $('#search')?.focus({preventScroll:true});
+  if(action==='scan')await refresh();
+ }catch(err){toast(err.message)}
+ finally{delete panel.dataset.busy;buttons.forEach(b=>b.disabled=false);}
+}
 function discoverOverview(){
- return RdmDiscover.overview({query,controls:discoverModeControls(),options:[
+ const start=`<section class="discover-start" id="discoverStart" aria-labelledby="discoverStartTitle" hidden><div><h2 id="discoverStartTitle">Start here</h2><p>Scan the starter sources to find issues. Nothing downloads until you choose it.</p></div><div class="discover-start-actions"><button class="primary" type="button" onclick="discoverStart('scan')">Scan starter sources</button><a href="/admin/sources/catalog">Browse Source Catalog</a><button type="button" class="discover-start-dismiss" onclick="discoverStart('dismiss')" aria-label="Dismiss Start here">Dismiss</button></div></section>`;
+ return RdmDiscover.overview({query,start,controls:discoverModeControls(),options:[
   ['added','Recently added'],['issues','Most issues'],['new','Latest issue'],['old','Earliest issue'],
   ['year-new','Year: newest first'],['year-old','Year: oldest first'],['az','Title A–Z']
  ]});
@@ -292,6 +308,8 @@ let discoverSummaries=null;
 function renderDiscoverSummaries(){
  const cards=$('#cards');
  if(!cards)return;
+ const start=$('#discoverStart');
+ if(start)start.hidden=!discoverSummaries?.onboarding;
  const list=discoverMode==='list';
  RdmDiscover.mode(cards,list);
  if(!discoverSummaries){cards.innerHTML=empty('Loading magazines…');return}

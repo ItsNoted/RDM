@@ -90,6 +90,10 @@ def publication_id(name, conn):
 
 FREE_URLS=set(farm_publishers.SOURCES)|set(publisher_profiles.SOURCES)|set(verified_publishers.KEYS)|{u for _,u,_ in PRESETS}|{'https://kywoodlandsmagazine.mgcafe.uky.edu/past-issues','https://www.fws.gov/library/collections/fish-wildlife-news','https://magazine.raspberrypi.com/issues','https://spinoff.nasa.gov/spinoff/archives'}
 
+NASA_SPINOFF_2025_PDF='https://ntts-prod.s3.amazonaws.com/t2p/prod/spinoff/NASA.Spinoff_2025_508.pdf'
+NASA_SPINOFF_2025_COVER='/static/starter-magazine-covers/nasa-spinoff-2025.webp'
+ONBOARDING_STARTER_URLS=tuple(x['url'] for x in SOURCE_PACK if x['starter'])
+
 def issue(sid,publication,title,date,url,cover='',page='',description='',catalog_only=False,rights=''):
     with connect(DB,timeout=30) as c:
         pid=publication_id(publication,c)
@@ -203,8 +207,9 @@ def init():
             page=f'https://magazine.raspberrypi.com/issues/{n}'
             issue(pi,'The MagPi',f'Issue {n:03}',date,page+'/pdf/download',prefix+covers[n],page,desc)
         nasa=sql('SELECT id FROM sources WHERE url=?',('https://spinoff.nasa.gov/spinoff/archives',),True)['id']
-        issue(nasa,'NASA Spinoff','2025 Edition','2025','https://ntts-prod.s3.amazonaws.com/t2p/prod/spinoff/NASA.Spinoff_2025_508.pdf',page='https://spinoff.nasa.gov/Spinoff_2025_Release',description='Technology transfer and innovation')
+        issue(nasa,'NASA Spinoff','2025 Edition','2025',NASA_SPINOFF_2025_PDF,cover=NASA_SPINOFF_2025_COVER,page='https://spinoff.nasa.gov/Spinoff_2025_Release',description='Technology transfer and innovation')
     with connect(DB) as c:
+        c.execute("UPDATE issues SET cover=? WHERE url=? AND publication='NASA Spinoff' AND coalesce(cover,'')=''",(NASA_SPINOFF_2025_COVER,NASA_SPINOFF_2025_PDF))
         if not c.execute('SELECT 1 FROM settings WHERE key="presets_v2"').fetchone():
             c.executemany('INSERT OR IGNORE INTO sources(name,url,kind,category) VALUES(?,?,?,?)',source_categories.with_categories(PRESETS))
             c.execute('INSERT INTO settings VALUES("presets_v2","yes")')
@@ -1225,6 +1230,39 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
                 source_categories=source_categories.LABELS,jobs=jobs,root=str(ROOT),public_domain_cutoff=archives.cutoff())
 
 
+def onboarding_starter_ids(c):
+    if c.execute("SELECT 1 FROM settings WHERE key='discover_start_done'").fetchone():
+        return ()
+    if c.execute("SELECT 1 FROM sources WHERE coalesce(last_scan,'')<>'' OR status IN ('Queued','Scanning') LIMIT 1").fetchone():
+        return ()
+    if c.execute("SELECT 1 FROM issues WHERE local_path<>'' LIMIT 1").fetchone():
+        return ()
+    return tuple(row[0] for row in c.execute("SELECT id,url,kind FROM sources WHERE enabled=1 ORDER BY id")
+                 if row[1] in ONBOARDING_STARTER_URLS and row[2] not in initial_scan.SKIP_KINDS)
+
+
+@app.post('/api/discover/start')
+def start_discovery():
+    with lock:
+        if daily_scanner.running:
+            raise HTTPException(409,'A source scan is already running.')
+        with connect(DB) as c:
+            c.execute('BEGIN IMMEDIATE')
+            ids=onboarding_starter_ids(c)
+            if not ids:
+                return {'count':0}
+            c.executemany("UPDATE sources SET status='Queued',initial_scan_pending=1 WHERE id=?", ((i,) for i in ids))
+            c.execute("INSERT OR IGNORE INTO settings VALUES('discover_start_done','1')")
+    initial_scanner.notify()
+    return {'count':len(ids)}
+
+
+@app.post('/api/discover/dismiss-start')
+def dismiss_discovery_start():
+    sql("INSERT OR IGNORE INTO settings VALUES('discover_start_done','1')")
+    return {'ok':True}
+
+
 @app.get('/api/discover-titles')
 def discover_titles(q: str = Query(default='', max_length=300)):
     # Fetch searchable issue IDs only for a search, and never export issue rows.
@@ -1267,11 +1305,13 @@ def discover_titles(q: str = Query(default='', max_length=300)):
         if len(t['covers'])<6:
             apply_cover(row,files)
             for url in (row['image'],row['cover_backup']):
-                if re.match(r'(?i)^(https?://|/api/cover/\d+$)', url) and url not in t['covers'] and len(t['covers'])<6:
+                if (url==NASA_SPINOFF_2025_COVER or re.match(r'(?i)^(https?://|/api/cover/\d+$)', url)) and url not in t['covers'] and len(t['covers'])<6:
                     t['covers'].append(url)
     for pid,t in titles.items():
         t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
-    return dict(titles=list(titles.values()),total=len(title_ids),saved=saved,saved_bytes=saved_bytes)
+    with connect(DB) as c:
+        onboarding=bool(onboarding_starter_ids(c))
+    return dict(titles=list(titles.values()),total=len(title_ids),saved=saved,saved_bytes=saved_bytes,onboarding=onboarding)
 
 
 @app.get('/api/indexer/find')

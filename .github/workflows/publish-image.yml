@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: LA84 support and verified magazine sources.
+# Release checkpoint: first-run guidance and NASA cover.
 
 on:
   workflow_dispatch:
