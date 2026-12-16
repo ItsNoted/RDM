@@ -38,7 +38,7 @@ If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<ser
 
 Keep RDM on a trusted network. The Compose file publishes its port on all interfaces; don’t forward plain HTTP to the Internet.
 
-On a fresh install, choose **Scan starter sources** in Discovery to index the built-in sources, or open **Browse Source Catalog** to choose your own. A scan finds issues without downloading them. You can dismiss the **Start here** panel and scan later under **Admin → Sources**. Automatic downloads are off by default.
+A fresh install shows five magazine issues and five comic series in Discover, with bundled covers. These are listings, not downloaded files. Choose **Scan starter sources** to find more issues, or browse the **Catalog** to add sources. You can dismiss the **Start here** panel and scan later in **My Sources**. Automatic downloads are off by default.
 
 [Build from source on localhost](docs/configuration.md#build-from-source-on-localhost)
 
@@ -164,7 +164,7 @@ Open a magazine in **My Library** to **Add missing issue** by PDF upload or dire
 
 ## Comics
 
-RDM ships with **12 starter comic sources** and **20 additional free, verified comic collections** to add from **Sources → Browse source catalog → Comics**. Each optional entry shows its cover, description, and issue count. **Add** puts the run in **Discover → Comics** immediately without downloading files. The catalog includes metadata and cover thumbnails, not full comic files. Verified refers to the publisher and issue links, not public-domain status.
+RDM ships with **12 starter comic sources** and **20 additional free, verified comic collections** to add from **Catalog → Comics**. Each optional entry shows its cover, description, and issue count. **Add** puts the run in **Discover → Comics** immediately without downloading files. The catalog includes metadata and cover thumbnails, not full comic files. Verified refers to the publisher and issue links, not public-domain status.
 
 The Comics catalog lists newly added sources first and checks the project's official data feed when you browse it, at most once every two hours. After installing a version that supports this feed, new catalog entries appear without pulling or rebuilding the app. The bundled and last successfully checked catalogs remain available offline. Set `RDM_CATALOG_AUTO_CHECK=0` to disable automatic catalog checks.
 

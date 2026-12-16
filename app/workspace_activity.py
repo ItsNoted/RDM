@@ -122,7 +122,7 @@ def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signa
         (running if state == 'running' else waiting).extend(rows)
 
     def source_rows(state):
-        return sql('SELECT name FROM sources WHERE status=? ORDER BY id LIMIT ?', (state, LIMIT)) if details else []
+        return sql('SELECT name FROM sources WHERE status=? ORDER BY id DESC LIMIT ?', (state, LIMIT)) if details else []
 
     source_counts = {r['status']: r['n'] for r in sql(
         """SELECT status,count(*) AS n FROM sources WHERE status IN ('Scanning','Queued') GROUP BY status""")}

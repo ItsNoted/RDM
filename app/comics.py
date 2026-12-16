@@ -186,7 +186,7 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
 
     @app.post('/api/comics/catalog/{slug}/add')
     def add_comic_source(slug: str):
-        entry=comic_catalog.enable(data,slug)
+        entry=comic_catalog.enable(data,slug,comic_pdf.rows(data))
         if entry is None:raise HTTPException(404,'Comic source not found')
         return {'count':len(entry['issues']),'slug':slug}
 

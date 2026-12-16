@@ -126,7 +126,7 @@ class DailyScan:
         return row['kind']==LOCAL_INDEX_KIND or (row['url'] in self.active_urls and row['kind'] not in EXCLUDED_KINDS)
 
     def _eligible(self):
-        return [r for r in self.sql('SELECT id,url,kind,status,last_scan FROM sources WHERE enabled=1 ORDER BY id')
+        return [r for r in self.sql('SELECT id,url,kind,status,last_scan FROM sources WHERE enabled=1 ORDER BY id DESC')
                 if self._can_scan(r)]
 
     def eligible_source_ids(self,include_local=True):
