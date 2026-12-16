@@ -10567,7 +10567,7 @@
   ["Metal Hammer · 2022-06","2022-06","metal-hammer-uk-2022-06-c","Metal Hammer UK, 2022-06 (C).pdf"],
   ["Metal Hammer · 2025-07 · Issue #403","2025-07","metal-hammer-uk-2025-summer-lzzy-hale-c","Metal Hammer UK, 2025-Summer (Lzzy Hale) (C).pdf"]
 ]},
-{"name":"SPIN","item":"spin-01-may-1985","category":"History & Culture","description":"U.S. music magazine covering alternative rock, hip-hop and pop, with interviews and reviews. This optional Internet Archive selection contains 316 numbered issues from 1985 to 2012, with gaps.","latest_issue_year":2012,"catalog_batch":"2026-12-16T04:02:59Z","issues":[
+{"name":"SPIN","item":"spin-01-may-1985","category":"History & Culture","description":"U.S. music magazine covering alternative rock, hip-hop and pop, with interviews and reviews. This optional Internet Archive selection contains 317 numbered issues from 1985 to 2012, with gaps.","latest_issue_year":2012,"catalog_batch":"2026-12-16T04:02:59Z","issues":[
   ["Issue #1 · May 1985","1985-05","spin-01-may-1985","Spin #01 (May 1985).pdf"],
   ["Issue #2 · June 1985","1985-06","spin-02-june-1985","Spin #02 (June 1985).pdf"],
   ["Issue #3 · July 1985","1985-07","spin-03-july-1985","Spin #03 (July 1985).pdf"],
@@ -10757,6 +10757,7 @@
   ["Issue #188 · February 2001","2001-02","spin-188-february-2001","Spin #188 (February 2001).pdf"],
   ["Issue #189 · March 2001","2001-03","spin-189-march-2001","Spin #189 (March 2001).pdf"],
   ["Issue #190 · April 2001","2001-04","spin-190-april-2001","Spin #190 (April 2001).pdf"],
+  ["Issue #191 · May 2001","2001-05","spin-191-may-2001","Spin #191 (May 2001).pdf"],
   ["Issue #192 · June 2001","2001-06","spin-192-june-2001","Spin #192 (June 2001).pdf"],
   ["Issue #193 · July 2001","2001-07","spin-193-july-2001","Spin #193 (July 2001).pdf"],
   ["Issue #194 · August 2001","2001-08","spin-194-august-2001","Spin #194 (August 2001).pdf"],
@@ -11039,23 +11040,27 @@
   ["Star Wars Insider #152","2014","starwarsinsider_1_to_153_plus_specials","Star Wars Insider 152 (2014).pdf"],
   ["Star Wars Insider #153","2014","starwarsinsider_1_to_153_plus_specials","Star Wars Insider 153 (2014).pdf"]
 ]},
-{"name":"Kerrang!","item":"kerrang-94-1985","category":"History & Culture","description":"British rock and heavy music magazine with band interviews, reviews and live coverage. This optional Internet Archive selection contains 30 individually identified issues from 1982 through 2006, with gaps.","latest_issue_year":2006,"catalog_batch":"2026-12-16T05:01:52Z","issues":[
+{"name":"Kerrang!","item":"kerrang-94-1985","category":"History & Culture","description":"British rock and heavy music magazine with band interviews, reviews and live coverage. This optional Internet Archive selection contains 34 individually identified issues from 1982 through 2006, with gaps.","latest_issue_year":2006,"catalog_batch":"2026-12-16T05:01:52Z","issues":[
   ["Issue #22","1982","kerrang-0022-1982","Kerrang 0022 1982_text.pdf"],
   ["Issue #94","1985","kerrang-94-1985","Kerrang - 94 1985_text.pdf"],
   ["Issue #104","1985","kerrang-104-1985","Kerrang - 104 1985_text.pdf"],
   ["Issue #105","1985","kerrang-105-1985","Kerrang - 105 1985_text.pdf"],
   ["Issue #115","1986","kerrang-115-1986","Kerrang - 115 1986_text.pdf"],
   ["Issue #122","1986","kerrang-122-1986","Kerrang - 122 1986_text.pdf"],
+  ["Issue #130","1986-10","kerrang-1986-02514e","kerrang-1986-02514e_text.pdf"],
   ["Issue #132","1986","kerrang-132-1986","Kerrang - 132 1986_text.pdf"],
   ["Issue #164","1987","kerrang-164-1987","Kerrang - 164 1987_text.pdf"],
   ["Issue #172","1988","kerrang-172-1988","Kerrang - 172 1988_text.pdf"],
   ["Issue #183","1988","kerrang-183-1988","Kerrang - 183 1988_text.pdf"],
+  ["Issue #185","1988-04","kerrang-1988-0158ba","kerrang-1988-0158ba_text.pdf"],
   ["Issue #195","1988","kerrang-195-1988","Kerrang - 195 1988_text.pdf"],
   ["Issue #203","1988","kerrang-203-1988","Kerrang - 203 - 1988_text.pdf"],
   ["Issue #359","1991","kerrang-359-1991","Kerrang - 359 1991_text.pdf"],
+  ["Issue #426","1993-01","kerrang-1992-0217af","kerrang-1992-0217af_text.pdf"],
   ["Issue #438","1993","kerrang-438-1993","Kerrang - 438 1993_text.pdf"],
   ["Issue #459","1993","kerrang-459-1993","Kerrang - 459 1993_text.pdf"],
   ["Issue #483","1994","kerrang-483-1994","Kerrang - 483 1994 (Soundgarden)_text.pdf"],
+  ["Issue #494","1994-05","kerrang-1994-006469","kerrang-1994-006469_text.pdf"],
   ["Issue #519","1994","kerrang-519-1994","Kerrang - 519 1994_text.pdf"],
   ["Issue #529","1995","kerrang-529-1995","Kerrang - 529 1995_text.pdf"],
   ["Issue #534","1995","kerrang-534-1995-weezer","Kerrang - 534 1995 (Weezer)_text.pdf"],
