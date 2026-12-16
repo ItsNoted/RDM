@@ -6,11 +6,17 @@
   const count = document.getElementById('activityCount');
   const status = document.getElementById('activityStatus');
   const rate = document.getElementById('activityRate');
+  const alerts = document.getElementById('workspaceAlerts');
+  const bell = alerts.querySelector('summary');
+  const alertCount = document.getElementById('alertCount');
+  const alertStatus = document.getElementById('alertStatus');
+  const alertRows = document.getElementById('alertRows');
+  const clearAlerts = document.getElementById('clearAlerts');
   const setBusy = busy => activity.classList.toggle('has-work', Boolean(busy));
   const rows = document.getElementById('activityRows');
   const allowed = new Set(['/downloads', '/admin/sources', '/admin/sources/comics',
     '/admin/sources/catalog', '/admin/sources/catalog/comics', '/library/import']);
-  let timer, rateTimer, controller, authorized = true, lastRows = '';
+  let timer, rateTimer, controller, authorized = true, lastRows = '', lastAlerts = '', clearing = false;
   const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const node = (tag, text, cls) => {
     const el = document.createElement(tag);
@@ -27,25 +33,53 @@
     rate.hidden = !text;
     if (text) rateTimer = setTimeout(() => setRate(0), 3500);
   }
-  function render(data, detailed) {
+  function renderAlerts(data) {
+    if (!data) return;
+    const {count, rows: items} = data;
+    alertCount.hidden = !count;
+    setText(alertCount, count > 99 ? '99+' : (count || ''));
+    alerts.classList.toggle('has-errors', count > 0);
+    bell.setAttribute('aria-label', count ? count + (count === 1 ? ' error' : ' errors') : 'Errors');
+    if (!alerts.open || !items) return;
+    clearAlerts.hidden = !count;
+    clearAlerts.disabled = clearing;
+    alertStatus.hidden = Boolean(count);
+    setText(alertStatus, count ? '' : 'No new errors.');
+    const key = JSON.stringify([count, items]);
+    if (key === lastAlerts || alertRows.contains(document.activeElement)) return;
+    lastAlerts = key;
+    const list = node('ul');
+    for (const item of items) {
+      const li = node('li');
+      const title = node(allowed.has(item.href) ? 'a' : 'strong', item.title);
+      if (title.tagName === 'A') title.href = item.href;
+      const date = new Date(item.at * 1000);
+      const kind = item.kind + (Number.isFinite(date.valueOf()) ? ' · ' + date.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '');
+      li.append(node('div', kind, 'activity-kind'), title, node('div', item.detail, 'activity-detail'));
+      list.append(li);
+    }
+    alertRows.replaceChildren(list);
+    if (count > items.length) alertRows.append(node('p', '+' + (count - items.length) + ' more', 'activity-more'));
+  }
+  function render(data) {
+    renderAlerts(data.alerts);
     const {running, waiting} = data.counts;
     const label = [running ? running + ' running' : '', waiting ? waiting + ' waiting' : '']
       .filter(Boolean).join(' · ');
     setBusy(running || waiting);
     setText(count, label);
     summary.setAttribute('aria-label', label ? 'Activity: ' + label : 'Activity');
-    if (!detailed || !activity.open) return;
+    if (!activity.open || !data.running) return;
     setRate(data.download_bytes_per_second);
     setText(status, running || waiting ? '' : 'Nothing running or waiting right now.');
     status.hidden = Boolean(running || waiting);
-    const key = JSON.stringify([data.running, data.waiting, data.failures, running, waiting]);
+    const key = JSON.stringify([data.running, data.waiting, running, waiting]);
     if (key === lastRows || rows.contains(document.activeElement)) return;
     lastRows = key;
     const content = document.createDocumentFragment();
     for (const [title, items, total] of [
       ['Running', data.running, running],
       ['Waiting', data.waiting, waiting],
-      ['Recent failures', data.failures, data.failures.length],
     ]) {
       if (!items.length) continue;
       content.append(node('h3', title));
@@ -82,10 +116,12 @@
     if (document.hidden || !authorized) return;
     const ours = new AbortController();
     controller = ours;
-    const detailed = activity.open;
+    const params = new URLSearchParams({alerts:'true'});
+    if (activity.open) params.set('details','true');
+    if (alerts.open) params.set('alert_details','true');
     const timeout = setTimeout(() => ours.abort('timeout'), 8000);
     try {
-      const response = await fetch('/api/workspace-activity' + (detailed ? '?details=true' : ''), {
+      const response = await fetch('/api/workspace-activity?' + params, {
         cache: 'no-store', signal: ours.signal,
       });
       if (response.status === 401 || response.status === 403) {
@@ -93,41 +129,66 @@
         setBusy(false);
         setText(count, '');
         setRate(0);
+        renderAlerts({count:0, rows:[]});
+        if (alerts.open) {alertStatus.hidden = false; setText(alertStatus, 'Sign in again to see errors.');}
         summary.setAttribute('aria-label', 'Activity');
         if (activity.open) {status.hidden = false; setText(status, "Sign in again to see activity.");}
         return;
       }
       if (!response.ok) throw new Error('Activity unavailable');
       const data = await response.json();
-      if (controller === ours && !ours.signal.aborted) render(data, detailed);
+      if (controller === ours && !ours.signal.aborted) render(data);
     } catch {
-      if (controller === ours && (!ours.signal.aborted || ours.signal.reason === 'timeout') && activity.open) {
-        setRate(0);
-        status.hidden = false;
-        setText(status, 'Could not refresh activity.');
+      if (controller === ours && (!ours.signal.aborted || ours.signal.reason === 'timeout')) {
+        if (activity.open) {setRate(0); status.hidden = false; setText(status, 'Could not refresh activity.');}
+        if (alerts.open) {alertStatus.hidden = false; setText(alertStatus, 'Could not refresh errors.');}
       }
     } finally {
       clearTimeout(timeout);
       if (controller === ours && !document.hidden && authorized) {
-        timer = setTimeout(refresh, activity.open ? 2500 : (count.textContent ? 3000 : 4000));
+        timer = setTimeout(refresh, activity.open || alerts.open ? 2500 : (count.textContent ? 3000 : 4000));
       }
     }
   }
-  activity.addEventListener('toggle', refresh);
+  for (const [menu, other, trigger] of [[activity, alerts, summary], [alerts, activity, bell]]) {
+    menu.addEventListener('toggle', () => {
+      if (menu.open && other.open) other.open = false;
+      if (menu===activity && activity.open) activity.querySelector('.activity-panel')?.scrollTo(0, 0);
+      refresh();
+    });
+    document.addEventListener('click', event => {
+      if (menu.open && !menu.contains(event.target)) {
+        const focused = menu.contains(document.activeElement);
+        menu.open = false;
+        if (focused && !other.contains(event.target)) trigger.focus();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (menu.open && event.key === 'Escape' && menu.contains(document.activeElement)) {
+        event.preventDefault(); menu.open = false; trigger.focus();
+      }
+    });
+  }
+  clearAlerts.addEventListener('click', async () => {
+    if (clearing) return;
+    clearing = true;
+    clearAlerts.disabled = true;
+    try {
+      const response = await fetch('/api/workspace-activity/errors/clear', {method:'POST'});
+      if (!response.ok) throw new Error('Could not clear');
+      if (alerts.open) bell.focus();
+      renderAlerts({count:0, rows:[]});
+      refresh();
+    } catch {
+      alertStatus.hidden = false;
+      setText(alertStatus, 'Could not clear errors. Try again.');
+    } finally {
+      clearing = false;
+      clearAlerts.disabled = false;
+    }
+  });
   document.addEventListener('visibilitychange', refresh);
-  document.addEventListener('click', event => {
-    if (activity.open && !activity.contains(event.target)) {
-      activity.open = false;
-      if (activity.contains(document.activeElement)) summary.focus();
-    }
-  });
-  document.addEventListener('keydown', event => {
-    if (activity.open && event.key === 'Escape' && activity.contains(document.activeElement)) {
-      event.preventDefault();
-      activity.open = false;
-      summary.focus();
-    }
-  });
-  // Counts are lightweight; get them even when the details are closed.
   refresh();
 })();
+
+if(location.pathname.match(/^\/downloads(?:\/|$)/))document.querySelector('.workspace-downloads')?.setAttribute('aria-current','page');

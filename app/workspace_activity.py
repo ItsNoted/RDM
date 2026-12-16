@@ -5,6 +5,8 @@ import time
 
 LIMIT = 12
 FAILURES = 5
+ALERT_LIMIT = 24
+CLEARED_ERRORS = 'workspace_errors_cleared_at'
 RECENT_SECONDS = 24 * 3600
 DOWNLOADS = '/downloads'
 SOURCES = '/admin/sources'
@@ -110,7 +112,7 @@ class Imports:
         return result, failures
 
 
-def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signals, details=False):
+def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signals, details=False, legacy_failures=True):
     counts = dict(running=0, waiting=0)
     running, waiting, failures = [], [], []
     cutoff = time.time() - RECENT_SECONDS
@@ -132,7 +134,7 @@ def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signa
     add('waiting', source_counts.get('Queued', 0), [
         row('Scan', r['name'], 'Waiting to scan', SOURCES) for r in source_rows('Queued')])
 
-    if details:
+    if details and legacy_failures:
         failures.extend((r['stamp'], row('Scan', r['name'], 'Could not complete the source scan.', SOURCES))
                         for r in sql("""SELECT name,unixepoch(last_scan) AS stamp FROM sources
                             WHERE status LIKE 'Error:%' AND last_scan >= datetime(?,'unixepoch')
@@ -169,7 +171,7 @@ def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signa
                     rows.append(row(kind,title,detail,DOWNLOADS,done=r['done'],total=r['total'],
                                     unit=unit,retry=r['retry_state']==2))
             add(state,n,rows)
-        if details:
+        if details and legacy_failures:
             columns = 'i.publication,i.title,unixepoch(j.created) AS stamp' if magazine else 'j.title,j.created AS stamp'
             join = ' JOIN issues i ON i.id=j.issue_id' if magazine else ''
             for r in select(f"""SELECT {columns} FROM jobs j{join} WHERE {recent}
@@ -179,18 +181,19 @@ def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signa
 
     import_rows, import_failures = imports.read()
     add('running', len(import_rows), import_rows)
-    failures.extend(import_failures)
+    if legacy_failures:
+        failures.extend(import_failures)
     active_feeds = False
     for feed in feeds:
         is_refreshing, failed_at = feed.activity()
         active_feeds |= is_refreshing
-        if details and failed_at and failed_at >= cutoff:
+        if details and legacy_failures and failed_at and failed_at >= cutoff:
             failures.append((failed_at,row('Catalog refresh','Magazine source catalog',
                                            'Could not check for updates. The last good catalog was kept.',CATALOG)))
     comic_scan, comic_refresh, comic_failed_at = comic_signals()
     if comic_scan:
         add('running',1,[row('Scan','Pepper & Carrot','Checking the publisher’s issue index','/admin/sources/comics')])
-    if comic_failed_at and details:
+    if comic_failed_at and details and legacy_failures:
         failures.append((comic_failed_at,row('Scan','Pepper & Carrot','Could not complete the comic scan.','/admin/sources/comics')))
     if active_feeds:
         add('running',1,[row('Catalog refresh','Magazine source catalog','Checking for updates',CATALOG)])
@@ -210,6 +213,59 @@ def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signa
             if stamp >= cutoff:
                 dedup.setdefault((item['kind'],item['title']),item)
         result.update(running=bounded(running),waiting=bounded(waiting),
-                      download_bytes_per_second=transfer_rates.total(),
-                      failures=list(dedup.values())[:FAILURES])
+                      download_bytes_per_second=transfer_rates.total())
+        if legacy_failures:
+            result['failures']=list(dedup.values())[:FAILURES]
+    return result
+
+def alerts(sql, tracker, imports, feeds, comic_signals, *, details=False):
+    """Recent error notices, independently dismissible without changing history."""
+    setting=sql('SELECT value FROM settings WHERE key=?',(CLEARED_ERRORS,),True)
+    now=time.time()
+    cleared=float(setting['value']) if setting else 0
+    since=max(now-RECENT_SECONDS, min(cleared, now))
+    items=[]
+    count=0
+
+    def comic_sql(query, params=(), one=False):
+        with tracker.db() as db:
+            values=db.execute(query,params)
+            return values.fetchone() if one else values.fetchall()
+
+    def collect(select, source, predicate, stamp, columns, make_row):
+        nonlocal count
+        where=f'{predicate} AND {stamp}>?'
+        count+=select(f'SELECT count(*) AS n FROM {source} WHERE {where}',(since,),True)['n']
+        if details:
+            for r in select(f"""SELECT {columns},{stamp} AS stamp FROM {source} WHERE {where}
+                                ORDER BY stamp DESC LIMIT ?""",(since,ALERT_LIMIT)):
+                items.append((r['stamp'],make_row(r)))
+
+    collect(sql,'sources',"status LIKE 'Error:%'",
+            '(julianday(last_scan)-2440587.5)*86400.0','name',
+            lambda r: row('Scan',r['name'],'Could not complete the source scan.',SOURCES))
+    collect(sql,'jobs j JOIN issues i ON i.id=j.issue_id',"j.history_hidden=0 AND j.status='failed'",
+            'coalesce(j.failed_at,unixepoch(j.created))','i.publication,i.title',
+            lambda r: row('Magazine download',' · '.join(filter(None,(r['publication'],r['title']))),
+                          'Download failed.',DOWNLOADS))
+    collect(comic_sql,'jobs',"hidden=0 AND status='failed'",'coalesce(failed_at,created)','title',
+            lambda r: row('Comic download',r['title'],'Download failed.',DOWNLOADS))
+    _, failures=imports.read()
+    for feed in feeds:
+        _, stamp=feed.activity()
+        if stamp:
+            failures.append((stamp,row('Catalog refresh','Magazine source catalog',
+                                 'Could not check for updates. The last good catalog was kept.',CATALOG)))
+    _, _, comic_failed=comic_signals()
+    if comic_failed:
+        failures.append((comic_failed,row('Scan','Pepper & Carrot','Could not complete the comic scan.',
+                                         '/admin/sources/comics')))
+    for stamp,msg in failures:
+        if stamp > since:
+            count+=1
+            if details:
+                items.append((stamp,msg))
+    result=dict(count=count)
+    if details:
+        result['rows']=[{**item,'at':stamp} for stamp,item in sorted(items,key=lambda x:x[0],reverse=True)[:ALERT_LIMIT]]
     return result
