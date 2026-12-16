@@ -1032,7 +1032,11 @@ def workspace_shell(path):
     if view in {'discover', 'source-catalog', 'indexer', 'public-domain', 'library',
                 'whats-new', 'files', 'insights', 'downloads', 'about', 'sources', 'settings'}:
         marker = f'data-view="{view}"'
-        template = template.replace(marker, marker + ' class="selected" aria-current="page"', 1)
+        if view == 'downloads':
+            target = marker + ' class="workspace-downloads"'
+            template = template.replace(target, marker + ' class="workspace-downloads selected" aria-current="page"', 1)
+        else:
+            template = template.replace(marker, marker + ' class="selected" aria-current="page"', 1)
     return HTMLResponse(template, headers={'Cache-Control': 'no-store'})
 
 

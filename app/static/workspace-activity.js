@@ -190,5 +190,3 @@
   document.addEventListener('visibilitychange', refresh);
   refresh();
 })();
-
-if(location.pathname.match(/^\/downloads(?:\/|$)/))document.querySelector('.workspace-downloads')?.setAttribute('aria-current','page');
