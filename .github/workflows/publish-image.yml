@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: first-run guidance and NASA cover.
+# Release checkpoint: grouped magazine catalog update.
 
 on:
   workflow_dispatch:
