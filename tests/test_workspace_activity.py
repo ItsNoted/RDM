@@ -76,6 +76,43 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(len(status['failures']),1)
         self.assertNotIn('private',json.dumps(status))
 
+    def test_live_speed_combines_downloads_and_excludes_scan_waiting_and_processing(self):
+        self.seed()
+        m.sql("UPDATE jobs SET speed=123000 WHERE status='queued'")
+        m.sql("UPDATE jobs SET status='processing',speed=654321 WHERE status='downloading'")
+        now = [100.0]
+        rate = workspace_activity.TransferRates(lambda: now[0])
+        with patch.object(workspace_activity,'transfer_rates',rate):
+            self.assertEqual(self.get()['download_bytes_per_second'],0)
+            magazine = rate.measure(iter((b'M'*1024,b'm')),lambda: True)
+            comic = rate.measure(iter((b'C'*2048,b'c')),lambda: True)
+            next(magazine)
+            next(comic)
+            now[0] += 1
+            self.assertEqual(self.get()['download_bytes_per_second'],3072)
+            self.assertNotIn('download_bytes_per_second',self.get(False))
+            magazine.close()
+            self.assertEqual(self.get()['download_bytes_per_second'],2048)
+            now[0] += rate.WINDOW
+            self.assertEqual(self.get()['download_bytes_per_second'],0)
+            comic.close()
+
+    def test_ending_cancelled_or_failed_stream_clears_measurement(self):
+        now = [20.0]
+        rate = workspace_activity.TransferRates(lambda: now[0])
+        event=threading.Event()
+        def failing():
+            yield b'initial bytes'
+            raise OSError('fixture network stall')
+        chunks=rate.measure(failing(),lambda: not event.is_set())
+        next(chunks)
+        self.assertGreater(rate.total(),0)
+        event.set()
+        self.assertEqual(rate.total(),0)
+        with self.assertRaises(OSError):
+            next(chunks)
+        self.assertFalse(rate.streams)
+
     def test_regular_and_comic_routes_and_signed_out_response(self):
         for path in ('/discover','/discover/comics'):
             page = self.client.get(path)

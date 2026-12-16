@@ -7,6 +7,11 @@ import time
 from fastapi import HTTPException
 
 
+def transfer_chunks(progress, chunks):
+    from workspace_activity import transfer_rates
+    return transfer_rates.measure(chunks,getattr(progress,'transferring',lambda: False))
+
+
 def checkpoint(progress):
     if hasattr(progress, 'checkpoint'):
         progress.checkpoint()
@@ -223,6 +228,7 @@ class Transfers:
                 except Exception:
                     destination.unlink(missing_ok=True)
                     raise
+        progress.transferring=lambda: not event.is_set()
         progress.checkpoint=check
         progress.publish=commit
         error=''

@@ -1,4 +1,5 @@
 """Small read-only snapshot of work already tracked by the workspace."""
+from collections import deque
 import threading
 import time
 
@@ -9,6 +10,57 @@ DOWNLOADS = '/downloads'
 SOURCES = '/admin/sources'
 CATALOG = '/admin/sources/catalog'
 IMPORT = '/library/import'
+
+
+class TransferRates:
+    """Rate from recent file-body chunks only, measured on a monotonic clock."""
+    WINDOW = 3.0
+    BUCKET = 0.25
+
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.lock = threading.Lock()
+        self.streams = {}
+
+    def measure(self, chunks, active=lambda: True):
+        token = object()
+        started = self.clock()
+        with self.lock:
+            samples = deque()
+            self.streams[token] = (started, active, samples)
+        try:
+            for chunk in chunks:
+                if chunk:
+                    with self.lock:
+                        now = self.clock()
+                        self.prune(samples, now)
+                        if samples and now - samples[-1][0] < self.BUCKET:
+                            start, _, size = samples.pop()
+                            samples.append((start, now, size + len(chunk)))
+                        else:
+                            samples.append((now, now, len(chunk)))
+                yield chunk
+        finally:
+            with self.lock:
+                self.streams.pop(token, None)
+
+    def prune(self, samples, now):
+        while samples and now - samples[0][1] >= self.WINDOW:
+            samples.popleft()
+
+    def total(self):
+        with self.lock:
+            now = self.clock()
+            total = 0.0
+            for started, active, samples in self.streams.values():
+                self.prune(samples, now)
+                if samples and active():
+                    elapsed = max(self.BUCKET, min(self.WINDOW, now - started))
+                    total += sum(entry[2] for entry in samples) / elapsed
+            return int(total)
+
+
+transfer_rates = TransferRates()
 
 
 def row(kind, title, detail, href, *, done=0, total=0, unit='', retry=False):
@@ -158,5 +210,6 @@ def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signa
             if stamp >= cutoff:
                 dedup.setdefault((item['kind'],item['title']),item)
         result.update(running=bounded(running),waiting=bounded(waiting),
+                      download_bytes_per_second=transfer_rates.total(),
                       failures=list(dedup.values())[:FAILURES])
     return result

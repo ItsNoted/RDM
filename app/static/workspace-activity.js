@@ -5,11 +5,12 @@
   const summary = activity.querySelector('summary');
   const count = document.getElementById('activityCount');
   const status = document.getElementById('activityStatus');
+  const rate = document.getElementById('activityRate');
   const setBusy = busy => activity.classList.toggle('has-work', Boolean(busy));
   const rows = document.getElementById('activityRows');
   const allowed = new Set(['/downloads', '/admin/sources', '/admin/sources/comics',
     '/admin/sources/catalog', '/admin/sources/catalog/comics', '/library/import']);
-  let timer, controller, authorized = true, lastRows = '';
+  let timer, rateTimer, controller, authorized = true, lastRows = '';
   const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const node = (tag, text, cls) => {
     const el = document.createElement(tag);
@@ -19,6 +20,13 @@
   };
   const byteLabel = number => number >= 1048576 ? (number / 1048576).toFixed(1) + ' MB'
     : number >= 1024 ? Math.floor(number / 1024) + ' KB' : number + ' B';
+  function setRate(number) {
+    clearTimeout(rateTimer);
+    const text = Number.isFinite(number) && number > 0 ? byteLabel(number) + '/s' : '';
+    setText(rate, text);
+    rate.hidden = !text;
+    if (text) rateTimer = setTimeout(() => setRate(0), 3500);
+  }
   function render(data, detailed) {
     const {running, waiting} = data.counts;
     const label = [running ? running + ' running' : '', waiting ? waiting + ' waiting' : '']
@@ -27,9 +35,10 @@
     setText(count, label);
     summary.setAttribute('aria-label', label ? 'Activity: ' + label : 'Activity');
     if (!detailed || !activity.open) return;
+    setRate(data.download_bytes_per_second);
     setText(status, running || waiting ? '' : 'Nothing running or waiting right now.');
     status.hidden = Boolean(running || waiting);
-    const key = JSON.stringify(data);
+    const key = JSON.stringify([data.running, data.waiting, data.failures, running, waiting]);
     if (key === lastRows || rows.contains(document.activeElement)) return;
     lastRows = key;
     const content = document.createDocumentFragment();
@@ -69,6 +78,7 @@
   async function refresh() {
     clearTimeout(timer);
     controller?.abort();
+    if (!activity.open || document.hidden || !authorized) setRate(0);
     if (document.hidden || !authorized) return;
     const ours = new AbortController();
     controller = ours;
@@ -82,6 +92,7 @@
         authorized = false;
         setBusy(false);
         setText(count, '');
+        setRate(0);
         summary.setAttribute('aria-label', 'Activity');
         if (activity.open) {status.hidden = false; setText(status, "Sign in again to see activity.");}
         return;
@@ -91,6 +102,7 @@
       if (controller === ours && !ours.signal.aborted) render(data, detailed);
     } catch {
       if (controller === ours && (!ours.signal.aborted || ours.signal.reason === 'timeout') && activity.open) {
+        setRate(0);
         status.hidden = false;
         setText(status, 'Could not refresh activity.');
       }
