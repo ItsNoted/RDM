@@ -957,6 +957,9 @@ def catalog_entries():
     entries[sha256(la84_soccer.ARCHIVE.encode()).hexdigest()[:24]]=la84_soccer.listing()
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in BUNDLED_HISTORICAL.values())
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in feed_catalog_items())
+    # Keep the exact bundled issue list when a feed also lists a verified run.
+    entries.update((sha256(x['url'].encode()).hexdigest()[:24],x)
+                   for x in archive_catalog.ENTRIES.values() if x['public_domain_verified'])
     return entries
 
 def catalog_status():
@@ -1325,12 +1328,15 @@ def discover_titles(q: str = Query(default='', max_length=300), titles_only: boo
     title_query = query.casefold() if titles_only else ''
     match = set(search(q, 'discover')) if query and not titles_only else None
     sql_query = """SELECT i.id,i.publication_id,i.publication,i.date,i.cover,i.local_path,i.size,
-                   i.free,i.catalog_only,i.rights,i.source_id,s.category
+                   i.free,i.catalog_only,i.rights,i.source_id,i.url,s.category,s.url AS source_url,s.kind AS source_kind
                    FROM issues i LEFT JOIN sources s ON s.id=i.source_id
                    WHERE i.rights='' OR i.local_path<>'' ORDER BY i.date DESC,i.id DESC"""
     files=cover_files()
     titles, category_ranks = {}, {}
     title_ids=set()
+    public_domain_sources={url:entry['paths'] for url,entry in archive_catalog.ENTRIES.items()
+                           if entry.get('public_domain_verified') is True}
+    has_other_issues=set()
     saved, saved_bytes = 0, 0
     for row in sql(sql_query):
         downloaded=bool(row['local_path'] and Path(row['local_path']).is_file())
@@ -1341,6 +1347,10 @@ def discover_titles(q: str = Query(default='', max_length=300), titles_only: boo
             continue
         pid=row['publication_id']
         title_ids.add(pid)
+        # Evaluate before filtering so a search cannot make a mixed publication look verified.
+        if (row['source_kind'] != archive_catalog.KIND
+                or row['url'] not in public_domain_sources.get(row['source_url'], ())):
+            has_other_issues.add(pid)
         if row['category']:
             rank=(row['category']=='General Collections',row['source_id'],row['category'])
             if pid not in category_ranks or rank<category_ranks[pid]:
@@ -1368,6 +1378,7 @@ def discover_titles(q: str = Query(default='', max_length=300), titles_only: boo
                     t['covers'].append(url)
     for pid,t in titles.items():
         t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
+        t['public_domain_verified']=pid not in has_other_issues
     with connect(DB) as c:
         onboarding=bool(onboarding_starter_ids(c))
         flags={key for (key,) in c.execute("SELECT key FROM settings WHERE key IN ('discover_start_pending','discover_start_guide_dismissed')")}
@@ -1636,6 +1647,8 @@ def source_catalog():
         latest_issue_year=max(known_years.get(source_id,0),snapshot_year) or None
         items.append(dict(key=key,name=x['name'],url=x['url'],category=x['category'],kind=x['kind'],
                           configured_id=source_id,issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
+                          public_domain_verified=(archive_catalog.ENTRIES.get(x['url']) is x and
+                                                  x.get('public_domain_verified') is True),
                           latest_issue_year=latest_issue_year,
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
                           issue_covers=issue_covers,curated_cover=curated_cover,cover_url=cover_url,

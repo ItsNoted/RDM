@@ -484,9 +484,6 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 .source-catalog-sortbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .source-catalog-sortbar select{max-width:100%;padding:.38rem .55rem;font-size:.8rem}
 .source-catalog-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
-.source-catalog-add-new{color:var(--accent);font-size:.8rem;padding:.38rem .55rem;min-height:44px}
-.source-catalog-add-new[hidden]{display:none}
-.source-catalog-add-new:disabled{color:var(--muted);cursor:default}
 
 .source-catalog-issue-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .32rem}.source-catalog-year{color:var(--muted);font-size:.75rem;white-space:nowrap}
 
@@ -494,6 +491,8 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 .source-catalog-update-state{color:var(--muted);font-size:.78rem;margin:0;min-width:0;overflow-wrap:anywhere}
 .source-catalog-check{font-size:.8rem;min-height:44px;padding:.35rem .6rem;color:var(--accent)}
 .source-catalog-check:disabled{color:var(--muted)}
+.source-catalog-update-actions,.source-catalog-update-actions .source-multiple-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .55rem;min-width:0}
+.source-catalog-update-actions button{white-space:nowrap}
 
 #downloadHistoryForm{margin-top:1.25rem}
 .download-history-switch{display:flex;align-items:center;gap:.65rem}
@@ -761,3 +760,5 @@ html:has(.library-shared){scrollbar-gutter:stable}
 }
 
 .library-shared-description{margin:.22rem 0 0;color:var(--muted);font-size:.86rem;line-height:1.45}
+
+.source-catalog-pd-mark{margin-inline-start:.28rem;vertical-align:-.11em;color:var(--muted)}

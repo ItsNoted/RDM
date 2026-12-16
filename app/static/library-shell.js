@@ -116,6 +116,11 @@ window.RdmLibraryShell = (() => {
   list.querySelector('[data-catalog-group=added]').hidden=shown===available;
   return {shown,available};
  }
+ function placeCatalogStatus(list,status,{shown,available}){
+  const fallback=list.parentElement.querySelector('.source-catalog-results-status');
+  const row=shown?list.querySelector(available?'[data-catalog-group=available]':'[data-catalog-group=added]'):fallback;
+  if(status.parentElement!==row)row.append(status);
+ }
  function keepCatalogPosition(list,update,{button,focus=false,fallback}={}){
   const top=window.scrollY,left=window.scrollX;
   const prior=button?.getBoundingClientRect().top??0;
@@ -177,7 +182,7 @@ window.RdmLibraryShell = (() => {
  }
  return {
   multipleToolbar,multipleCheckbox,multipleSources,watchDisplayCovers,
-  catalogRows,catalogLabel,catalogResult,catalogOrder,catalogVisibility,keepCatalogPosition,catalogNotice,
+  catalogRows,catalogLabel,catalogResult,catalogOrder,catalogVisibility,placeCatalogStatus,keepCatalogPosition,catalogNotice,
   setWorkspaceNav(view){
    document.querySelectorAll('#nav [data-view]').forEach(link=>{
     const current=link.dataset.view===view;

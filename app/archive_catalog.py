@@ -2,6 +2,7 @@
 import json
 import re
 from datetime import datetime
+from hashlib import sha256
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
@@ -110,6 +111,63 @@ def external_pdf_key(item, title, stamp, page, pdf):
     raise ValueError('External rows do not belong to this archive')
 
 
+# Original U.S. publication only, not the terms on the modern digital objects.
+# This exact monthly run is independently documented by the archival edition:
+# https://modjourn.org/journal/crisis/
+# The U.S. term date comes from https://www.copyright.gov/what-is-copyright/
+# Check the entire listed manifest, not just the latest publication year.
+U_S_PUBLIC_DOMAIN_ORIGINALS = {
+    'sim_crisis_1910-11_1_1': (
+        'The Crisis',
+        '38939fc8ebfca0ae12f137c316212f8c36368814290a4805123e030f7700ff3c',
+    ),
+}
+
+
+def bundled_public_domain_evidence():
+    # This file is bundled with the application, never taken from a catalog feed
+    # or inferred from a publication year. Invalid proofs fail closed.
+    try:
+        raw = json.loads(Path(__file__).with_name('archive_public_domain_evidence.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {key: entry for key, entry in raw.items()
+            if ID.fullmatch(key) and isinstance(entry, dict)
+            and isinstance(entry.get('name'), str)
+            and type(entry.get('issue_count')) is int and 5 <= entry['issue_count'] <= 700
+            and isinstance(entry.get('manifest_sha256'), str)
+            and re.fullmatch(r'[0-9a-f]{64}', entry['manifest_sha256'])
+            and isinstance(entry.get('publication_source'), str)
+            and re.fullmatch(r'https://(?:archive\.org/details/|onlinebooks\.library\.upenn\.edu/webbin/serial|(?:(?:www|lccn)\.)?loc\.gov/|old-digitalcollections\.nypl\.org/collections/|archives\.nypl\.org/mss/|library\.si\.edu/digital-library/book/)[^\s]*',
+                             entry['publication_source'])
+            and entry.get('rights_source') == 'https://www.copyright.gov/what-is-copyright/'}
+
+
+BUNDLED_PD_EVIDENCE = bundled_public_domain_evidence()
+
+
+def originals_public_domain_us(source):
+    if 'pc_zone_mirror' in source or 'external_pdfs' in source or source.get('specials'):
+        return False
+    rows = source['issues']
+    data = json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()
+    digest = sha256(data).hexdigest()
+    legacy = U_S_PUBLIC_DOMAIN_ORIGINALS.get(source['item'])
+    if legacy:
+        return (source['name'], digest) == legacy
+    proof = BUNDLED_PD_EVIDENCE.get(source['item'])
+    if not proof or source['name'] != proof['name'] or len(rows) != proof['issue_count'] or digest != proof['manifest_sha256']:
+        return False
+    # Keep display metadata consistent with the individually vetted original issues.
+    if any(not stamp or not filename or not STAMP.fullmatch(stamp) or not 1800 <= int(stamp[:4]) <= 1930
+           for _, stamp, _, filename in rows):
+        return False
+    latest=source.get('latest_issue_year')
+    return type(latest) is int and latest == max(int(stamp[:4]) for _, stamp, _, _ in rows)
+
+
 def index(manifest):
     items = {}
     for source in manifest:
@@ -175,7 +233,8 @@ def index(manifest):
                           description=source['description'],issue_count=len(rows),
                           latest_issue_year=source['latest_issue_year'],added_on=batch[:10],
                           checked_on=batch[:10],catalog_batch=batch,starter=False,enabled=True,
-                          rows=tuple(rows),paths=paths,mirror_urls=tuple(mirror_urls))
+                          rows=tuple(rows),paths=paths,mirror_urls=tuple(mirror_urls),
+                          public_domain_verified=originals_public_domain_us(source))
     return items
 
 
