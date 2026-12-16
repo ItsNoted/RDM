@@ -7241,7 +7241,7 @@
   "name": "Cinefantastique",
   "item": "cinefantastiquemag",
   "category": "History & Culture",
-  "description": "Film and television coverage focused on science fiction, horror and fantasy. Selected issues from August 2000 through February 2002.",
+  "description": "Film and television coverage focused on science fiction, horror and fantasy. This optional selection has 35 individual issue files from 1970 through October 2002, with gaps. Double issues count as one file.",
   "latest_issue_year": 2002,
   "issues": [
     [
@@ -7285,7 +7285,35 @@
       "2002-02",
       "CinefantastiqueVol34No1Feb2002",
       "Cinefantastique Vol 34 No 1 (Feb 2002).pdf"
-    ]
+    ],
+    ["Vol. 1 No. 1 · Fall 1970","1970","CinefantastiqueVol01No1Fall1970","Cinefantastique Vol 01 No 1 (Fall 1970).pdf"],
+    ["Vol. 1 No. 2 · Winter 1971","1971","CinefantastiqueVol01No2Winter1971","Cinefantastique Vol 01 No 2 (Winter 1971).pdf"],
+    ["Vol. 1 No. 3 · Summer 1971","1971","CinefantastiqueVol01No3Summer1971","Cinefantastique Vol 01 No 3 (Summer 1971).pdf"],
+    ["Vol. 1 No. 4 · Fall 1971","1971","CinefantastiqueVol01No4Fall1971","Cinefantastique Vol 01 No 4 (Fall 1971).pdf"],
+    ["Vol. 2 No. 1 · Spring 1972","1972","CinefantastiqueVol02No1Spring1972","Cinefantastique Vol 02 No 1 (Spring 1972).pdf"],
+    ["Vol. 2 No. 2 · Summer 1972","1972","CinefantastiqueVol02No2Summer1972","Cinefantastique Vol 02 No 2 (Summer 1972).pdf"],
+    ["Vol. 2 No. 3 · Winter 1973","1973","CinefantastiqueVol02No3Winter1973","Cinefantastique Vol 02 No 3 (Winter 1973).pdf"],
+    ["Vol. 2 No. 4 · Summer 1973","1973","CinefantastiqueVol02No4Summer1973","Cinefantastique Vol 02 No 4 (Summer 1973).pdf"],
+    ["Vol. 3 No. 1 · Fall 1973","1973","CinefantastiqueVol03No1Fall1973","Cinefantastique Vol 03 No 1 (Fall 1973).pdf"],
+    ["Vol. 3 No. 3 · Fall 1974","1974","CinefantastiqueVol03No3Fall1974","Cinefantastique Vol 03 No 3 (Fall 1974).pdf"],
+    ["Vol. 3 No. 4 · Winter 1974","1974","CinefantastiqueVol03No4Winter1974","Cinefantastique Vol 03 No 4 (Winter 1974).pdf"],
+    ["Vol. 4 No. 1 · Spring 1975","1975","CinefantastiqueVol04No1Spring1975","Cinefantastique Vol 04 No1 (Spring 1975).pdf"],
+    ["Vol. 7 No. 2 · Summer 1978","1978","CinefantastiqueVol07No2Summer1978","Cinefantastique Vol 07 No 2 (1978).pdf"],
+    ["Vol. 8 No. 4 · Summer 1979","1979","CinefantastiqueVol08No4Summer1979","Cinefantastique Vol 08 No 4 (1979).pdf"],
+    ["Vol. 8 No. 2/3 · Spring 1979","1979","CinefantastiqueVol08No23Spring1979","Cinefantastique Vol 08 No 2-3 (1979).pdf"],
+    ["Vol. 17 No. 1 · Jan 1987","1987-01","CinefantastiqueVol17No1Jan1987","CinefantastiqueVol17No1jan1987.pdf"],
+    ["Vol. 17 No. 5 · Sept 1987","1987-09","CinefantastiqueVol17No5Sept1987","Cinefantastique Vol 17 No 5 (Sept 1987).pdf"],
+    ["Vol. 31 No. 6 · June 1999","1999-06","CinefantastiqueVol31No6June1999","Cinefantastique Vol 31 No 6 (June 1999).pdf"],
+    ["Vol. 31 No. 8 · Oct 1999","1999-10","CinefantastiqueVol31No8Oct1999","Cinefantastique Vol 31 No 8 (Oct 1999).pdf"],
+    ["Vol. 31 No. 9 · Dec 1999","1999-12","CinefantastiqueVol31No9Dec1999","Cinefantastique Vol 31 No 9 (Dec 1999).pdf"],
+    ["Vol. 31 No. 10 · Feb 2000","2000-02","CinefantastiqueVol31No10Feb2000","Cinefantastique Vol 31 No 10 (Feb 2000).pdf"],
+    ["Vol. 31 No. 11 · Apr 2000","2000-04","CinefantastiqueVol31No11Apr2000","Cinefantastique Vol 31 No 11 (Apr 2000).pdf"],
+    ["Vol. 32 No. 6 · Feb 2001","2001-02","CinefantastiqueVol32No6Feb2001","Cinefantastique Vol 32 No 6 (Feb 2001).pdf"],
+    ["Vol. 32 No. 4/5 · Dec 2000","2000-12","CinefantastiqueVol32No45Dec2000","Cinefantastique Vol 32 No 4-5 (Dec 2000).pdf"],
+    ["Vol. 33 No. 1/2 · Apr 2001","2001-04","CinefantastiqueVol33No12Apr2001","Cinefantastique Vol 33 No 1-2 (Apr 2001).pdf"],
+    ["Vol. 34 No. 2 · Apr 2002","2002-04","CinefantastiqueVol34No2Apr2002","CinefantastiqueVol34No2apr2002.pdf"],
+    ["Vol. 34 No. 5 · Aug 2002","2002-08","CinefantastiqueVol34No5Aug2002","Cinefantastique Vol 34 No 5 (Aug 2002).pdf"],
+    ["Vol. 34 No. 6 · Oct 2002","2002-10","CinefantastiqueVol34No6Oct2002","Cinefantastique Vol 34 No 6 (Oct 2002).pdf"]
   ],
   "catalog_batch": "2026-12-15T18:23:27Z"
 },
@@ -11051,7 +11079,7 @@
   ["Issue #32","2026-07","oceanof-pdf.com-fangoria-volume-2-issue-32-july-2026-fangoria","_OceanofPDF.com_Fangoria_-_Volume_2_Issue_32_July_2026_-_Fangoria_text.pdf"],
   ["Issue #33","2026-10","fangoria-issue-33-2026-downmagaz.net","Fangoria - Issue 33 2026_downmagaz.net_text.pdf"]
 ]},
-{"name":"Rolling Stone (U.S.)","item":"rolling-stone-692-1994-10-06-liz-phair-c","category":"History & Culture","description":"U.S. music and pop culture magazine with interviews, criticism and long-form reporting. This optional Internet Archive selection has 95 distinct issue files from 1994 through 2012, with gaps. A double issue is counted as one file.","latest_issue_year":2012,"catalog_batch":"2026-12-16T06:04:51Z","issues":[
+{"name":"Rolling Stone (U.S.)","item":"rolling-stone-692-1994-10-06-liz-phair-c","category":"History & Culture","description":"U.S. music and pop culture magazine with interviews, criticism and long-form reporting. This optional Internet Archive selection has 97 distinct issue files from 1994 through 2012, with gaps. A double issue is counted as one file.","latest_issue_year":2012,"catalog_batch":"2026-12-16T06:04:51Z","issues":[
   ["Issue #692","1994-10","rolling-stone-692-1994-10-06-liz-phair-c","Rolling Stone #692, 1994-10-06 (Liz Phair) (C).pdf"],
   ["Issue #729","1996-03","rolling-stone-729-1996-03-07-jennifer-aniston-c","Rolling Stone #729, 1996-03-07 (Jennifer Aniston) (C).pdf"],
   ["Issue #747","1996-11","rolling-stone-747-1996-11-14-sheryl-crow-b","Rolling Stone #747, 1996-11-14 (Sheryl Crow) (B).pdf"],
@@ -11146,8 +11174,10 @@
   ["Issue #1168","2012-10","rolling-stone-1168-2012-10-25-taylor-swift","Rolling Stone #1168, 2012-10-25 (Taylor Swift)_text.pdf"],
   ["Issue #1170","2012-11","rolling-stone-1170-2012-11-22-daniel-craig-b","Rolling Stone #1170, 2012-11-22 (Daniel Craig) (B).pdf"],
   ["Issue #1171","2012-12","rolling-stone-1171-2012-12-06-jimmy-page-b","Rolling Stone #1171, 2012-12-06 (Jimmy Page) (B)_text.pdf"],
-  ["Double Issue #1172/1173","2012-12","rolling-stone-1172-1173-2012-12-20-best-albums-b","Rolling Stone #1172 & #1173, 2012-12-20 (Best Albums) (B).pdf"]
-]},
+  ["Double Issue #1172/1173","2012-12","rolling-stone-1172-1173-2012-12-20-best-albums-b","Rolling Stone #1172 & #1173, 2012-12-20 (Best Albums) (B).pdf"],
+    ["Issue #1100","2010-03","rolling-stone-1100-2010-03-18-shaun-white","Rolling Stone #1100, 2010-03-18 (Shaun White)_text.pdf"],
+    ["Issue #1169","2012-11","rolling-stone-1169-2012-11-08-barack-obama-b","Rolling Stone #1169, 2012-11-08 (Barack Obama) (B).pdf"]
+  ]},
 {"name":"Model Engineer","item":"model-engineer-vol-094-no-2330","category":"Science & Technology","description":"British workshop magazine covering model engineering, machining, tooling and model locomotives. This optional Internet Archive selection contains 157 individual issues from #2330 through #4680, with gaps. Bound volumes are not counted as individual issues.","latest_issue_year":2021,"catalog_batch":"2026-12-16T06:04:51Z","issues":[
   ["Issue #2330","1946-01","model-engineer-vol-094-no-2330","Model Engineer Vol 094 No 2330_text.pdf"],
   ["Issue #2334","1946-01","model-engineer-vol-094-no-2334","Model Engineer Vol 094 No 2334_text.pdf"],
