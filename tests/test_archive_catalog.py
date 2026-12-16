@@ -14,18 +14,51 @@ class ArchiveCatalogTests(unittest.TestCase):
             self.assertEqual(len(entry['rows']),len(entry['paths']))
             mirror = set(entry.get('mirror_urls', ()))
             self.assertTrue(all(u.startswith('https://archive.org/') for u in set(entry['paths']) - mirror))
-            if mirror:
+            if entry['url'] == 'https://archive.org/details/' + archive_catalog.PC_ZONE_ITEM:
                 self.assertEqual(entry['url'], 'https://archive.org/details/' + archive_catalog.PC_ZONE_ITEM)
                 self.assertEqual(len(mirror), 219)
                 self.assertEqual(entry['issue_count'], 225)
                 for _, _, pdf, page in entry['rows']:
                     if pdf in mirror:
                         self.assertTrue(archive_catalog.pc_zone_mirror_paths(page, pdf))
+            else:
+                for title, stamp, pdf, page in entry['rows']:
+                    if pdf in mirror:
+                        item = next((key for key, url in archive_catalog.EXTERNAL_SOURCE_URLS.items()
+                                     if url == entry['url']), entry['url'].split('/')[-1])
+                        self.assertTrue(archive_catalog.external_pdf_key(item, title, stamp, page, pdf))
         mad=archive_catalog.ENTRIES['https://archive.org/details/mad-archive_202405']
         self.assertTrue(any('%23' in u for u in mad['paths']))
         self.assertTrue(all('/download/' in u for u in mad['paths']))
         gp=archive_catalog.ENTRIES['https://archive.org/details/gameproissue009april1990']
         self.assertTrue(any(v and u.endswith(v) for u,v in gp['paths'].items()))
+
+    def test_vintage_sources_preserve_issue_identity_and_1995_warning(self):
+        entries=archive_catalog.ENTRIES
+        byte=entries['https://archive.org/details/byte-magazine']
+        self.assertEqual((len(byte['rows']),len(byte['mirror_urls'])), (287,273))
+        self.assertEqual(len({r[1] for r in byte['rows']}),275)
+        macworld=entries['https://vintageapple.org/macworld/index.html']
+        self.assertEqual(len(macworld['rows']),258)
+        macuser=entries['https://vintageapple.org/macuser/index.html']
+        self.assertEqual(len(macuser['rows']),145)
+        self.assertEqual(sum('scan missing pages' in row[0] for row in macuser['rows']),12)
+        self.assertTrue(all('scan missing pages' in title for title,date,*_ in macuser['rows'] if date.startswith('1995-')))
+
+    def test_external_rows_only_allow_the_exact_archive_and_issue(self):
+        title, stamp, pdf, page=archive_catalog.ENTRIES['https://vintageapple.org/macworld/index.html']['rows'][0]
+        check=archive_catalog.external_pdf_key
+        self.assertEqual(check('vintageapple-macworld',title,stamp,page,pdf),stamp)
+        for bad_page,bad_pdf,bad_stamp in (
+                (page,pdf.replace('vintageapple.org','example.org'),stamp),
+                (page,pdf.replace('https:', 'http:'),stamp),
+                (page,pdf+'?download=yes',stamp),
+                (page,pdf.replace('/pdf/', '/pdf/%2e%2e/'),stamp),
+                (page,pdf,'2005-12'), (page+'/other',pdf,stamp)):
+            with self.subTest(pdf=bad_pdf), self.assertRaises(ValueError):
+                check('vintageapple-macworld',title,bad_stamp,bad_page,bad_pdf)
+        with self.assertRaises(ValueError):
+            check('unrelated',title,stamp,page,pdf)
 
     def test_per_archive_batch_preserves_legacy_and_requires_real_utc_time(self):
         source=dict(item='fixture-archive',name='Fixture',category='Computing & Gaming',description='Synthetic only',

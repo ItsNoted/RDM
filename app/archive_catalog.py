@@ -1,4 +1,4 @@
-"""Opt-in, curated manifests for Internet Archive magazine PDFs."""
+"""Opt-in curated manifests for public magazine PDFs."""
 import json
 import re
 from datetime import datetime
@@ -38,6 +38,66 @@ def pc_zone_mirror_paths(page, pdf):
     return int(key[1])
 
 
+VINTAGE_APPLE = {
+    'byte-magazine': ('byte', 'https://vintageapple.org/byte/', 'BYTE'),
+    'vintageapple-macworld': ('macworld', 'https://vintageapple.org/macworld/index.html', 'Macworld'),
+    'vintageapple-macuser': ('macuser', 'https://vintageapple.org/macuser/index.html', 'MacUser'),
+}
+CVG_INDEX = 'https://datassette.org/pt-br/revistas/informatica/uk-reino-unido/computer-videogames'
+CVG_FILES = 'datassette.s3.us-west-004.backblazeb2.com'
+CVG_ITEM = 'cvg-magazine'
+EXTERNAL_SOURCE_URLS = {
+    key: VINTAGE_APPLE[key][1] for key in ('vintageapple-macworld', 'vintageapple-macuser')
+}
+
+
+def external_pdf_key(item, title, stamp, page, pdf):
+    """Allow only bundled archive PDFs for the specifically curated publications."""
+    for value in (page, pdf):
+        if (not isinstance(value, str) or not value.isascii() or len(value) > 512
+                or re.search(r'[\x00-\x20\x7f\\#%]', value)):
+            raise ValueError('Invalid external archive URL')
+    parts = urlsplit(pdf)
+    if parts.scheme != 'https':
+        raise ValueError('Invalid external archive scheme')
+    if item in VINTAGE_APPLE:
+        folder, index_url, name = VINTAGE_APPLE[item]
+        if page != index_url or parts.netloc != 'vintageapple.org' or parts.query:
+            raise ValueError('Invalid Vintage Apple archive URL')
+        match = re.fullmatch(r'/' + folder + r'/pdf/([A-Za-z0-9_().!+,@&\x27-]+)\.pdf', parts.path, re.I)
+        if not match:
+            raise ValueError('Invalid Vintage Apple issue filename')
+        filename = match[1]
+        if item == 'byte-magazine':
+            issue = re.match(r'(\d{4})(\d{2})_', filename)
+            if not issue or stamp != f'{issue[1]}-{issue[2]}' or not title.startswith('BYTE · ' + stamp):
+                raise ValueError('Vintage BYTE issue date mismatch')
+            # Numerous regular/special pairs share a date. The visibly named special is separate.
+            key = title if title != 'BYTE · ' + stamp else stamp
+        else:
+            issue = re.match(name + r'[_-]?(\d{2})(\d{2})(?:_|-)', filename, re.I)
+            if not issue or not title.startswith(name + ' · '):
+                raise ValueError('Invalid Vintage Apple magazine issue')
+            expected = '19' if int(issue[1]) >= 80 else '20'
+            expected += issue[1]
+            if issue[2] != '00':
+                expected += '-' + issue[2]
+            if stamp != expected or (issue[2] == '00' and item != 'vintageapple-macuser'):
+                raise ValueError('Vintage Apple issue date mismatch')
+            key = stamp
+        return key
+    if item == CVG_ITEM:
+        issue = re.fullmatch(r'Issue #(\d{1,3})', title)
+        detail = re.fullmatch(re.escape(CVG_INDEX) + r'/computer-and-video-games-(?:no|n)?0*(\d{1,3})(?:-[a-z0-9-]+)?', page)
+        file = re.fullmatch(r'/revistas/computer_(?:and_)?video_games_0*(\d{1,3})(?:_[A-Za-z0-9_-]+)?\.pdf', parts.path, re.I)
+        if (not issue or not detail or not file or not int(issue[1]) == int(detail[1]) == int(file[1])
+                or not 1 <= int(issue[1]) <= 210 or parts.netloc != CVG_FILES
+                or not re.fullmatch(r'VersionId=[A-Za-z0-9_-]{20,210}', parts.query)):
+            raise ValueError('Invalid Datassette CVG issue')
+        return int(issue[1])
+    raise ValueError('External rows do not belong to this archive')
+
+
 def index(manifest):
     items = {}
     for source in manifest:
@@ -48,7 +108,7 @@ def index(manifest):
         item = source['item']
         if not ID.fullmatch(item) or item in ('.', '..'):
             raise ValueError('Invalid archive item')
-        url = ROOT + '/details/' + item
+        url = EXTERNAL_SOURCE_URLS.get(item, ROOT + '/details/' + item)
         if url in items:
             raise ValueError('Duplicate archive item')
         rows = []
@@ -79,6 +139,24 @@ def index(manifest):
                 paths[pdf] = None
                 mirror_urls.append(pdf)
                 rows.append((f'Issue #{number}', stamp, pdf, page))
+        if 'external_pdfs' in source:
+            if not isinstance(source['external_pdfs'], list) or item not in (*VINTAGE_APPLE, CVG_ITEM):
+                raise ValueError('Invalid external magazine archive')
+            if item == CVG_ITEM:
+                existing = {int(m[1]) for title, *_ in rows if (m := re.fullmatch(r'Issue #(\d+)', title))}
+            else:
+                existing = {stamp for _, stamp, *_ in rows}
+            for title, stamp, page, pdf in source['external_pdfs']:
+                if (not isinstance(title, str) or len(title) > 150 or not isinstance(stamp, str)
+                        or (not stamp and item != CVG_ITEM) or (stamp and not STAMP.fullmatch(stamp))):
+                    raise ValueError('Invalid external magazine issue')
+                key = external_pdf_key(item, title, stamp, page, pdf)
+                if key in existing or pdf in paths:
+                    raise ValueError('Duplicate external magazine issue')
+                existing.add(key)
+                paths[pdf] = None
+                mirror_urls.append(pdf)
+                rows.append((title, stamp, pdf, page))
         if not 5 <= len(rows) <= 700:
             raise ValueError('Invalid archive issue count')
         items[url] = dict(name=source['name'],url=url,category=source['category'],kind=KIND,
