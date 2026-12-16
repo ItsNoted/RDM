@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: verified music archive gaps.
+# Release checkpoint: verified literary and music archive issues.
 
 on:
   workflow_dispatch:

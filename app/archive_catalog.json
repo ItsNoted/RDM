@@ -11040,7 +11040,7 @@
   ["Star Wars Insider #152","2014","starwarsinsider_1_to_153_plus_specials","Star Wars Insider 152 (2014).pdf"],
   ["Star Wars Insider #153","2014","starwarsinsider_1_to_153_plus_specials","Star Wars Insider 153 (2014).pdf"]
 ]},
-{"name":"Kerrang!","item":"kerrang-94-1985","category":"History & Culture","description":"British rock and heavy music magazine with band interviews, reviews and live coverage. This optional Internet Archive selection contains 34 individually identified issues from 1982 through 2006, with gaps.","latest_issue_year":2006,"catalog_batch":"2026-12-16T05:01:52Z","issues":[
+{"name":"Kerrang!","item":"kerrang-94-1985","category":"History & Culture","description":"British rock and heavy music magazine with band interviews, reviews and live coverage. This optional Internet Archive selection contains 35 individually identified issues from 1982 through 2006, with gaps.","latest_issue_year":2006,"catalog_batch":"2026-12-16T05:01:52Z","issues":[
   ["Issue #22","1982","kerrang-0022-1982","Kerrang 0022 1982_text.pdf"],
   ["Issue #94","1985","kerrang-94-1985","Kerrang - 94 1985_text.pdf"],
   ["Issue #104","1985","kerrang-104-1985","Kerrang - 104 1985_text.pdf"],
@@ -11055,6 +11055,7 @@
   ["Issue #185","1988-04","kerrang-1988-0158ba","kerrang-1988-0158ba_text.pdf"],
   ["Issue #195","1988","kerrang-195-1988","Kerrang - 195 1988_text.pdf"],
   ["Issue #203","1988","kerrang-203-1988","Kerrang - 203 - 1988_text.pdf"],
+  ["Issue #308","1990-09","kerrang-1990-00c662","kerrang-1990-00c662_text.pdf"],
   ["Issue #359","1991","kerrang-359-1991","Kerrang - 359 1991_text.pdf"],
   ["Issue #426","1993-01","kerrang-1992-0217af","kerrang-1992-0217af_text.pdf"],
   ["Issue #438","1993","kerrang-438-1993","Kerrang - 438 1993_text.pdf"],
@@ -11355,5 +11356,6 @@
   ["Issue #3596","1978-11","model-engineer-vol-144-no-3596","Model Engineer Vol 144 No 3596_text.pdf"],
   ["Issue #3598","1978-12","model-engineer-vol-144-no-3598","Model Engineer Vol 144 No 3598_text.pdf"],
   ["Issue #4680","2021-12","model-engineer-vol-228-no-4680","Model Engineer Vol 228 No 4680.pdf"]
-]}
+]},
+{"name":"The Egoist","item":"TheEgoistVol.1No.1","category":"History & Culture","description":"London modernist literary magazine featuring essays, poetry and fiction. This optional archive contains all 24 issues of volume 1 (1914), not later volumes.","latest_issue_year":1914,"issues":[["Vol. 1 No. 1 · January 1, 1914","1914-01","TheEgoistVol.1No.1","Egoist_1_1.pdf"],["Vol. 1 No. 2 · January 15, 1914","1914-01","TheEgoistVol.1.No.2","egoist_1_2.pdf"],["Vol. 1 No. 3 · February 2, 1914","1914-02","TheEgoistVol.1No.3","Egoist_1_3.pdf"],["Vol. 1 No. 4 · February 16, 1914","1914-02","TheEgoistVol.1No.4","Egoist_1_4.pdf"],["Vol. 1 No. 5 · March 2, 1914","1914-03","TheEgoistVol.1No.5","Egoist_1_5.pdf"],["Vol. 1 No. 6 · March 16, 1914","1914-03","TheEgoistVol.1No.6","Egoist_1_6.pdf"],["Vol. 1 No. 7 · April 1, 1914","1914-04","TheEgoistVol.1No.7","Egoist_1_7.pdf"],["Vol. 1 No. 8 · April 15, 1914","1914-04","TheEgoistVol.1No.8","Egoist_1_8.pdf"],["Vol. 1 No. 9 · May 1, 1914","1914-05","TheEgoistVol.1No.9","Egoist_1_9.pdf"],["Vol. 1 No. 10 · May 15, 1914","1914-05","TheEgoistVol.1No.10","Egoist_1_10.pdf"],["Vol. 1 No. 11 · June 1, 1914","1914-06","TheEgoistVol.1No.11","Egoist_1_11.pdf"],["Vol. 1 No. 12 · June 15, 1914","1914-06","TheEgoistVol.1No.12","Egoist_1_12.pdf"],["Vol. 1 No. 13 · July 1, 1914","1914-07","TheEgoistVol.1No.13","Egoist_1_13.pdf"],["Vol. 1 No. 14 · July 15, 1914","1914-07","TheEgoistVol.1No.14","Egoist_1_14.pdf"],["Vol. 1 No. 15 · August 1, 1914","1914-08","TheEgoistVol.1No.15","Egoist_1_15.pdf"],["Vol. 1 No. 16 · August 15, 1914","1914-08","TheEgoistVol.1No.16","Egoist_1_16_text.pdf"],["Vol. 1 No. 17 · September 1, 1914","1914-09","TheEgoistVol.1No.17","Egoist_1_17.pdf"],["Vol. 1 No. 18 · September 15, 1914","1914-09","TheEgoistVol.1No.18","Egoist_1_18.pdf"],["Vol. 1 No. 19 · October 1, 1914","1914-10","TheEgoistVol.1No.19","Egoist_1_19.pdf"],["Vol. 1 No. 20 · October 15, 1914","1914-10","TheEgoistVol.1No.20","Egoist_1_20.pdf"],["Vol. 1 No. 21 · November 2, 1914","1914-11","TheEgoistVol.1No.21","Egoist_1_21.pdf"],["Vol. 1 No. 22 · November 16, 1914","1914-11","TheEgoistVol.1No.22","Egoist_1_22.pdf"],["Vol. 1 No. 23 · December 1, 1914","1914-12","TheEgoistVol.1No.23","Egoist_1_23.pdf"],["Vol. 1 No. 24 · December 15, 1914","1914-12","TheEgoistVol.1No.24","Egoist_1_24.pdf"]],"catalog_batch":"2026-12-16T11:08:28Z"}
 ]
