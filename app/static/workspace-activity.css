@@ -31,3 +31,6 @@
   #activityCount:not(:empty)::before { content: none; }
   main > header .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+.activity-panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: .45rem; margin-block-end: .45rem; }
+.activity-panel-head h2 { margin: 0; }
+.activity-rate { font-size: .78rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--accent,#8ae9c0); white-space: nowrap; }

@@ -137,7 +137,7 @@ def render_page(doc,page):
     return p.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False).tobytes('jpeg')
 
 def save(issue,fetch,progress):
-    from comic_transfers import checkpoint, cleanup_partials, publish
+    from comic_transfers import checkpoint, cleanup_partials, publish, transfer_chunks
     checkpoint(progress)
     dest=issue['dest']
     if dest.is_file():
@@ -155,7 +155,7 @@ def save(issue,fetch,progress):
             if total>limit:
                 raise ValueError('Comic file exceeds the size limit')
             n=0; last=0
-            for chunk in response.iter_content(128*1024):
+            for chunk in transfer_chunks(progress,response.iter_content(128*1024)):
                 checkpoint(progress)
                 n+=len(chunk)
                 if n>limit or time.monotonic()>deadline:

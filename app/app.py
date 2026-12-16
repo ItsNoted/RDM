@@ -476,7 +476,7 @@ def download(jid, iid, dest, event):
             storage_layout.ensure_within(desired,ROOT)
             tmp=folder/f'.mdm-{jid}.part'; received=0; start=time.monotonic(); last=start
             with tmp.open('wb') as f:
-                for chunk in r.iter_content(128*1024):
+                for chunk in workspace_activity.transfer_rates.measure(r.iter_content(128*1024), lambda: not event.is_set()):
                     if event.is_set(): raise InterruptedError()
                     if not chunk: continue
                     received+=len(chunk)

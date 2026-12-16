@@ -84,21 +84,24 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
     failed_scan_at = None
     catalog_updates = comic_catalog.Updates(data,fetch)
     tracker = comic_transfers.register(app,data,paused=paused,auto_clear=auto_clear,admission_lock=admission_lock)
-    def bytes_from(url, limit):
+    def bytes_from(url, limit, progress=None):
         out = bytearray()
         with fetch(url, no_redirects=True, timeout=(5,10)) as response:
-            for chunk in response.iter_content(65536):
+            chunks=response.iter_content(65536)
+            if progress is not None:
+                chunks=comic_transfers.transfer_chunks(progress,chunks)
+            for chunk in chunks:
                 out.extend(chunk)
                 if len(out)>limit: raise ValueError('Publisher file exceeded its size limit')
         return bytes(out)
 
-    def page_file(row, page):
+    def page_file(row, page, progress=None):
         try:
-            image=bytes_from(page_url(row,page),MAX_PAGE)
+            image=bytes_from(page_url(row,page),MAX_PAGE,progress)
         except HTTPError as err:
             if err.response is None or err.response.status_code != 404:
                 raise
-            image=bytes_from(page_url(row,page,'gif'),MAX_PAGE)
+            image=bytes_from(page_url(row,page,'gif'),MAX_PAGE,progress)
             if image.startswith((b'GIF87a',b'GIF89a')) and image.endswith(b';'):
                 return image,'gif'
             raise ValueError('Publisher did not return an intact GIF')
@@ -280,7 +283,7 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
                 for order,page in enumerate((None,*range(row['pages']+1))):
                     comic_transfers.checkpoint(progress)
                     if time.monotonic()>deadline: raise ValueError('Publisher download took too long')
-                    image,extension=page_file(row,page)
+                    image,extension=page_file(row,page,progress)
                     total+=len(image)
                     if total>MAX_ISSUE: raise ValueError('Issue exceeded its size limit')
                     archive.writestr(f'{order:03d}.{extension}',image)
