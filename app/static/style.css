@@ -704,11 +704,16 @@ html:has(.library-shared){scrollbar-gutter:stable}
 }
 .source-pack-results .source-catalog-action.is-added{white-space:normal;text-align:center}
 
-.discover-start{border:1px solid #36574f;border-radius:8px;background:#182620;margin:0 0 .7rem;padding:.62rem .7rem;display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
-.discover-start[hidden]{display:none}
-.discover-start h2{font-size:1rem;margin:0 0 .15rem}
-.discover-start p{font-size:.87rem;color:var(--muted);margin:0}
-.discover-start-actions{display:flex;align-items:center;gap:.3rem .7rem;flex-wrap:wrap}
-.discover-start-actions button,.discover-start-actions a{min-height:44px;display:inline-flex;align-items:center;font-size:.85rem}
-.discover-start-actions a{color:var(--accent)}
-.discover-start-dismiss{background:none;border:0;color:var(--muted);padding:.2rem}
+.discover-start{position:relative;isolation:isolate;overflow:hidden;padding:clamp(1.12rem,2.7vw,2rem);margin:0 0 1.15rem;border:1px solid #45665b;border-radius:12px;background:radial-gradient(ellipse at 12% 0%,#295347 0%,transparent 73%),#192523;color:#f1f8f5}
+.discover-start[hidden],.discover-start [hidden]{display:none}
+.discover-start-copy{max-width:58ch}
+.discover-start-kicker{display:block;padding-inline-end:6rem;margin:0 0 .42rem;color:#bce5d1;font-size:.78rem;letter-spacing:.085em;text-transform:uppercase;font-weight:700}
+.discover-start h2{margin:0 0 .38rem;font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.08;color:#f1f8f5}
+.discover-start p{font-size:.95rem;line-height:1.55;color:#d1e5df;margin:0}
+.discover-start-actions{display:flex;align-items:center;gap:.42rem 1rem;flex-wrap:wrap;margin-top:.88rem}
+.discover-start-actions button,.discover-start-actions a,.discover-start-dismiss{min-height:44px;display:inline-flex;align-items:center;font-size:.9rem}
+.discover-start-actions a{color:#b7f2d3;text-underline-offset:.22em}
+.discover-start-dismiss{position:absolute;inset:.65rem .72rem auto auto;gap:.24rem;background:none;border:0;color:#e0eee9;padding:.15rem .5rem;cursor:pointer}
+.discover-start-dismiss span{font-size:1.35rem;line-height:1}
+.discover-start :is(a,button):focus-visible{outline:2px solid #d5ffe8;outline-offset:3px}
+@media(max-width:520px){.discover-start-dismiss{inset:.36rem .36rem auto auto}.discover-start-actions{gap:.22rem .75rem}}
