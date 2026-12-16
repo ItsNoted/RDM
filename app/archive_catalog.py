@@ -42,12 +42,13 @@ VINTAGE_APPLE = {
     'byte-magazine': ('byte', 'https://vintageapple.org/byte/', 'BYTE'),
     'vintageapple-macworld': ('macworld', 'https://vintageapple.org/macworld/index.html', 'Macworld'),
     'vintageapple-macuser': ('macuser', 'https://vintageapple.org/macuser/index.html', 'MacUser'),
+    'vintageapple-pcworld': ('pcworld', 'https://vintageapple.org/pcworld/index.html', 'PC World'),
 }
 CVG_INDEX = 'https://datassette.org/pt-br/revistas/informatica/uk-reino-unido/computer-videogames'
 CVG_FILES = 'datassette.s3.us-west-004.backblazeb2.com'
 CVG_ITEM = 'cvg-magazine'
 EXTERNAL_SOURCE_URLS = {
-    key: VINTAGE_APPLE[key][1] for key in ('vintageapple-macworld', 'vintageapple-macuser')
+    key: VINTAGE_APPLE[key][1] for key in ('vintageapple-macworld', 'vintageapple-macuser', 'vintageapple-pcworld')
 }
 
 
@@ -68,6 +69,17 @@ def external_pdf_key(item, title, stamp, page, pdf):
         if not match:
             raise ValueError('Invalid Vintage Apple issue filename')
         filename = match[1]
+        if item == 'vintageapple-pcworld':
+            issue = re.fullmatch(r'PC_World_(\d{2})(0[1-9]|1[0-2])([A-Za-z0-9_().!+,@&\x27-]+)', filename, re.I)
+            if not issue or not title.startswith('PC World · ' + stamp):
+                raise ValueError('Invalid Vintage Apple PC World issue')
+            year = 1900 + int(issue[1]) if int(issue[1]) >= 83 else 2000 + int(issue[1])
+            if stamp != f'{year:04d}-{issue[2]}' or not '1983-03' <= stamp <= '2010-12':
+                raise ValueError('Vintage Apple PC World issue date mismatch')
+            special = re.search(r'_special_edition(?:_Winter)?$', filename, re.IGNORECASE)
+            if bool(special) != (' · Special: ' in title):
+                raise ValueError('Vintage Apple PC World edition mismatch')
+            return (stamp, bool(special))
         if item == 'byte-magazine':
             issue = re.match(r'(\d{4})(\d{2})_', filename)
             if not issue or stamp != f'{issue[1]}-{issue[2]}' or not title.startswith('BYTE · ' + stamp):
