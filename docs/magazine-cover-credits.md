@@ -28,3 +28,5 @@ These small thumbnails reproduce real covers from the publishers’ magazines an
 | PCA Club Racer | [2026, issue 3](https://pcaclubracing.org/wp-content/uploads/crn/2026/CR-2026-3.pdf) |
 | HispaBrick Magazine | [Issue 34, English edition](https://www.hispabrickmagazine.com/pdfs/HBM034_EN/HBM034_EN.pdf) |
 | The Flyline | [June 2026 Flyline](https://hawkeyeflyfishing.com/LAB2/wp-content/uploads/2026/07/HFFA-Flyline-June-2026-Color.pdf) |
+
+The Discovery starter issue uses the [published NASA Spinoff 2025 cover](https://spinoff.nasa.gov/Spinoff_2025_Release). Credit: NASA, Artemis I Orion imagery. The thumbnail identifies the publication and does not imply NASA endorsement of RDM.

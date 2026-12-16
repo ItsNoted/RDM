@@ -703,3 +703,12 @@ html:has(.library-shared){scrollbar-gutter:stable}
  margin:0;font-size:.9rem;font-weight:680;color:var(--muted);
 }
 .source-pack-results .source-catalog-action.is-added{white-space:normal;text-align:center}
+
+.discover-start{border:1px solid #36574f;border-radius:8px;background:#182620;margin:0 0 .7rem;padding:.62rem .7rem;display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+.discover-start[hidden]{display:none}
+.discover-start h2{font-size:1rem;margin:0 0 .15rem}
+.discover-start p{font-size:.87rem;color:var(--muted);margin:0}
+.discover-start-actions{display:flex;align-items:center;gap:.3rem .7rem;flex-wrap:wrap}
+.discover-start-actions button,.discover-start-actions a{min-height:44px;display:inline-flex;align-items:center;font-size:.85rem}
+.discover-start-actions a{color:var(--accent)}
+.discover-start-dismiss{background:none;border:0;color:var(--muted);padding:.2rem}

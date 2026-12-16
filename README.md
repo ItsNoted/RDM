@@ -38,7 +38,7 @@ If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<ser
 
 Keep RDM on a trusted network. The Compose file publishes its port on all interfaces; don’t forward plain HTTP to the Internet.
 
-Once signed in, go to **Admin → Sources** and choose **Scan all**. Scanning finds issues without downloading them. Automatic downloads are off by default.
+On a fresh install, choose **Scan starter sources** in Discovery to index the built-in sources, or open **Browse Source Catalog** to choose your own. A scan finds issues without downloading them. You can dismiss the **Start here** panel and scan later under **Admin → Sources**. Automatic downloads are off by default.
 
 [Build from source on localhost](docs/configuration.md#build-from-source-on-localhost)
 
