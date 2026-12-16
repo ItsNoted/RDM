@@ -60,6 +60,29 @@ class ArchiveCatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check('unrelated',title,stamp,page,pdf)
 
+    def test_pc_world_issue_count_dates_and_specials(self):
+        key = 'vintageapple-pcworld'
+        page = 'https://vintageapple.org/pcworld/index.html'
+        entry = archive_catalog.ENTRIES[page]
+        rows = entry['rows']
+        self.assertEqual(len(rows), 330)
+        self.assertEqual(len({row[1] for row in rows}), 327)
+        specials = [row for row in rows if ' · Special: ' in row[0]]
+        self.assertEqual([row[1] for row in specials], ['1984-04', '1984-11', '1985-05'])
+        self.assertEqual([archive_catalog.external_pdf_key(key, title, stamp, source, pdf)
+                          for title, stamp, pdf, source in specials],
+                         [('1984-04', True), ('1984-11', True), ('1985-05', True)])
+        title, stamp, pdf, _ = rows[0]
+        for row in (
+            ('PC World · 1983-04', '1983-04', pdf, page),
+            (title, stamp, pdf.replace('/pcworld/pdf/', '/macworld/pdf/'), page),
+            (title, stamp, pdf.replace('vintageapple.org', 'example.org'), page),
+            (title, stamp, pdf + '?mirror=1', page),
+            (title + ' · Special: Fake', stamp, pdf, page),
+        ):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                archive_catalog.external_pdf_key(key, row[0], row[1], row[3], row[2])
+
     def test_per_archive_batch_preserves_legacy_and_requires_real_utc_time(self):
         source=dict(item='fixture-archive',name='Fixture',category='Computing & Gaming',description='Synthetic only',
                     latest_issue_year=2000,issues=[[f'Issue {n}','2000-01','fixture-archive',f'{n}.pdf'] for n in range(1,6)])
