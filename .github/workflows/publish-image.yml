@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: refresh two optional magazine catalog sources.
+# Release checkpoint: LA84 support and verified magazine sources.
 
 on:
   workflow_dispatch:

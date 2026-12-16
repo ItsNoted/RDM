@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
 import archive_catalog
+import la84_soccer
 import archive_source_review
 import zip_import
 import magazine_search
@@ -372,12 +373,14 @@ def swu_public_download(soup,preview_url,file_id):
             return raw
     raise ValueError('Google Drive did not advertise an unrestricted public download')
 
-def process_pdf(tmp, iid, rights, event):
+def process_pdf(tmp, iid, rights, event, *, expected_pages=None):
     """Run all PyMuPDF work on the same dedicated worker thread."""
     if event.is_set():
         raise InterruptedError()
     with fitz.open(tmp) as doc:
         if not doc.is_pdf or doc.needs_pass or not len(doc): raise ValueError('File is not a readable PDF')
+        if expected_pages is not None and len(doc)!=expected_pages:
+            raise ValueError('LA84 did not return the complete indexed issue.')
         page=doc[0]; pix=page.get_pixmap(matrix=fitz.Matrix(420/page.rect.width,420/page.rect.width),alpha=False); pix.save(COVERS/f'{iid}.png')
         pages=len(doc); chunks=[]
         ocr_limit=max(0,min(100,int(os.environ.get('MDM_OCR_PAGES','20')))) if rights else 0
@@ -393,6 +396,7 @@ def process_pdf(tmp, iid, rights, event):
 
 def download(jid, iid, dest, event):
     tmp=None
+    pdf_options={}
     try:
         wait_for_queue(event)
         item=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
@@ -418,6 +422,16 @@ def download(jid, iid, dest, event):
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
                 raise ValueError('Archive did not return a public PDF')
+        elif src and src['kind']==la84_soccer.KIND:
+            if automatic or item['catalog_only']:
+                raise ValueError('The Soccer America archive supports manually selected full issues only.')
+            target=item['url']
+            pdf_options['expected_pages']=la84_soccer.expected_pages(src['url'],target)
+            r=fetch(target,no_redirects=True,allowed_url=lambda candidate:candidate==target)
+            media=r.headers.get('Content-Type','').split(';',1)[0].strip().lower()
+            if r.status_code!=200 or r.url!=target or media not in ('application/pdf','application/octet-stream'):
+                r.close()
+                raise ValueError('LA84 did not return the exact public PDF.')
         elif src and src['kind']==archive_catalog.KIND:
             source=archive_catalog.ENTRIES.get(src['url'])
             if automatic or not source or item['url'] not in source['paths']:
@@ -487,7 +501,7 @@ def download(jid, iid, dest, event):
             if total and received!=total: raise ValueError('Incomplete transfer')
         if event.is_set(): raise InterruptedError()
         update_job(jid,status='processing',received=received,total=total or received,speed=0)
-        pages,text=pdf_pool.submit(process_pdf,tmp,iid,item['rights'],event).result()
+        pages,text=pdf_pool.submit(process_pdf,tmp,iid,item['rights'],event,**pdf_options).result()
         # Different issues can resolve to the same display filename.
         # Allocate the final path at publication time, not before transferring.
         with lock:
@@ -808,6 +822,20 @@ def scan(sid):
                 c.execute('BEGIN IMMEDIATE')
                 store_archive_review(c,sid,s['name'],review)
             return
+        if s['kind']==la84_soccer.KIND:
+            if s['url']!=la84_soccer.ARCHIVE:
+                raise ValueError('This LA84 title archive is not supported.')
+            with connect(DB) as db:
+                pid=publication_id(s['name'],db)
+                desc=la84_soccer.listing()['description']
+                db.executemany(
+                    '''INSERT OR IGNORE INTO issues(source_id,publication,publication_id,title,date,url,page,description,free)
+                       VALUES(?,?,?,?,?,?,?,?,1)''',
+                    ((sid,s['name'],pid,title,stamp,pdf,page,desc)
+                     for title,stamp,pdf,page in la84_soccer.rows()))
+                db.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
+                           (f"{len(la84_soccer.ISSUES)} publisher-hosted PDF links found",sid))
+            return
         if s['kind']==archive_catalog.KIND:
             entry=archive_catalog.ENTRIES.get(s['url'])
             if not entry:
@@ -891,8 +919,8 @@ catalog_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed.json',source_
 curated_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed-v2.json',source_categories.LABELS,fetch,version=2)
 BUNDLED_HISTORICAL = catalog_feed.load_bundled_historical(
     BASE/'bundled_historical_magazines.json',source_categories.LABELS,datetime.now(timezone.utc).timestamp())
-BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,*BUNDLED_HISTORICAL.values())}
-BUNDLED_URL_KEYS={catalog_feed.url_key(x['url']) for x in (*SOURCE_PACK,*BUNDLED_HISTORICAL.values())}
+BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
+BUNDLED_URL_KEYS={catalog_feed.url_key(x['url']) for x in (*SOURCE_PACK,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
 
 def curated_source(url):
     return BUNDLED_HISTORICAL.get(url) or curated_updates.source(url)
@@ -916,6 +944,7 @@ def catalog_entries():
         latest_issue_year=2012,added_on='2026-12-14',checked_on='2026-12-14',
         catalog_batch='2026-12-14T02:35:00Z',starter=False,enabled=True)
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in archive_catalog.ENTRIES.values())
+    entries[sha256(la84_soccer.ARCHIVE.encode()).hexdigest()[:24]]=la84_soccer.listing()
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in BUNDLED_HISTORICAL.values())
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in feed_catalog_items())
     return entries

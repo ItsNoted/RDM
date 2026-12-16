@@ -90,14 +90,14 @@ class TestMDM(unittest.TestCase):
             items=m.source_catalog()['items']
             self.assertTrue(all(x['description'] and x['checked_on'] and x['issue_count']>0 for x in items))
             available=[x for x in items if not x['configured_id']]
-            self.assertEqual(len(available),len(m.SOURCE_PACK)-24+1+len(m.archive_catalog.ENTRIES)+len(m.BUNDLED_HISTORICAL))
+            self.assertEqual(len(available),len(m.SOURCE_PACK)-24+1+len(m.archive_catalog.ENTRIES)+len(m.BUNDLED_HISTORICAL)+1)
             self.assertEqual({x['name']:x['issue_count'] for x in available if x['url'] in m.BUNDLED_HISTORICAL},
                              {'The Liberator':78,'New Masses':55})
             candidate=next(x for x in available if x['kind']=='publisher')
             result=m.add_catalog_source(candidate['key'])
             self.assertTrue(result['added'])
             self.assertTrue(result['queued'])
-            self.assertEqual(sum(x['configured_id'] is None for x in m.source_catalog()['items']),len(m.SOURCE_PACK)-25+1+len(m.archive_catalog.ENTRIES)+len(m.BUNDLED_HISTORICAL))
+            self.assertEqual(sum(x['configured_id'] is None for x in m.source_catalog()['items']),len(m.SOURCE_PACK)-25+1+len(m.archive_catalog.ENTRIES)+len(m.BUNDLED_HISTORICAL)+1)
             self.assertEqual(m.sql("SELECT id FROM sources WHERE status='Queued'"),[{'id':result['id']}])
             m.set_source_enabled(result['id'],m.SourceEnabled(enabled=False))
             repeat=m.add_catalog_source(candidate['key'])
