@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: expanded archive issue coverage.
+# Release checkpoint: verified archive gap additions.
 
 on:
   workflow_dispatch:
