@@ -1,5 +1,7 @@
 # Reading Discovery Manager
 
+<a href="https://fossfeed.com/p/1032"><img src="https://fossfeed.com/embed/1032/badge-firelight.svg?style=plastic" alt="FOSSFEED Featured Project" /></a>
+
 **Find what to read next. Keep what you download.**
 
 Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It starts with magazines, but the app is designed around reading material rather than one publication format. A fresh install includes source presets, not a copy of anyone’s library.
