@@ -78,4 +78,3 @@ test('metadata-only feeds, reordering, or returning a previously seen ID do not 
   await a.refresh([ids[0],ids[1]]);
   assert.equal(a.get('alertCount').hidden,true);
 });
-
