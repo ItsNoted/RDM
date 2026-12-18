@@ -1,0 +1,20 @@
+name: Refresh public catalog after feed updates
+on:
+  push:
+    branches: [catalog-feed]
+    paths:
+      - app/source_catalog_feed.json
+      - app/source_catalog_feed_v2.json
+      - .github/workflows/refresh-public-catalog.yml
+permissions:
+  actions: write
+jobs:
+  refresh:
+    if: github.repository == 'ItsNoted/RDM' && github.ref == 'refs/heads/catalog-feed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Start the public Pages build from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run source-directory.yml --repo ItsNoted/RDM --ref main
