@@ -12580,5 +12580,147 @@
   ["Vol. 10, No. 2 · Autumn/Winter 1924–1925", "1924", "littlereview102unse", "littlereview102unse.pdf"],
   ["Vol. 11, No. 1 · Spring 1925", "1925", "littlereview111unse_0", "littlereview111unse_0.pdf"],
   ["Vol. 12, No. 1 · Spring/Summer 1926", "1926", "littlereview121unse", "littlereview121unse.pdf"]
-]}
+]},
+  {
+    "name": "The Spectrum Show Magazine",
+    "item": "SpectrumShow",
+    "category": "Computing & Gaming",
+    "description": "Paul Jenkinson’s magazine about the Sinclair ZX Spectrum, with game reviews and hardware articles. This archive includes 22 verified issues from 2014 to 2020, with gaps.",
+    "latest_issue_year": 2020,
+    "issues": [
+      [
+        "Issue #1",
+        "2014-04",
+        "SpectrumShow",
+        "SpeccyMag1.pdf"
+      ],
+      [
+        "Issue #2",
+        "2014-07",
+        "SpectrumShow",
+        "SpeccyMag2.pdf"
+      ],
+      [
+        "Issue #3",
+        "2014-12",
+        "SpectrumShow",
+        "SpeccyMag3.pdf"
+      ],
+      [
+        "Issue #4",
+        "2015-02",
+        "SpectrumShow",
+        "SpeccyMag4.pdf"
+      ],
+      [
+        "Issue #5",
+        "2015-05",
+        "SpectrumShow",
+        "SpeccyMag5.pdf"
+      ],
+      [
+        "Issue #6",
+        "2015-06",
+        "SpectrumShow",
+        "SpeccyMag6.pdf"
+      ],
+      [
+        "Issue #7",
+        "2015-08",
+        "SpectrumShow",
+        "SpeccyMag7.pdf"
+      ],
+      [
+        "Issue #8",
+        "2015-10",
+        "SpectrumShow",
+        "SpeccyMag8.pdf"
+      ],
+      [
+        "Issue #9",
+        "2015-12",
+        "SpectrumShow",
+        "SpeccyMag9.pdf"
+      ],
+      [
+        "Issue #10",
+        "2016-02",
+        "SpectrumShow",
+        "SpeccyMag10.pdf"
+      ],
+      [
+        "Issue #11",
+        "2016-04",
+        "SpectrumShow",
+        "SpeccyMag11.pdf"
+      ],
+      [
+        "Issue #12",
+        "2016-07",
+        "SpectrumShow",
+        "SpeccyMag12.pdf"
+      ],
+      [
+        "Issue #13",
+        "2016-10",
+        "SpectrumShow",
+        "SpeccyMag13.pdf"
+      ],
+      [
+        "Issue #14",
+        "2016-11",
+        "SpectrumShow",
+        "SpeccyMag14.pdf"
+      ],
+      [
+        "Issue #15",
+        "2017-02",
+        "SpectrumShow",
+        "SpeccyMag15.pdf"
+      ],
+      [
+        "Issue #21",
+        "2018-04",
+        "SpectrumShow",
+        "SpeccyMag21.pdf"
+      ],
+      [
+        "Issue #22",
+        "2018-07",
+        "SpectrumShow",
+        "SpeccyMag22.pdf"
+      ],
+      [
+        "Issue #23",
+        "2018-10",
+        "SpectrumShow",
+        "SpeccyMag23.pdf"
+      ],
+      [
+        "Issue #25",
+        "2019-08",
+        "SpectrumShow",
+        "SpeccyMag25.pdf"
+      ],
+      [
+        "Issue #26",
+        "2019-10",
+        "SpectrumShow",
+        "SpeccyMag26.pdf"
+      ],
+      [
+        "Issue #27",
+        "2019-12",
+        "SpectrumShow",
+        "SpeccyMag27.pdf"
+      ],
+      [
+        "Issue #28",
+        "2020-03",
+        "SpectrumShow",
+        "SpeccyMag28.pdf"
+      ]
+    ],
+    "catalog_batch": "2026-12-18T00:23:30Z"
+  }
 ]
