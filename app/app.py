@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
@@ -20,6 +21,7 @@ import magazine_search
 import catalog_previews
 import cover_thumbnails
 import catalog_feed
+import catalog_push
 import aviation_safety_letter
 import moss_motoring
 import catalog_counts
@@ -34,7 +36,7 @@ import initial_scan
 import workspace_activity
 
 workspace_imports=workspace_activity.Imports()
-from auth import Auth
+from auth import Auth, clean_origin
 import source_categories
 from contextlib import asynccontextmanager, contextmanager
 
@@ -1024,6 +1026,28 @@ def configured_catalog_id(entry, configured, normalized):
         return normalized.get(catalog_feed.url_key(entry['url']))
     return configured.get(entry['url'])
 
+push_notices = catalog_push.CatalogPush(DATA / 'catalog-push.sqlite3')
+
+
+def catalog_notice_snapshot():
+    if not (catalog_updates.status()['available'] and curated_updates.status()['available']):
+        return None
+    revision = curated_updates.status()['revision']
+    ids = tuple(sorted({
+        sha256(catalog_feed.url_key(entry['url']).encode()).hexdigest()[:24]
+        for entry in feed_catalog_items()
+    }))
+    return revision, ids
+
+
+def observe_catalog_push():
+    try:
+        push_notices.observe(catalog_notice_snapshot())
+    except Exception:
+        # Do not interrupt the catalog worker or log endpoint/private-key data.
+        pass
+
+
 auth = Auth(DATA / "auth.sqlite3")
 daily_scanner=daily_scan.DailyScan(sql,lock,scan, ready=lambda: scheduled_discovery_ready())
 initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: daily_scanner.running)
@@ -1037,7 +1061,7 @@ async def mdm_lifespan(_app):
     daily_scanner.start()
     if os.environ.get('RDM_CATALOG_AUTO_CHECK','1')!='0':
         catalog_updates.start()
-        curated_updates.start()
+        curated_updates.start(observe_catalog_push)
     try:
         yield
     finally:
@@ -1217,12 +1241,70 @@ def workspace_activity_status(details:bool=False, alerts:bool=False, alert_detai
             feeds, saved_comic_count.activity_signals, details=alert_details)
         # Use the same validated, deduplicated sources as the Catalog. The existing
         # feed refresh jobs own network access; polling the bell reads cached IDs only.
-        if all(feed.status()['available'] for feed in feeds):
-            result['catalog_source_ids'] = sorted({
-                sha256(catalog_feed.url_key(entry['url']).encode()).hexdigest()[:24]
-                for entry in feed_catalog_items()
-            })
+        snapshot = catalog_notice_snapshot()
+        if snapshot is not None:
+            result['catalog_source_ids'] = snapshot[1]
     return result
+
+
+@app.get('/manifest.webmanifest', include_in_schema=False)
+def app_manifest():
+    return FileResponse(BASE / 'static' / 'manifest.webmanifest', media_type='application/manifest+json')
+
+
+@app.get('/rdm-push-sw.js', include_in_schema=False)
+def push_service_worker():
+    return FileResponse(BASE / 'static' / 'rdm-push-sw.js', media_type='text/javascript')
+
+
+def require_push_https(request):
+    if request.url.scheme != 'https':
+        raise HTTPException(403, 'Catalog push requires HTTPS.')
+
+
+@app.get('/api/catalog-push')
+def catalog_push_key(request: Request):
+    require_push_https(request)
+    try:
+        return {'public_key': push_notices.public_key()}
+    except Exception:
+        raise HTTPException(503, 'Catalog push is unavailable.') from None
+
+
+@app.post('/api/catalog-push/{action}')
+async def catalog_push_device(action: str, request: Request):
+    require_push_https(request)
+    origin = request.headers.get('origin') or request.headers.get('referer')
+    if not clean_origin(request, required=True) or (origin and urlparse(origin).scheme != 'https'):
+        raise HTTPException(403, 'Cross-origin write denied.')
+    if action not in ('status', 'enable', 'disable'):
+        raise HTTPException(404, 'Unknown push operation.')
+    if request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json':
+        raise HTTPException(415, 'Expected JSON.')
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 4096:
+            raise HTTPException(413, 'Push registration is too large.')
+        body.extend(chunk)
+
+    def update():
+        payload = json.loads(body)
+        if type(payload) is not dict:
+            raise ValueError('Invalid push configuration.')
+        if action == 'enable':
+            return {'id': push_notices.enable(payload, catalog_notice_snapshot())}
+        key = payload.get('id')
+        if action == 'status':
+            return {'enabled': push_notices.enabled(key)}
+        push_notices.disable(key)
+        return {'enabled': False}
+
+    try:
+        return await run_in_threadpool(update)
+    except (ValueError, RecursionError):
+        raise HTTPException(422, 'Invalid or unsupported browser push configuration.') from None
+    except Exception:
+        raise HTTPException(503, 'Catalog push is unavailable.') from None
 
 
 @app.post('/api/workspace-activity/errors/clear')

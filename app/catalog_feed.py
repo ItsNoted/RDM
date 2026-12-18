@@ -558,18 +558,21 @@ class CatalogFeed:
             self._refreshing.clear()
             self._run.release()
 
-    def start(self):
+    def start(self, after_refresh=None):
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
-        self._thread=threading.Thread(target=self._loop,name=f'rdm-catalog-feed-v{self.version}',daemon=True)
+        self._thread=threading.Thread(target=self._loop,args=(after_refresh,),
+                                      name=f'rdm-catalog-feed-v{self.version}',daemon=True)
         self._thread.start()
 
     def close(self):
         self._stop.set()
 
-    def _loop(self):
+    def _loop(self, after_refresh=None):
         # Don't let feed latency block sign-in or catalog access on startup.
         while not self._stop.is_set():
             self.refresh()
+            if after_refresh is not None:
+                after_refresh()
             self._stop.wait(60)

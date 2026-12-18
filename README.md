@@ -115,6 +115,20 @@ This short example shows the shape, not a publishable entry. An entry needs 5–
 
 New listings appear under **New**. Checking for updates or browsing the catalog does not contact publishers, add sources, or download PDFs. **Add** indexes the listed metadata locally; the usual **Scan** and scheduled scans reconcile opted-in, enabled sources from the latest saved list. A curated index does not discover new issues from the publisher automatically. Automatic PDF downloads are not offered for curated sources; use the usual explicit download button. A withdrawn link may no longer be downloaded; existing downloaded files and history are preserved. Turn a source off from **Sources** to pause its scheduled reconciliation. Once a release supports v2, publishing a newer snapshot does not require a rebuild.
 
+## Catalog push notifications
+
+Optional device notifications are off by default. Open RDM over HTTPS, then select
+**Settings → Catalog notifications → Enable on this device** and accept the browser prompt.
+On iPhone or iPad, use Safari to add RDM to your Home Screen, then open that installed copy.
+Repeat on each device you want notified, or turn it off in that device’s Settings.
+The in-app bell works independently.
+
+RDM stores subscriptions and its private push key only in its persistent data volume.
+The chosen browser push provider receives the encrypted count for each batch of new sources,
+not the titles, reading history or downloads. To use push behind a reverse proxy, configure
+the proxy and trusted forwarding so RDM sees HTTPS. Do not make your RDM instance public just
+to enable push; a trusted HTTPS connection on your private network is enough.
+
 ## Storage and upgrades
 
 | Volume | Contents |

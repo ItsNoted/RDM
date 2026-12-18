@@ -7,3 +7,4 @@ PyMuPDF==2.0.0
 
 libarchive-c==5.3
 Pillow==13.0.0
+pywebpush==2.5.0
