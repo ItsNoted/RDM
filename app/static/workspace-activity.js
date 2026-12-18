@@ -12,6 +12,64 @@
   const alertStatus = document.getElementById('alertStatus');
   const alertRows = document.getElementById('alertRows');
   const clearAlerts = document.getElementById('clearAlerts');
+  const catalogAlerts = document.getElementById('catalogAlerts');
+  const catalogAlertText = document.getElementById('catalogAlertText');
+  const viewCatalogAlert = document.getElementById('viewCatalogAlert');
+  const catalogKey = 'rdm-catalog-notices-v1';
+  let errorCount = 0, catalog = null;
+  const validId = id => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id);
+  function readCatalog() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(catalogKey));
+      if (Array.isArray(saved?.known) && Array.isArray(saved?.pending) &&
+          saved.known.every(validId) && saved.pending.every(validId)) return saved;
+    } catch {}
+    return catalog;
+  }
+  function saveCatalog(next) {
+    catalog = next;
+    try { localStorage.setItem(catalogKey, JSON.stringify(next)); } catch {}
+  }
+  function observeCatalog(ids) {
+    if (!Array.isArray(ids) || !ids.every(validId)) return;
+    catalog = readCatalog();
+    const current = new Set(ids);
+    if (!catalog) {
+      saveCatalog({known:[...current], pending:[]});
+      return;
+    }
+    const known = new Set(catalog.known);
+    const pending = catalog.pending.filter(id => current.has(id));
+    for (const id of current) if (!known.has(id)) {known.add(id); pending.push(id);}
+    if (known.size !== catalog.known.length || pending.length !== catalog.pending.length) {
+      saveCatalog({known:[...known], pending});
+    }
+  }
+  function renderBell() {
+    const unseen = authorized ? (catalog?.pending.length || 0) : 0;
+    const badge = errorCount || unseen;
+    alertCount.hidden = !badge;
+    setText(alertCount, badge > 99 ? '99+' : (badge || ''));
+    alerts.classList.toggle('has-errors', errorCount > 0);
+    alerts.classList.toggle('has-catalog-updates', !errorCount && unseen > 0);
+    const errors = errorCount ? errorCount + (errorCount === 1 ? ' error' : ' errors') : '';
+    const updates = unseen ? unseen + (unseen === 1 ? ' new catalog source' : ' new catalog sources') : '';
+    bell.setAttribute('aria-label', [errors,updates].filter(Boolean).join(', ') || 'Notifications');
+    catalogAlerts.hidden = !unseen;
+    setText(catalogAlertText, unseen === 1 ? '1 new source added' : unseen + ' new sources added');
+  }
+  viewCatalogAlert.addEventListener('click', () => {
+    catalog = readCatalog();
+    if (catalog?.pending.length) saveCatalog({known:catalog.known, pending:[]});
+    renderBell();
+    alerts.open = false;
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === catalogKey || event.key === null) {
+      catalog = readCatalog();
+      renderBell();
+    }
+  });
   const setBusy = busy => activity.classList.toggle('has-work', Boolean(busy));
   const rows = document.getElementById('activityRows');
   const allowed = new Set(['/downloads', '/admin/sources', '/admin/sources/comics',
@@ -36,10 +94,8 @@
   function renderAlerts(data) {
     if (!data) return;
     const {count, rows: items} = data;
-    alertCount.hidden = !count;
-    setText(alertCount, count > 99 ? '99+' : (count || ''));
-    alerts.classList.toggle('has-errors', count > 0);
-    bell.setAttribute('aria-label', count ? count + (count === 1 ? ' error' : ' errors') : 'Errors');
+    errorCount = count;
+    renderBell();
     if (!alerts.open || !items) return;
     clearAlerts.hidden = !count;
     clearAlerts.disabled = clearing;
@@ -62,6 +118,7 @@
     if (count > items.length) alertRows.append(node('p', '+' + (count - items.length) + ' more', 'activity-more'));
   }
   function render(data) {
+    observeCatalog(data.catalog_source_ids);
     renderAlerts(data.alerts);
     const {running, waiting} = data.counts;
     const label = [running ? running + ' running' : '', waiting ? waiting + ' waiting' : '']

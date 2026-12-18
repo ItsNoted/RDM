@@ -62,3 +62,14 @@ main>header .crumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spac
  .workspace-downloads,.workspace-controls>.workspace-activity>summary,.workspace-controls>.workspace-alerts>summary{min-width:36px;min-height:40px;justify-content:center;padding-inline:.25rem}
  .workspace-controls>.workspace-activity>.activity-panel{inset-inline-end:-44px}
 }
+
+.workspace-alerts.has-errors > summary { color: #ffadaf; background: #3b2229; }
+.workspace-alerts.has-errors #alertCount { background: #ffadaf; color: #32161d; }
+/* Errors keep priority; purple is reserved for unread Catalog additions. */
+.workspace-alerts.has-catalog-updates > summary { color: #d7b7ff; background: #33234a; }
+.workspace-alerts.has-catalog-updates #alertCount { background: #d7b7ff; color: #241239; }
+.catalog-alerts { border-block-start: 1px solid var(--line); margin-block-start: .65rem; padding-block-start: .65rem; }
+.catalog-alerts h2 { font-size: .84rem; margin: 0 0 .35rem; }
+.catalog-alerts p { margin: 0; font-size: .82rem; }
+.catalog-alerts a { color: #d7b7ff; text-decoration: underline; }
+.catalog-alerts a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
