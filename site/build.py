@@ -1,4 +1,5 @@
 """Build the public metadata-only directory from versioned RDM manifests."""
+import hashlib
 import json
 import re
 import shutil
@@ -64,13 +65,44 @@ def manifest_rows():
 
 def build(out):
     rows = manifest_rows()
+    supplemental = json.loads((HERE / "directory-supplement.json").read_text())
+    by_id = {row["id"]: row for row in rows}
+    allowed = {"id", "name", "type", "category", "blurb", "count", "from", "to", "catalogDate"}
+    for row in supplemental:
+        if not isinstance(row, dict) or set(row) - allowed or not re.fullmatch(r"[a-z0-9-]+", row.get("id", "")):
+            raise ValueError("Invalid supplemental catalog metadata")
+        existing = by_id.get(row["id"])
+        if existing is None:
+            by_id[row["id"]] = row
+        elif row.get("catalogDate"):
+            existing["catalogDate"] = row["catalogDate"]
+    rows = sorted(by_id.values(), key=lambda row: row["name"].casefold())
     assert rows and any(r["type"] == "Comic" for r in rows)
     exported = json.dumps(rows, ensure_ascii=True, separators=(",", ":"))
     assert not re.search(r"https?://|/download/|\.(?:pdf|cbz|cbr)(?:[\s\"?]|$)", exported, re.I), "Media URL or filename in directory data"
     out.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "app.js"):
+    for name in ("index.html", "app.js", "cover-examples.js"):
         shutil.copyfile(HERE / name, out / name)
     (out / "catalog.js").write_text("window.RDM_DATA=" + exported + ";\n", encoding="utf-8")
+    cover_script = (HERE / "cover-examples.js").read_text()
+    covers = json.loads(cover_script.removeprefix("window.RDM_COVER_EXAMPLES=").strip().removesuffix(";"))
+    (out / "covers").mkdir(exist_ok=True)
+    for ident, (path, credit) in covers.items():
+        if ident not in by_id or path != f"covers/{ident}.webp" or not credit or re.search(r"https?://|[<>]", credit):
+            raise ValueError(f"Invalid cover metadata: {ident}")
+        thumb = HERE / path
+        if thumb.stat().st_size > 60_000 or thumb.read_bytes()[8:12] != b"WEBP":
+            raise ValueError(f"Invalid cover thumbnail: {path}")
+        shutil.copyfile(thumb, out / path)
+    html = out / "index.html"
+    page = html.read_text()
+    for asset in ("app.js", "cover-examples.js", "catalog.js"):
+        cache_key = hashlib.sha256((out / asset).read_bytes()).hexdigest()[:12]
+        page, matched = re.subn(r'(src="' + re.escape(asset) + r')(?:\?[^"]*)?(")',
+                                 lambda m: f"{m[1]}?v={cache_key}{m[2]}", page)
+        if matched != 1:
+            raise ValueError(f"Expected one script reference for {asset}")
+    html.write_text(page)
     (out / ".nojekyll").touch()
     print(f"Built metadata for {len(rows)} sources.")
 
