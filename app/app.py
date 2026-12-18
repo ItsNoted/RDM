@@ -1215,6 +1215,13 @@ def workspace_activity_status(details:bool=False, alerts:bool=False, alert_detai
     if alerts:
         result['alerts']=workspace_activity.alerts(sql, tracker, workspace_imports,
             feeds, saved_comic_count.activity_signals, details=alert_details)
+        # Use the same validated, deduplicated sources as the Catalog. The existing
+        # feed refresh jobs own network access; polling the bell reads cached IDs only.
+        if all(feed.status()['available'] for feed in feeds):
+            result['catalog_source_ids'] = sorted({
+                sha256(catalog_feed.url_key(entry['url']).encode()).hexdigest()[:24]
+                for entry in feed_catalog_items()
+            })
     return result
 
 
