@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 8,
+  "revision": 9,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -18865,6 +18865,252 @@
           "date": "2026-11",
           "url": "https://mdc.mo.gov/sites/default/files/2026-10/Xplor_Nov%20Dec%202026_508opt%202_AOD.pdf"
         }
+      ]
+    },
+    {
+      "name": "Outdoor Oklahoma",
+      "url": "https://www.wildlifedepartment.com/outdoorok/magazine/outdoor-oklahoma-magazine-archive",
+      "category": "Outdoors & Wildlife",
+      "description": "The Oklahoma Department of Wildlife Conservation magazine covers native wildlife, habitat conservation and outdoor recreation. Publisher issues from January/February 2019 to September/October 2026, with one missing issue.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 46,
+      "checked_on": "2026-12-18",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-18T10:00:00Z",
+      "issues": [
+        {
+          "title": "Outdoor Oklahoma: Jan/Feb 2019",
+          "date": "2019-01",
+          "url": "https://www.wildlifedepartment.com/magazine/2019/2019JanFeb.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Mar/Apr 2019",
+          "date": "2019-03",
+          "url": "https://www.wildlifedepartment.com/magazine/2019/2019MarApr.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: May/June 2019",
+          "date": "2019-05",
+          "url": "https://www.wildlifedepartment.com/magazine/2019/2019MayJune.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: July/Aug 2019",
+          "date": "2019-07",
+          "url": "https://www.wildlifedepartment.com/magazine/2019/2019JulyAug.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Sept/Oct 2019",
+          "date": "2019-09",
+          "url": "https://www.wildlifedepartment.com/Magazine/2019/2019SeptOct.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Nov/Dec 2019",
+          "date": "2019-11",
+          "url": "https://www.wildlifedepartment.com/Magazine/2019/2019NovDec.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Jan/Feb 2020",
+          "date": "2020-01",
+          "url": "https://www.wildlifedepartment.com/magazine/2020/2020JanFeb.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Mar/Apr 2020",
+          "date": "2020-03",
+          "url": "https://www.wildlifedepartment.com/magazine/2020/2020MarchApril.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: May/June 2020",
+          "date": "2020-05",
+          "url": "https://www.wildlifedepartment.com/magazine/2020/2020MayJune.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: July/Aug 2020",
+          "date": "2020-07",
+          "url": "https://www.wildlifedepartment.com/magazine/2020/2020JulyAug.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Sept/Oct 2020",
+          "date": "2020-09",
+          "url": "https://www.wildlifedepartment.com/Magazine/2020/2020SeptOct.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Nov/Dec 2020",
+          "date": "2020-11",
+          "url": "https://www.wildlifedepartment.com/Magazine/2020/2020NovDec.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Jan/Feb 2021",
+          "date": "2021-01",
+          "url": "https://www.wildlifedepartment.com/magazine/2021/2021JanFeb.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Mar/Apr 2021",
+          "date": "2021-03",
+          "url": "https://www.wildlifedepartment.com/magazine/2021/2021MarApr.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: July/Aug 2021",
+          "date": "2021-07",
+          "url": "https://www.wildlifedepartment.com/magazine/2021/2021JulyAug.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Sept/Oct 2021",
+          "date": "2021-09",
+          "url": "https://www.wildlifedepartment.com/magazine/2021/2021SeptOct.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Nov/Dec 2021",
+          "date": "2021-11",
+          "url": "https://www.wildlifedepartment.com/magazine/2021/2021NovDec.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Jan/Feb 2022",
+          "date": "2022-01",
+          "url": "https://www.wildlifedepartment.com/magazine/2022/2022JanFeb.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Mar/Apr 2022",
+          "date": "2022-03",
+          "url": "https://www.wildlifedepartment.com/magazine/2022/2022MarApr.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: May/June 2022",
+          "date": "2022-05",
+          "url": "https://www.wildlifedepartment.com/magazine/2022/2022MayJune.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: July/Aug 2022",
+          "date": "2022-07",
+          "url": "https://www.wildlifedepartment.com/magazine/2022/2022JulyAug.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Sept/Oct 2022",
+          "date": "2022-09",
+          "url": "https://www.wildlifedepartment.com/Magazine/2022/2022SeptOct.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Nov/Dec 2022",
+          "date": "2022-11",
+          "url": "https://www.wildlifedepartment.com/Magazine/2022/2022NovDec.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Jan/Feb 2023",
+          "date": "2023-01",
+          "url": "https://www.wildlifedepartment.com/magazine/2023/2023JanFeb.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Mar/Apr 2023",
+          "date": "2023-03",
+          "url": "https://www.wildlifedepartment.com/Magazine/2023/2023MarApr.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: May/June 2023",
+          "date": "2023-05",
+          "url": "https://www.wildlifedepartment.com/Magazine/2023/2023MayJun.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: July/Aug 2023",
+          "date": "2023-07",
+          "url": "https://www.wildlifedepartment.com/Magazine/2023/2023JulyAug.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Sept/Oct 2023",
+          "date": "2023-09",
+          "url": "https://www.wildlifedepartment.com/Magazine/2023/2023SeptOct.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Nov/Dec 2023",
+          "date": "2023-11",
+          "url": "https://www.wildlifedepartment.com/Magazine/2023/2023NovDec.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Jan/Feb 2024",
+          "date": "2024-01",
+          "url": "https://www.wildlifedepartment.com/Magazine/2024/2024JanFeb.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Mar/Apr 2024",
+          "date": "2024-03",
+          "url": "https://www.wildlifedepartment.com/Magazine/2024/2024MarApr.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: May/June 2024",
+          "date": "2024-05",
+          "url": "https://www.wildlifedepartment.com/Magazine/2024/2024MayJune.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: July/Aug 2024",
+          "date": "2024-07",
+          "url": "https://www.wildlifedepartment.com/Magazine/2024/2024JulyAug.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Sept/Oct 2024",
+          "date": "2024-09",
+          "url": "https://www.wildlifedepartment.com/Magazine/2024/2024SeptOct.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Nov/Dec 2024",
+          "date": "2024-11",
+          "url": "https://www.wildlifedepartment.com/Magazine/2024/2024NovDec.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Jan/Feb 2025",
+          "date": "2025-01",
+          "url": "https://wildlifedepartment.com/Magazine/2025/2025JanFeb.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Mar/Apr 2025",
+          "date": "2025-03",
+          "url": "https://www.wildlifedepartment.com/Magazine/2025/2025MarApr.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: May/June 2025",
+          "date": "2025-05",
+          "url": "https://www.wildlifedepartment.com/Magazine/2025/2025MayJune.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: July/Aug 2025",
+          "date": "2025-07",
+          "url": "https://www.wildlifedepartment.com/Magazine/2025/2025JulyAug.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Sept/Oct 2025",
+          "date": "2025-09",
+          "url": "https://www.wildlifedepartment.com/Magazine/2025/2025SeptOct.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Nov/Dec 2025",
+          "date": "2025-11",
+          "url": "https://www.wildlifedepartment.com/Magazine/2025/2025NovDec.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Jan/Feb 2026",
+          "date": "2026-01",
+          "url": "https://www.wildlifedepartment.com/Magazine/2026/2026JanFeb.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Mar/Apr 2026",
+          "date": "2026-03",
+          "url": "https://www.wildlifedepartment.com/Magazine/2026/2026MarApr.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: May/June 2026",
+          "date": "2026-05",
+          "url": "https://www.wildlifedepartment.com/Magazine/2026/2026MayJun.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: July/Aug 2026",
+          "date": "2026-07",
+          "url": "https://www.wildlifedepartment.com/Magazine/2026/2026JulAug.pdf"
+        },
+        {
+          "title": "Outdoor Oklahoma: Sept/Oct 2026",
+          "date": "2026-09",
+          "url": "https://www.wildlifedepartment.com/Magazine/2026/2026SeptOct.pdf"
+        }
+      ],
+      "pdf_hosts": [
+        "wildlifedepartment.com"
       ]
     }
   ]
