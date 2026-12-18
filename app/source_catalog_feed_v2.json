@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 9,
+  "revision": 10,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -19111,6 +19111,69 @@
       ],
       "pdf_hosts": [
         "wildlifedepartment.com"
+      ]
+    },
+    {
+      "name": "Virginia Wildlife",
+      "url": "https://dwr.virginia.gov/virginia-wildlife/issues/",
+      "category": "Outdoors & Wildlife",
+      "description": "Virginia’s wildlife agency magazine covers conservation, outdoor recreation and wildlife photography. Ten complete publisher issues from September/October 2018 through March/April 2020.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 10,
+      "checked_on": "2026-12-18",
+      "latest_issue_year": 2020,
+      "catalog_batch": "2026-12-18T11:00:00Z",
+      "issues": [
+        {
+          "title": "Virginia Wildlife: September/October 2018",
+          "date": "2018-09",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/Sept_Oct_2018_080618_FINAL1_lowres.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: November/December 2018",
+          "date": "2018-11",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/Nov_Dec_2018_101118.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: January/February 2019",
+          "date": "2019-01",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/Jan_Feb_2019_120618_edits_121318.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: March/April 2019",
+          "date": "2019-03",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/March_April_2019_-021319_FINAL7.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: May/June 2019",
+          "date": "2019-05",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/May_June_2019_040519_FINAL_FINAL2_small_spreads.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: July/August 2019",
+          "date": "2019-07",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/july_august_2019_061419_photoXcontest_spreads.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: September/October 2019",
+          "date": "2019-09",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/Sept_Oct_2019_081219_FINALX2_spreads.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: November/December 2019",
+          "date": "2019-11",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/Nov_Dec_100919_FINAL_small_spreads.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: January/February 2020",
+          "date": "2020-01",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/January_FebruaryX2020_121319_FINAL_smallSpreads.pdf"
+        },
+        {
+          "title": "Virginia Wildlife: March/April 2020",
+          "date": "2020-03",
+          "url": "https://dwr.virginia.gov/wp-content/uploads/media/March_April-2020_021320_final-magazine_ONLINE.pdf"
+        }
       ]
     }
   ]
