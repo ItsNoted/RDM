@@ -4,8 +4,4 @@
 
 **Revision reviewed:** `main@8cc888514a93923436ea42792ee63161351cdb66`
 
-**Result:** Follow-up required. No fix was merged during this check.
-
-Trivy checked the pinned Python requirements. Semgrep ran against 85 files and surfaced items for manual triage. Gitleaks ran against 159 commits; findings are under private review. A published dependency advisory requires compatibility testing before a version bump. This was not a runtime-image or production audit.
-
-This record documents the scope of this check, not a guarantee of security. No deployment was performed.
+Trivy checked pinned Python requirements, Semgrep checked 85 files, and Gitleaks checked 159 commits. Updated PyMuPDF to 2.0.0 for CVE-2026-82035 in [#141](https://github.com/ItsNoted/RDM/pull/141); all 163 isolated Python tests passed. The merged revision is `2f2586f3fd7aa0a7130ae0dd13d726fd090f8696`. Some history and static-analysis findings still need private triage; the production image was not scanned or deployed.
