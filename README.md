@@ -62,6 +62,10 @@ Use an official or authorized archive. A URL can open in a browser without offer
 
 All 24 starter magazine covers are bundled with the app and display before the first scan, even offline. [Cover credits](docs/magazine-cover-credits.md).
 
+### Cover and metadata credits
+
+**OpenMagDB (Open Magazine DB)** provides selected magazine title covers and publication metadata for the RDM catalog preview. It is a metadata catalog, not a source for issue downloads.
+
 ### Publish optional catalog updates
 
 The starter sources and existing catalog are bundled. Future optional additions that work with the built-in direct publisher scanner can be published by updating `app/source_catalog_feed.json` on the public `catalog-feed` branch of this repository. The app reads only that fixed address:
