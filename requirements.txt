@@ -3,7 +3,7 @@ starlette==1.10.0
 uvicorn==0.48.0
 requests==2.33.0
 beautifulsoup4==4.14.3
-PyMuPDF==1.26.7
+PyMuPDF==2.0.0
 
 libarchive-c==5.3
 Pillow==13.0.0
