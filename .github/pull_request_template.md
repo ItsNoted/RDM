@@ -1,6 +1,6 @@
 ## What changed?
 
-<!-- For a new source, include the publication name, category, and a short description. -->
+<!-- For a new source, include the publication name, category, and a short description. New magazine sources must use starter: false; new comics must be optional. -->
 
 ## Source verification
 
