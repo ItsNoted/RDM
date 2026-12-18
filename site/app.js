@@ -65,7 +65,7 @@ function drawDetail(){
  const close=el("button","Close","close");close.type="button";close.onclick=closeDetail;
  detail.append(close,el("div",sel.type+" / source details","small"),el("h2",sel.name));
  const c=window.RDM_COVER_EXAMPLES?.[sel.id];
- if(c){const fig=el("figure",undefined,"cover-example"), img=el("img");img.src=c[0];img.alt="Cover of "+sel.name;img.decoding="async";fig.append(img,el("figcaption",c[1]));detail.append(fig)}
+ if(c){const fig=el("figure",undefined,"cover-example"), img=el("img");img.src=c[0];img.alt=(c[1].startsWith("AI-generated catalog artwork")?"Catalog artwork for ":"Cover of ")+sel.name;img.decoding="async";fig.append(img,el("figcaption",c[1]));detail.append(fig)}
  detail.append(el("p",sel.blurb||"No description listed for this source.","blurb"));
  const dl=el("dl");for(const [k,v] of [["Category",sel.category],["Coverage",date(sel)],["Indexed issues",count(sel)]]){const row=el("div");row.append(el("dt",k),el("dd",v));dl.append(row)}
  dl.append(el("dt","Added"),el("dd"));dl.lastElementChild.append(added(sel));
