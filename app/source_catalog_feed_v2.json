@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 12,
+  "revision": 13,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -20964,6 +20964,162 @@
           "title": "Missouri Conservationist: October 2003",
           "date": "2003-10",
           "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3303_digital.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Northwestern Dialogue",
+      "url": "https://dialogue.soc.northwestern.edu/issues/",
+      "category": "History & Culture",
+      "description": "Northwestern University School of Communication alumni magazine featuring performing arts, film, media and communication research. The archive offers 28 complete issue PDFs from Spring 2008 through Fall 2026, with gaps.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 28,
+      "checked_on": "2026-12-18",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-18T22:34:53Z",
+      "pdf_hosts": [
+        "media.soc.northwestern.edu"
+      ],
+      "issues": [
+        {
+          "title": "Dialogue: Fall 2026",
+          "date": "2026",
+          "url": "https://media.soc.northwestern.edu/publications/Dialogue-Fall2026.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2023",
+          "date": "2023",
+          "url": "https://media.soc.northwestern.edu/publications/Dialogue-Fall23.pdf"
+        },
+        {
+          "title": "Dialogue: Summer 2022",
+          "date": "2022",
+          "url": "https://media.soc.northwestern.edu/publications/Dialogue-Summer22.pdf"
+        },
+        {
+          "title": "Dialogue: Summer 2020",
+          "date": "2020",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSummer2020.pdf"
+        },
+        {
+          "title": "Dialogue: Winter 2020",
+          "date": "2020",
+          "url": "https://media.soc.northwestern.edu/publications/SoC-W20-Dialogue.pdf"
+        },
+        {
+          "title": "Dialogue: Summer 2019",
+          "date": "2019",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSummer2019.pdf"
+        },
+        {
+          "title": "Dialogue: Winter 2019",
+          "date": "2019",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueWinter2019.pdf"
+        },
+        {
+          "title": "Dialogue: Summer 2018",
+          "date": "2018",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSummer2018.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2017",
+          "date": "2017",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueFall2017.pdf"
+        },
+        {
+          "title": "Dialogue: Summer 2017",
+          "date": "2017",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSummer2017.pdf"
+        },
+        {
+          "title": "Dialogue: Winter 2017",
+          "date": "2017",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueWinter2017.pdf"
+        },
+        {
+          "title": "Dialogue: Summer 2016",
+          "date": "2016",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSummer2016.pdf"
+        },
+        {
+          "title": "Dialogue: Winter 2016",
+          "date": "2016",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueWinter2016.pdf"
+        },
+        {
+          "title": "Dialogue: Spring 2015",
+          "date": "2015",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2015.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2014",
+          "date": "2014",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueFall2014.pdf"
+        },
+        {
+          "title": "Dialogue: Spring 2014",
+          "date": "2014",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2014.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2013",
+          "date": "2013",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueFall2013.pdf"
+        },
+        {
+          "title": "Dialogue: Spring 2013",
+          "date": "2013",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2013.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2012",
+          "date": "2012",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueFall2012.pdf"
+        },
+        {
+          "title": "Dialogue: Spring 2012",
+          "date": "2012",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2012.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2011",
+          "date": "2011",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueFall2011.pdf"
+        },
+        {
+          "title": "Dialogue: Spring 2011",
+          "date": "2011",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2011.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2010",
+          "date": "2010",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueFall2010.pdf"
+        },
+        {
+          "title": "Dialogue: Spring 2010",
+          "date": "2010",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2010.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2009",
+          "date": "2009",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueFall2009.pdf"
+        },
+        {
+          "title": "Dialogue: Spring 2009",
+          "date": "2009",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2009.pdf"
+        },
+        {
+          "title": "Dialogue: Fall 2008",
+          "date": "2008",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueFall2008.pdf"
+        },
+        {
+          "title": "Dialogue: Spring 2008",
+          "date": "2008",
+          "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2008.pdf"
         }
       ]
     }
