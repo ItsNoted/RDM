@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: show the shared catalog counts in RDM.
+# Release checkpoint: verified Moss Motoring and Aviation Safety Letter PDF fallbacks.
 
 on:
   workflow_dispatch:
