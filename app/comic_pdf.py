@@ -79,6 +79,10 @@ def rows(data):
         return collection
     return []
 
+def catalog_series(data):
+    return [*comic_catalog.rows(data), *rows(data)]
+
+
 def collection(root, data):
     def public(series):
         series=dict(series)
@@ -98,7 +102,7 @@ def collection(root, data):
         series.update(count=len(series['issues']),added=comic_catalog.enabled(data,series),format=('Mixed' if any(i['format']=='CBZ' for i in series['issues']) else 'PDF'),saved=sum(i['saved'] for i in series['issues']),
                     cover=comic_catalog.cover_for(series) if series.get('optional') else comic_catalog.starter_cover(series['slug']))
         return series
-    return [public(series) for series in [*comic_catalog.rows(data),*rows(data)]]
+    return [public(series) for series in catalog_series(data)]
 
 def downloadable(issue, fetch):
     url=issue['url']; slug=issue['slug']; p=urlsplit(url)

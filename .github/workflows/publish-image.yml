@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: update workspace navigation and add an error bell.
+# Release checkpoint: show the shared catalog counts in RDM.
 
 on:
   workflow_dispatch:

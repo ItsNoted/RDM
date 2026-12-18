@@ -611,6 +611,18 @@ function catalogOverviewTotals(items){
  }
  return {issues,titles:titleKeys.size,unknown,partial};
 }
+function catalogOverviewSummary(items, comicTitles, official){
+ const {issues,titles,unknown,partial}=catalogOverviewTotals(items);
+ const different=!!official&&(titles!==official.magazines||comicTitles!==official.comics);
+ const magazineTitles=official?.magazines??titles;
+ comicTitles=official?.comics??comicTitles;
+ const combined=Number.isSafeInteger(comicTitles)&&comicTitles>=0;
+ const issueText='<strong>'+issues.toLocaleString()+'</strong> '+(unknown?'known ':'')+(different?'local ':'')+'magazine '+(issues===1?'issue':'issues');
+ const listed=combined?magazineTitles+comicTitles:magazineTitles;
+ const titleText='<strong>'+listed.toLocaleString()+'</strong> '+(different?'official catalog ':'listed ')+(combined?'':'magazine ')+(listed===1?'title':'titles')+
+  (combined?' ('+magazineTitles.toLocaleString()+' '+(magazineTitles===1?'magazine':'magazines')+' and '+comicTitles.toLocaleString()+' '+(comicTitles===1?'comic':'comics')+')':'');
+ return issueText+' · '+titleText+(partial?' · Includes issues from shared archives':'');
+}
 async function renderSourceCatalog(c,restore={}){
  if(c.querySelector('.source-pack-page'))return;
  let layout='grid';
@@ -682,11 +694,10 @@ async function renderSourceCatalog(c,restore={}){
   try{localStorage.setItem('rdm-source-catalog-layout',layout)}catch{}
  });
  try{
-  const {items,feed,latest_batch}=await api('/sources/catalog');
+  const {items,feed,latest_batch,comic_titles,listed_counts}=await api('/sources/catalog');
   showUpdate(feed);
-  const {issues,titles,unknown,partial}=catalogOverviewTotals(items);
   const summary=page.querySelector('#source-catalog-insight');
-  summary.innerHTML='<strong>'+issues.toLocaleString()+'</strong> '+(unknown?'known ':'')+(issues===1?'issue':'issues')+' across <strong>'+titles.toLocaleString()+'</strong> '+(partial?'listed ':'')+(titles===1?'title':'titles')+(partial?' · Includes issues from shared archives':'');
+  summary.innerHTML=catalogOverviewSummary(items,comic_titles,listed_counts);
   summary.hidden=false;
   const recency=sourceCatalogRecency;
   const sorted=items.sort(compareCatalogNewest);

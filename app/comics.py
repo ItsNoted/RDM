@@ -76,6 +76,11 @@ def metadata(row):
         SubElement(tree,tag).text = str(val)
     return tostring(tree,encoding='utf-8',xml_declaration=True)
 
+def catalog_title_count(data):
+    """Count catalog series once per stable slug, including the publisher starter."""
+    return len({SLUG, *(series["slug"] for series in comic_pdf.catalog_series(data))})
+
+
 def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
     root = Path(os.environ.get('RDM_COMICS_ROOT', data/'comics')).resolve()
     root.mkdir(parents=True,exist_ok=True)
