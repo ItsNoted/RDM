@@ -40,7 +40,17 @@ function save(replace=false){
 function navigate(change,replace=false){change();render();save(replace)}
 function resetList(){page=0;source="";inferPage=false}
 function closeDetail(){navigate(()=>{source=""});rows.querySelector('[aria-current="true"]')?.focus()}
-$("#total").textContent=data.length.toLocaleString();
+function showCounts(magazines,comics){
+ $("#total").textContent=(magazines+comics).toLocaleString();
+ $("#type-counts").textContent="("+magazines.toLocaleString()+" magazines and "+comics.toLocaleString()+" comics)";
+}
+const magazineCount=data.filter(x=>x.type==="Magazine").length,comicCount=data.filter(x=>x.type==="Comic").length;
+showCounts(magazineCount,comicCount);
+fetch("./catalog-counts.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{
+ if(c?.schema_version===1&&Number.isSafeInteger(c.magazines)&&c.magazines>=0&&Number.isSafeInteger(c.comics)&&c.comics>=0&&c.total===c.magazines+c.comics
+    &&c.magazines===magazineCount&&c.comics===comicCount)showCounts(c.magazines,c.comics);
+}).catch(()=>{});
+
 function sidebar(){
  cats.replaceChildren();const t=data.filter(x=>!type||x.type===type), list=["",...new Set(t.map(x=>x.category).sort())];
  for(const c of list){
