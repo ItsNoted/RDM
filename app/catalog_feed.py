@@ -69,6 +69,7 @@ RMA_ARCHIVE = 'https://sites.google.com/view/rmahome/rma01'
 RMA_PDF_HOST = 'drive.usercontent.google.com'
 RMA_PDF_URL = re.compile(r'https://drive\.usercontent\.google\.com/download\?id=[A-Za-z0-9_-]{20,80}&export=download')
 DAILY = 24 * 60 * 60
+CURATED_FRESHNESS = 5 * 60
 RETRY = 60 * 60
 MANUAL_COOLDOWN = 30
 MAX_SCAN = 500
@@ -530,7 +531,9 @@ class CatalogFeed:
             with self._state:
                 attempt,success,failed = self._attempt,self._success,self._failed
                 old = self._feed
-            interval = MANUAL_COOLDOWN if force else RETRY if failed else DAILY
+            # The shared curated worker keeps the bell current without extra client requests.
+            freshness = CURATED_FRESHNESS if self.version == 2 else DAILY
+            interval = MANUAL_COOLDOWN if force else RETRY if failed else freshness
             if attempt is not None and now-attempt < interval:
                 return 'unchanged'
             try:

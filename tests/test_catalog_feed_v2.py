@@ -62,6 +62,73 @@ class Response:
 
 
 class CuratedTests(unittest.TestCase):
+    def test_shared_worker_automatically_refreshes_curated_but_not_legacy(self):
+        first = curated()
+        second = curated('Another Curated Source', 'other.publisher.example.com')
+        legacy = entry('Legacy source')
+        with TemporaryDirectory() as folder:
+            for version in (1, 2):
+                with self.subTest(version=version):
+                    t = [BASE_TIME]
+                    started = []
+                    records = []
+                    filename = Path(folder) / f'feed-{version}.json'
+
+                    def fetch(url, **kwargs):
+                        started.append(t[0] - BASE_TIME)
+                        if version == 1:
+                            raw = body(1, legacy)
+                        else:
+                            raw = manifest(1, first) if len(started) == 1 else manifest(2, first, second)
+                        return Response(url, raw)
+
+                    store = feed.CatalogFeed(filename, LABELS, fetch, lambda: t[0], version=version)
+                    deadline = BASE_TIME + 5 * 60
+                    stop = Mock()
+                    stop.is_set.side_effect = lambda: t[0] > deadline
+
+                    def wait(seconds):
+                        self.assertEqual(seconds, 60)
+                        records.append((t[0] - BASE_TIME, store.status()['revision'],
+                                        {feed.url_key(x['url']) for x in store.items()}))
+                        t[0] += seconds
+
+                    stop.wait.side_effect = wait
+                    store._stop = stop
+                    store._loop()  # The real worker, without a manual refresh or network.
+                    self.assertEqual(records[-2][1], 1)
+                    if version == 2:
+                        self.assertEqual(started, [0, 300])
+                        self.assertEqual(records[-1][1], 2)
+                        self.assertEqual(records[-1][2] - records[-2][2], {feed.url_key(second['url'])})
+                        self.assertEqual(json.loads(filename.read_text())['feed']['revision'], 2)
+                    else:
+                        self.assertEqual(started, [0])
+                        self.assertEqual(records[-1], (300, 1, {feed.url_key(legacy['url'])}))
+
+    def test_curated_manual_cooldown_and_offline_retry_unchanged(self):
+        with TemporaryDirectory() as folder:
+            t = [BASE_TIME]
+            calls = []
+            def fetch(url, **kwargs):
+                calls.append(t[0])
+                if len(calls) == 2:
+                    raise OSError('fixture offline')
+                return Response(url, manifest(1, curated()))
+            store = feed.CatalogFeed(Path(folder) / 'feed.json', LABELS, fetch, lambda: t[0], version=2)
+            self.assertEqual(store.refresh(), 'updated')
+            t[0] += 29
+            self.assertEqual(store.refresh(force=True), 'unchanged')
+            t[0] += 1
+            self.assertEqual(store.refresh(force=True), 'offline')
+            t[0] += 3599
+            self.assertEqual(store.refresh(), 'unchanged')
+            self.assertEqual(len(calls), 2)
+            t[0] += 1
+            self.assertEqual(store.refresh(), 'unchanged')  # Valid unchanged revision, fetched again.
+            self.assertEqual(len(calls), 3)
+            self.assertFalse(store.status()['stale'])
+
     def test_dlarc_archive_direct_url_and_same_file_mirrors(self):
         source=curated('CQ Amateur Radio')
         source.update(url=feed.CQ_ARCHIVE,latest_issue_year=1945)
