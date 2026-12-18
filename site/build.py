@@ -152,6 +152,11 @@ def build(out, feed_dir=None):
     for name in ("index.html", "app.js", "cover-examples.js"):
         shutil.copyfile(HERE / name, out / name)
     (out / "catalog.js").write_text("window.RDM_DATA=" + exported + ";\n", encoding="utf-8")
+    magazines = sum(row["type"] == "Magazine" for row in rows)
+    comics = sum(row["type"] == "Comic" for row in rows)
+    counts = {"schema_version": 1, "magazines": magazines, "comics": comics, "total": magazines + comics}
+    (out / "catalog-counts.json").write_text(json.dumps(counts, separators=(",", ":")) + "\n")
+
     cover_script = (HERE / "cover-examples.js").read_text()
     covers = json.loads(cover_script.removeprefix("window.RDM_COVER_EXAMPLES=").strip().removesuffix(";"))
     (out / "covers").mkdir(exist_ok=True)
