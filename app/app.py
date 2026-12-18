@@ -20,6 +20,7 @@ import magazine_search
 import catalog_previews
 import cover_thumbnails
 import catalog_feed
+import catalog_counts
 import nintendo_power
 import verified_publishers
 import publisher_profiles
@@ -1604,6 +1605,9 @@ def source_cover_choices():
     return covers
 
 
+public_catalog_counts = catalog_counts.Cache(fetch)
+
+
 @app.get('/api/sources/catalog')
 def source_catalog():
     configured = {row['url']:row['id'] for row in sql('SELECT id,url FROM sources')}
@@ -1654,7 +1658,13 @@ def source_catalog():
                           issue_covers=issue_covers,curated_cover=curated_cover,cover_url=cover_url,
                           cover_credit=x.get('cover_credit') if cover_url and cover_link else None,cover_link=cover_link,
                           preview_url=f'/api/sources/catalog/{key}/cover' if preview else ''))
-    return {'items':items,'feed':catalog_status(),
+    listed_counts = public_catalog_counts.get()
+    comic_titles = None
+    try:
+        comic_titles = comics.catalog_title_count(DATA)
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return {'items':items,'feed':catalog_status(),'listed_counts':listed_counts,'comic_titles':comic_titles,
             'latest_batch':max((catalog_recency(x) for x in entries.values()),default='')}
 
 @app.post('/api/sources/catalog/check')
