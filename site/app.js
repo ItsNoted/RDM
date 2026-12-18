@@ -59,6 +59,7 @@ function drawDetail(){
  detail.append(el("p",sel.blurb||"No description listed for this source.","blurb"));
  const dl=el("dl");for(const [k,v] of [["Category",sel.category],["Coverage",date(sel)],["Indexed issues",count(sel)]]){const row=el("div");row.append(el("dt",k),el("dd",v));dl.append(row)}
  dl.append(el("dt","Added"),el("dd"));dl.lastElementChild.append(added(sel));
+ if(sel.updatedDate){dl.append(el("dt","Updated"),el("dd"));dl.lastElementChild.append(added({addedDate:sel.updatedDate}));}
  detail.append(dl,el("p","This directory describes what RDM indexes. It doesn’t provide downloads.","hint"));
 }
 function render(){
