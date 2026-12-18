@@ -150,7 +150,7 @@ def build(out, feed_dir=None):
     exported = json.dumps(rows, ensure_ascii=True, separators=(",", ":"))
     assert not re.search(r"https?://|/download/|\.(?:pdf|cbz|cbr)(?:[\s\"?]|$)", exported, re.I), "Media URL or filename in directory data"
     out.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "app.js", "cover-examples.js"):
+    for name in ("index.html", "app.js"):
         shutil.copyfile(HERE / name, out / name)
     (out / "catalog.js").write_text("window.RDM_DATA=" + exported + ";\n", encoding="utf-8")
     magazines = sum(row["type"] == "Magazine" for row in rows)
@@ -161,13 +161,22 @@ def build(out, feed_dir=None):
     cover_script = (HERE / "cover-examples.js").read_text()
     covers = json.loads(cover_script.removeprefix("window.RDM_COVER_EXAMPLES=").strip().removesuffix(";"))
     (out / "covers").mkdir(exist_ok=True)
+    published_covers = {}
     for ident, (path, credit) in covers.items():
         if ident not in by_id or path != f"covers/{ident}.webp" or not credit or re.search(r"https?://|[<>]", credit):
             raise ValueError(f"Invalid cover metadata: {ident}")
         thumb = HERE / path
-        if thumb.stat().st_size > 60_000 or thumb.read_bytes()[8:12] != b"WEBP":
+        if thumb.stat().st_size > 60_000:
             raise ValueError(f"Invalid cover thumbnail: {path}")
-        shutil.copyfile(thumb, out / path)
+        thumb_bytes = thumb.read_bytes()
+        if thumb_bytes[8:12] != b"WEBP":
+            raise ValueError(f"Invalid cover thumbnail: {path}")
+        (out / path).write_bytes(thumb_bytes)
+        # Hash the same bytes we just wrote so replacing art keeps the source path stable.
+        cache_key = hashlib.sha256(thumb_bytes).hexdigest()[:12]
+        published_covers[ident] = [f"{path}?v={cache_key}", credit]
+    cover_export = json.dumps(published_covers, ensure_ascii=True, separators=(",", ":"))
+    (out / "cover-examples.js").write_text("window.RDM_COVER_EXAMPLES=" + cover_export + ";\n", encoding="utf-8")
     html = out / "index.html"
     page = html.read_text()
     for asset in ("app.js", "cover-examples.js", "catalog.js"):
