@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import sys
+import time
 import unicodedata
 from pathlib import Path
 
@@ -83,7 +84,44 @@ def manifest_rows():
                 rows[identity]["addedDateBasis"] = "recorded"
     return sorted(rows.values(), key=lambda row: row["name"].casefold())
 
-def build(out):
+def apply_published_feeds(rows, feed_dir):
+    if feed_dir is None:
+        return
+    sys.path.insert(0, str(APP))
+    try:
+        from catalog_feed import validate
+        from source_categories import LABELS
+    finally:
+        sys.path.pop(0)
+    for version, filename in ((1, "source_catalog_feed.json"), (2, "source_catalog_feed_v2.json")):
+        _raw, entries = validate((feed_dir / filename).read_bytes(), LABELS, time.time(), version=version)
+        for source in entries:
+            name = clean(source["name"])
+            ident = slug(name)
+            if not ident:
+                raise ValueError("A published title has no stable public catalog ID.")
+            stamp = source["catalog_batch"]
+            previous = rows.get(ident)
+            if previous is not None and previous["type"] != "Magazine":
+                raise ValueError("A published magazine conflicts with another catalog type.")
+            old_batch = previous.get("catalogDate", "") if previous else ""
+            if previous and old_batch and old_batch[:10] > stamp[:10]:
+                continue
+            row = previous or {"id": ident, "name": name, "type": "Magazine", "from": None}
+            issues = source.get("issues", ())
+            earliest = min((int(x.date[:4]) for x in issues), default=None)
+            if earliest is not None or row.get("from") is None:
+                row["from"] = earliest
+            row.update(category=source["category"], blurb=clean(source["description"]),
+                       count=source["issue_count"], to=source["latest_issue_year"], catalogDate=stamp)
+            if previous and row.get("addedDate") and row["addedDate"][:10] < stamp[:10]:
+                row["updatedDate"] = stamp
+            elif not row.get("addedDate"):
+                row["addedDate"], row["addedDateBasis"] = stamp, "recorded"
+            rows[ident] = row
+
+
+def build(out, feed_dir=None):
     rows = manifest_rows()
     supplemental = json.loads((HERE / "directory-supplement.json").read_text())
     by_id = {row["id"]: row for row in rows}
@@ -105,6 +143,7 @@ def build(out):
             explicit = row.get("addedDate")
             if not explicit or stamp <= explicit:
                 row["addedDate"], row["addedDateBasis"] = stamp, basis
+    apply_published_feeds(by_id, feed_dir)
     rows = sorted(by_id.values(), key=lambda row: row["name"].casefold())
     assert rows and any(r["type"] == "Comic" for r in rows)
     exported = json.dumps(rows, ensure_ascii=True, separators=(",", ":"))
@@ -136,6 +175,6 @@ def build(out):
     print(f"Built metadata for {len(rows)} sources.")
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: build.py OUTPUT_DIRECTORY")
-    build(Path(sys.argv[1]))
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit("Usage: build.py OUTPUT_DIRECTORY [PUBLISHED_FEED_DIRECTORY]")
+    build(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None)

@@ -24,7 +24,13 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - run: python3 site/build.py "$RUNNER_TEMP/rdm-pages"
+      - name: Read the current public catalog feed
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/catalog-feed
+          mkdir -p "$RUNNER_TEMP/catalog-feed"
+          git show FETCH_HEAD:app/source_catalog_feed.json > "$RUNNER_TEMP/catalog-feed/source_catalog_feed.json"
+          git show FETCH_HEAD:app/source_catalog_feed_v2.json > "$RUNNER_TEMP/catalog-feed/source_catalog_feed_v2.json"
+      - run: python3 site/build.py "$RUNNER_TEMP/rdm-pages" "$RUNNER_TEMP/catalog-feed"
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: ${{ runner.temp }}/rdm-pages
