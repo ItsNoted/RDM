@@ -15,6 +15,7 @@ MANIFESTS = (
     ("archive_catalog.json", "Magazine", None),
     ("bundled_historical_magazines.json", "Magazine", "entries"),
     ("source_catalog.json", "Magazine", None),
+    ("source_catalog_field_stream.json", "Magazine", "entries"),
     ("source_catalog_feed.json", "Magazine", "entries"),
     ("source_catalog_feed_v2.json", "Magazine", "entries"),
     ("comic-catalog.json", "Comic", "series"),

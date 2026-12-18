@@ -50,6 +50,8 @@ mimetypes.add_type('image/webp', '.webp')
 
 BASE=Path(__file__).resolve().parent
 WORKSPACE_TEMPLATE = (BASE / "static/index.html").read_text(encoding="utf-8")
+FIELD_STREAM_SOURCE = catalog_feed.load_field_stream(
+    BASE / 'source_catalog_field_stream.json', source_categories.LABELS, time.time())
 SOURCE_PACK = tuple(json.loads((BASE / 'source_catalog.json').read_text(encoding='utf-8')))
 MAGAZINE_COVER_ART = json.loads((BASE / 'magazine_cover_art.json').read_text(encoding='utf-8'))
 SOURCE_PACK_URLS = frozenset(source['url'] for source in SOURCE_PACK)
@@ -420,6 +422,9 @@ def download(jid, iid, dest, event):
         archive_reviewed=bool(src and src['kind']==archive_source_review.KIND and indexed==src['url'])
         strict=not archive_reviewed and bool(indexed or (src and src['kind'] in catalog_feed.KINDS))
         dlarc=bool(indexed in catalog_feed.DLARC_RANGES and src and src['kind']==catalog_feed.KIND_V2 and src['url']==indexed)
+        field_stream_archive=bool(indexed==catalog_feed.FIELD_STREAM_ARCHIVE and src and
+                                  src['kind']==catalog_feed.KIND_V2 and src['url']==indexed and
+                                  catalog_feed.field_stream_download_matches(item['url'],item['url']))
         if not archive_reviewed and (indexed or (src and src['kind']==catalog_feed.KIND_V2)):
             entry=curated_source(indexed) if indexed else None
             if (automatic or not src or src['kind']!=catalog_feed.KIND_V2 or src['url']!=indexed
@@ -473,13 +478,17 @@ def download(jid, iid, dest, event):
                 raise ValueError('Archive did not return a direct PDF')
         elif dlarc:
             r=fetch(item['url'],archive_download=True,allowed_url=lambda candidate:catalog_feed.dlarc_download_matches(indexed,item['url'],candidate))
+        elif field_stream_archive:
+            r=fetch(item['url'],archive_download=True,allowed_url=lambda candidate:catalog_feed.field_stream_download_matches(item['url'],candidate))
         elif src and src['kind']=='publisher' and src['url']==moss_motoring.ARCHIVE and moss_motoring.is_document(item['url']):
             r=fetch_download(item['url'],no_redirects=True)
             if r.url!=item['url'] or not moss_motoring.is_pdf(r):
                 r.close(); raise ValueError('Moss Motoring did not return the expected publisher PDF')
         else:
             r=fetch_download(item['url'],no_redirects=True) if strict else fetch_download(item['url'])
-        if strict and r.url!=item['url'] and not (dlarc and catalog_feed.dlarc_download_matches(indexed,item['url'],r.url)):
+        archive_same_file=((dlarc and catalog_feed.dlarc_download_matches(indexed,item['url'],r.url)) or
+                           (field_stream_archive and catalog_feed.field_stream_download_matches(item['url'],r.url)))
+        if strict and r.url!=item['url'] and not archive_same_file:
             r.close(); raise ValueError('Unexpected publisher redirect')
         if 'html' in r.headers.get('Content-Type','').lower():
             if strict:
@@ -792,12 +801,19 @@ def sync_curated_index(s):
         # entries remain records but are no longer offered as direct downloads.
         c.executemany("UPDATE issues SET free=0,catalog_only=1 WHERE url=? AND catalog_index_source=? AND local_path=''",
                       ((url,archive) for url in existing-current))
+        def provenance(x):
+            if archive!=catalog_feed.FIELD_STREAM_ARCHIVE:
+                return archive,''
+            if catalog_feed.field_stream_download_matches(x.url,x.url):
+                identifier,_,_date=catalog_feed.field_stream_history_parts(x.url)
+                return 'https://archive.org/details/'+identifier,'Historical issue from Internet Archive.'
+            return archive,'Modern journal from the publisher. Not public domain.'
         c.executemany(
             """INSERT INTO issues(source_id,publication,publication_id,title,date,url,cover,page,description,free,catalog_index_source)
-               VALUES(?,?,?,?,?,?,'',?,'',1,?)
+               VALUES(?,?,?,?,?,?,'',?,?,1,?)
                ON CONFLICT(url) DO UPDATE SET source_id=excluded.source_id,title=excluded.title,date=excluded.date,
                    page=excluded.page,free=1,catalog_only=0 WHERE issues.catalog_index_source=excluded.catalog_index_source""",
-            ((s['id'],name,pid,x.title,x.date,x.url,archive,archive) for x in entry['issues']))
+            ((s['id'],name,pid,x.title,x.date,x.url,*provenance(x),archive) for x in entry['issues']))
         count=sum(1 for (url,) in c.execute('SELECT url FROM issues WHERE catalog_index_source=?',(archive,)) if url in current)
         c.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
                   (f'{count} curated PDF links found',s['id']))
@@ -958,10 +974,12 @@ catalog_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed.json',source_
 curated_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed-v2.json',source_categories.LABELS,fetch,version=2)
 BUNDLED_HISTORICAL = catalog_feed.load_bundled_historical(
     BASE/'bundled_historical_magazines.json',source_categories.LABELS,datetime.now(timezone.utc).timestamp())
-BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
-BUNDLED_URL_KEYS={catalog_feed.url_key(x['url']) for x in (*SOURCE_PACK,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
+BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,FIELD_STREAM_SOURCE,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
+BUNDLED_URL_KEYS={catalog_feed.url_key(x['url']) for x in (*SOURCE_PACK,FIELD_STREAM_SOURCE,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
 
 def curated_source(url):
+    if url==catalog_feed.FIELD_STREAM_ARCHIVE:
+        return FIELD_STREAM_SOURCE
     return BUNDLED_HISTORICAL.get(url) or curated_updates.source(url)
 
 def feed_catalog_items():
@@ -977,6 +995,8 @@ def feed_catalog_items():
 
 def catalog_entries():
     entries=dict(SOURCE_PACK_BY_KEY)
+    if FIELD_STREAM_SOURCE:
+        entries[sha256(FIELD_STREAM_SOURCE['url'].encode()).hexdigest()[:24]]=FIELD_STREAM_SOURCE
     entries[sha256(nintendo_power.URL.encode()).hexdigest()[:24]]=dict(
         name=nintendo_power.NAME,url=nintendo_power.URL,category='Computing & Gaming',kind=nintendo_power.KIND,
         description=nintendo_power.DESCRIPTION,issue_count=len(nintendo_power.ROWS),
@@ -1666,6 +1686,9 @@ def source_catalog():
         if x['kind']==catalog_feed.KIND_V2 and x['url']==catalog_feed.COMPUTER_ENTERTAINER_ARCHIVE:
             curated_cover = '/static/licensed-catalog-covers/computer-entertainer.webp'
             cover_link = ''  # Required attribution travels with the asset in the repository.
+        if x['url']==catalog_feed.FIELD_STREAM_ARCHIVE:
+            curated_cover = '/static/licensed-catalog-covers/field-stream.webp'
+            cover_link = ''
         source_id=configured_catalog_id(x,configured,normalized)
         issue_covers = covers.get(source_id, [])
         preview = catalog_preview_urls(x)

@@ -54,6 +54,16 @@ DLARC_ITEM = {
 }
 DLARC_MIRROR = re.compile(r'(?:ia|dn)[0-9]{5,8}(?:\.[a-z]{2})?\.archive\.org')
 DLARC_FILENAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,150}\.pdf', re.I)
+FIELD_STREAM_ARCHIVE = 'https://fieldandstream.com/digital-downloads'
+FIELD_STREAM_HISTORY = 'https://archive.org/details/pub_field-stream'
+FIELD_STREAM_ITEM = re.compile(r'sim_field-stream_(?P<stamp>(?:189[5-9]|19[0-9]{2}|20[0-9]{2})-(?:0[1-9]|1[0-2]))_[0-9]{1,2}_[0-9]{1,2}\Z')
+FIELD_STREAM_SPECIAL_DATES = {
+    'sim_field-stream_1895-12-01_1_1': '1895-12',
+    'sim_field-stream_july-august-1896_1_4': '1896-07',
+    'sim_field-stream_march-april-1902_7_1': '1902-03',
+    'sim_field-stream_october-november-1902_7_7': '1902-10',
+}
+FIELD_STREAM_PUBLISHER_PATH = re.compile(r'/wp-content/uploads/20[0-9]{2}/(?:0[1-9]|1[0-2])/[A-Za-z0-9][A-Za-z0-9_.-]{1,150}\.pdf\Z',re.I)
 COMPUTER_ENTERTAINER_ARCHIVE = 'https://archive.gamehistory.org/folder/519c0dbd-0f5d-45fe-83c2-355a756391a9'
 RMA_ARCHIVE = 'https://sites.google.com/view/rmahome/rma01'
 RMA_PDF_HOST = 'drive.usercontent.google.com'
@@ -204,16 +214,39 @@ def dlarc_parts(archive, url):
     return parts[2], parts[3]
 
 
+def field_stream_history_parts(url):
+    p = _index_path(url, pdf=True)
+    parts = p.path.split('/')
+    identifier = parts[2] if len(parts)==4 else ''
+    match = FIELD_STREAM_ITEM.fullmatch(identifier)
+    stamp = match['stamp'] if match else FIELD_STREAM_SPECIAL_DATES.get(identifier)
+    if (p.netloc!='archive.org' or not stamp or parts[1]!='download' or parts[3]!=identifier+'.pdf'):
+        raise ValueError('Use an exact Field & Stream Internet Archive issue PDF')
+    return identifier, parts[3], stamp
+
+
+def _ia_same_file(original, candidate, identifier, filename):
+    if candidate == original:
+        return True
+    p = urlsplit(candidate)
+    return bool(p.scheme=='https' and p.hostname and p.netloc==p.hostname
+                and not p.query and not p.fragment
+                and DLARC_MIRROR.fullmatch(p.hostname)
+                and re.fullmatch(r'/(?:[0-9]{1,3}/)?items/'+re.escape(identifier+'/'+filename),p.path))
+
+
 def dlarc_download_matches(archive, original, candidate):
     try:
         identifier, filename = dlarc_parts(archive, original)
-        if candidate == original:
-            return True
-        p = urlsplit(candidate)
-        return bool(p.scheme=='https' and p.hostname and p.netloc==p.hostname
-                    and not p.query and not p.fragment
-                    and DLARC_MIRROR.fullmatch(p.hostname)
-                    and re.fullmatch(r'/(?:[0-9]{1,3}/)?items/'+re.escape(identifier+'/'+filename),p.path))
+        return _ia_same_file(original, candidate, identifier, filename)
+    except (TypeError, ValueError):
+        return False
+
+
+def field_stream_download_matches(original, candidate):
+    try:
+        identifier, filename, _stamp = field_stream_history_parts(original)
+        return _ia_same_file(original, candidate, identifier, filename)
     except (TypeError, ValueError):
         return False
 
@@ -232,6 +265,8 @@ def _index_issues(entry, archive, max_year, *, bundled_historical=False):
         raise ValueError('MIA PDF downloads must use the exact archive host')
     if dlarc and hosts:
         raise ValueError('A DLARC index uses only archive.org')
+    if archive == FIELD_STREAM_ARCHIVE and hosts != ['archive.org']:
+        raise ValueError('The combined Field & Stream index uses only publisher PDFs and Internet Archive')
     if archive == MASSES_ARCHIVE and hosts != [MASSES_PDF_HOST]:
         raise ValueError('Use the NYU issue PDF host')
     for host in hosts:
@@ -249,7 +284,7 @@ def _index_issues(entry, archive, max_year, *, bundled_historical=False):
                  else _index_date(x['date'],dlarc[1],min_year=dlarc[0]) if dlarc
                  else _index_date(x['date'],1917,min_year=1911) if archive==MASSES_ARCHIVE
                  else _index_date(x['date'],int(mia[1][:4]),min_year=int(mia[0][:4])) if mia
-                 else _index_date(x['date'],max_year))
+                 else _index_date(x['date'],max_year,min_year=1895 if archive==FIELD_STREAM_ARCHIVE else 2000))
         url = x['url']
         if dlarc:
             identifier, filename = dlarc_parts(archive,url)
@@ -282,6 +317,16 @@ def _index_issues(entry, archive, max_year, *, bundled_historical=False):
                     or len(stamp) != 7):
                 raise ValueError('Use the exact NYU issue PDF')
             host = p.hostname
+        elif archive == FIELD_STREAM_ARCHIVE:
+            p = _index_path(url,pdf=True)
+            host = p.hostname
+            if host == 'archive.org':
+                _identifier,_filename,archive_date = field_stream_history_parts(url)
+                if stamp != archive_date:
+                    raise ValueError('Field & Stream archived issue date does not match its file')
+            elif (host != 'fieldandstream.com' or not FIELD_STREAM_PUBLISHER_PATH.fullmatch(p.path)
+                  or int(stamp[:4]) < 2024):
+                raise ValueError('Use an exact contemporary Field & Stream publisher PDF')
         elif archive==RMA_ARCHIVE and RMA_PDF_HOST in hosts and type(url) is str and RMA_PDF_URL.fullmatch(url):
             host = RMA_PDF_HOST
         else:
@@ -358,6 +403,15 @@ def load_bundled_historical(path, categories, now):
     if {x['url'] for x in items} != set(MIA_ISSUES):
         raise ValueError('The bundled historical catalog does not match its configured titles')
     return {x['url']: x for x in items}
+
+
+def load_field_stream(path, categories, now):
+    with path.open('rb') as file:
+        blob = file.read(MAX_BYTES_V2+1)
+    _, items = validate(blob,categories,now,version=2)
+    if len(items)!=1 or items[0]['url']!=FIELD_STREAM_ARCHIVE or items[0]['name']!='Field & Stream':
+        raise ValueError('Expected a single combined Field & Stream source')
+    return items[0]
 
 
 def scan(doc, source, issue, issue_date):
