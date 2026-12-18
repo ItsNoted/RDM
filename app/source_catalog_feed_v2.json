@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 11,
+  "revision": 12,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -19566,6 +19566,1404 @@
           "title": "January-February 2000 Fish & Wildlife News",
           "date": "2000-01",
           "url": "https://www.fws.gov/sites/default/files/documents/2025-08/january-february-2000-fish-wildlife-news.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Missouri Conservationist",
+      "url": "https://mdc.mo.gov/magazines/missouri-conservationist",
+      "category": "Outdoors & Wildlife",
+      "description": "The Missouri Department of Conservation’s monthly brings readers into Missouri’s wildlife habitats, conservation projects and outdoor recreation. This verified run covers October 2003 through December 2026 with gaps.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 277,
+      "checked_on": "2026-12-18",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-18T19:30:00Z",
+      "issues": [
+        {
+          "title": "Missouri Conservationist: December 2026",
+          "date": "2026-12",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-11/012)%20MOCON_Dec26-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2026",
+          "date": "2026-11",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-10/011)%20MOCON_Nov26-vb-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2026",
+          "date": "2026-10",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-09/10)%20MOCON_October26-v2-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2026",
+          "date": "2026-09",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-08/MOCON-09-26-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2026",
+          "date": "2026-08",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-07/MOCON-August-26-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2026",
+          "date": "2026-07",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-06/07)%20MOCON_July26-508b.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2026",
+          "date": "2026-06",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-05/06)%20MOCON_June26-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2026",
+          "date": "2026-05",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-04/05)%20MOCON_May26_v2-508c.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2026",
+          "date": "2026-04",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-03/04)%20MOCON_Apr26_v3-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2026",
+          "date": "2026-03",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-02/03)%20MOCON_MAR26-v5-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2026",
+          "date": "2026-02",
+          "url": "https://mdc.mo.gov/sites/default/files/2026-01/02)%20MOCON_FEB26_v6-508-7.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2026",
+          "date": "2026-01",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-12/01)%20MOCON_JAN26_v1-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2025",
+          "date": "2025-12",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-11/12)%20MOCON_Dec25_v1-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2025",
+          "date": "2025-11",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-10/11)%20MOCON_Nov25_v2-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2025",
+          "date": "2025-10",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-09/10)%20MOCON_Oct25_v1-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2025",
+          "date": "2025-09",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-08/9)%20MOCON_Sept25_v2-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2025",
+          "date": "2025-08",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-07/8)%20MOCON_Aug25_v2-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2025",
+          "date": "2025-07",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-06/7)%20MOCON_July25_v1-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2025",
+          "date": "2025-06",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-05/6)%20MOCON_June25_v2_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2025",
+          "date": "2025-05",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-04/5)%20MOCON_May25_v5c-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2025",
+          "date": "2025-04",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-03/4)%20MOCON_Apr25_v1-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2025",
+          "date": "2025-03",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-02/MOCON-Mar25-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2025",
+          "date": "2025-02",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-01/MOCON-Feb25-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2025",
+          "date": "2025-01",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-12/MOCON_Jan25-508-01.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2024",
+          "date": "2024-12",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-11/MOCON_Dec24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2024",
+          "date": "2024-11",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-10/MOCON_Nov24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2024",
+          "date": "2024-10",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-09/MOCON_Oct24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2024",
+          "date": "2024-09",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-08/MOCON_Sept24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2024",
+          "date": "2024-08",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-07/MOCON_Aug24_508opt.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2024",
+          "date": "2024-07",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-06/MOCON_July24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2024",
+          "date": "2024-06",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-05/MOCON_Jun24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2024",
+          "date": "2024-05",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-04/MOCON_May24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2024",
+          "date": "2024-04",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-03/MOCON_Apr24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2024",
+          "date": "2024-03",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-02/MOCON_Mar24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2024",
+          "date": "2024-02",
+          "url": "https://mdc.mo.gov/sites/default/files/2024-01/MOCON_Feb24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2024",
+          "date": "2024-01",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-12/MOCON_Jan24_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2023",
+          "date": "2023-12",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-11/mocon_dec23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2023",
+          "date": "2023-11",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-10/MOCON_Nov23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2023",
+          "date": "2023-10",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-09/MOCON_Oct23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2023",
+          "date": "2023-09",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-08/MOCON_Sept23_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2023",
+          "date": "2023-08",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-07/MOCON_Aug23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2023",
+          "date": "2023-07",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-06/MOCON_July23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2023",
+          "date": "2023-06",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-05/MOCON_Jun23_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2023",
+          "date": "2023-05",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-04/MOCON_May23_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2023",
+          "date": "2023-04",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-03/MOCON_Apr23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2023",
+          "date": "2023-03",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-02/mocon_mar23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2023",
+          "date": "2023-02",
+          "url": "https://mdc.mo.gov/sites/default/files/2023-01/MOCon_Feb23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2023",
+          "date": "2023-01",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-12/MOCON_Jan23.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2022",
+          "date": "2022-12",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-11/MOCON_Dec22_508_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2022",
+          "date": "2022-11",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-10/MOCON_Nov22_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2022",
+          "date": "2022-10",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-09/MOCON_Oct22_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2022",
+          "date": "2022-09",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-08/MOCON_Sept22_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2022",
+          "date": "2022-08",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-07/MOCON_Aug22_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2022",
+          "date": "2022-07",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-06/MOCON_July22.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2022",
+          "date": "2022-06",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-05/mocon_jun22_508.pdf.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2022",
+          "date": "2022-05",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-04/MOCON_May22_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2022",
+          "date": "2022-04",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-03/MOCON_Apr22_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2022",
+          "date": "2022-03",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-02/MOCON_Mar22_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2022",
+          "date": "2022-02",
+          "url": "https://mdc.mo.gov/sites/default/files/2022-01/MOCON_Feb22_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2022",
+          "date": "2022-01",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-12/MOCON_Jan22_508_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2021",
+          "date": "2021-12",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-11/MOCON_Dec21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2021",
+          "date": "2021-11",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-10/MOCON_Nov21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2021",
+          "date": "2021-10",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-09/MOCON_Oct21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2021",
+          "date": "2021-09",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-08/MOCON_Sept21_508_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2021",
+          "date": "2021-08",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-07/MOCON_Aug21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2021",
+          "date": "2021-07",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-06/MOCON_July21.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2021",
+          "date": "2021-06",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-05/MOCON_Jun21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2021",
+          "date": "2021-05",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-04/MOCON_May21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2021",
+          "date": "2021-04",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-03/MOCON_Apr21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2021",
+          "date": "2021-03",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-02/MOCON_Mar21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2021",
+          "date": "2021-02",
+          "url": "https://mdc.mo.gov/sites/default/files/2021-01/MOCON_Feb21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2021",
+          "date": "2021-01",
+          "url": "https://mdc.mo.gov/sites/default/files/2020-12/MOCON_Jan21_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2020",
+          "date": "2020-12",
+          "url": "https://mdc.mo.gov/sites/default/files/2020-12/MOCON_Dec20_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2020",
+          "date": "2020-11",
+          "url": "https://mdc.mo.gov/sites/default/files/2020-12/MOCON_Nov20_508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2020",
+          "date": "2020-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Oct20.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2020",
+          "date": "2020-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Sept20.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2020",
+          "date": "2020-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Aug20_508opt.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2020",
+          "date": "2020-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_July20.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2020",
+          "date": "2020-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_June20_508-1.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2020",
+          "date": "2020-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_May20.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2020",
+          "date": "2020-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Apr20.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2020",
+          "date": "2020-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Mar20.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2020",
+          "date": "2020-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Feb20.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2020",
+          "date": "2020-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Jan20.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2019",
+          "date": "2019-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Dec19.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2019",
+          "date": "2019-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Nov19.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2019",
+          "date": "2019-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Oct19.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2019",
+          "date": "2019-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Sep19.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2019",
+          "date": "2019-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Aug19_508b.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2019",
+          "date": "2019-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_July19.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2019",
+          "date": "2019-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Jun19.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2019",
+          "date": "2019-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_May19-508.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2019",
+          "date": "2019-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Apr19.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2019",
+          "date": "2019-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Mar19_web.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2019",
+          "date": "2019-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20190201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2019",
+          "date": "2019-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20190101-02.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2018",
+          "date": "2018-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20181201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2018",
+          "date": "2018-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20181101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2018",
+          "date": "2018-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20181001.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2018",
+          "date": "2018-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Sept18.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2018",
+          "date": "2018-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Aug18.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2018",
+          "date": "2018-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20180701.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2018",
+          "date": "2018-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20180601.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2018",
+          "date": "2018-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20180501.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2018",
+          "date": "2018-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20180401.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2018",
+          "date": "2018-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20180301.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2018",
+          "date": "2018-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20180201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2018",
+          "date": "2018-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20180101conmag.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2017",
+          "date": "2017-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20171201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2017",
+          "date": "2017-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20171101_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2017",
+          "date": "2017-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20171001.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2017",
+          "date": "2017-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20170901.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2017",
+          "date": "2017-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20170801.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2017",
+          "date": "2017-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20170701.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2017",
+          "date": "2017-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20170601.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2017",
+          "date": "2017-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20170501.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2017",
+          "date": "2017-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20170401.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2017",
+          "date": "2017-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20170301.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2017",
+          "date": "2017-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/MOCON_Feb17_opt.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2017",
+          "date": "2017-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20170101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2016",
+          "date": "2016-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20161201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2016",
+          "date": "2016-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20161101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2016",
+          "date": "2016-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20161001.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2016",
+          "date": "2016-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20160901.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2016",
+          "date": "2016-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20160801.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2016",
+          "date": "2016-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20160701.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2016",
+          "date": "2016-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20160601.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2016",
+          "date": "2016-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2016/04/20160501.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2016",
+          "date": "2016-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2016/03/20160401_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2016",
+          "date": "2016-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2016/02/20160301.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2016",
+          "date": "2016-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2016/01/20160201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2016",
+          "date": "2016-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/12/20160101_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2015",
+          "date": "2015-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/11/20151201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2015",
+          "date": "2015-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/10/20151101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2015",
+          "date": "2015-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/09/20151001.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2015",
+          "date": "2015-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/08/20150901.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2015",
+          "date": "2015-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/07/20150801.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2015",
+          "date": "2015-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/06/20150701.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2015",
+          "date": "2015-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/05/20150601.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2015",
+          "date": "2015-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/04/20150501.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2015",
+          "date": "2015-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/03/20150401.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2015",
+          "date": "2015-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/02/20150301.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2015",
+          "date": "2015-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2015/01/20150201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2015",
+          "date": "2015-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/12/20150101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2014",
+          "date": "2014-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/11/20141201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2014",
+          "date": "2014-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/10/20141101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2014",
+          "date": "2014-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/09/20141001.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2014",
+          "date": "2014-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/08/20140901.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2014",
+          "date": "2014-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/07/20140801.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2014",
+          "date": "2014-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/06/20140701.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2014",
+          "date": "2014-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20140601.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2014",
+          "date": "2014-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/20140501-02.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2014",
+          "date": "2014-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/03/20140401.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2014",
+          "date": "2014-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/02/20140301.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2014",
+          "date": "2014-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2014/01/20140201_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2014",
+          "date": "2014-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/12/20140101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2013",
+          "date": "2013-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/11/20131201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2013",
+          "date": "2013-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/10/20131101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2013",
+          "date": "2013-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/09/20131001.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2013",
+          "date": "2013-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/08/20130901.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2013",
+          "date": "2013-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/07/20130801.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2013",
+          "date": "2013-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/06/20130701.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2013",
+          "date": "2013-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/05/20130601.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2013",
+          "date": "2013-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/04/20130501.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2013",
+          "date": "2013-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/03/20130401.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2013",
+          "date": "2013-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/02/20130301.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2013",
+          "date": "2013-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2013/01/20130201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2013",
+          "date": "2013-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/12/20130101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2012",
+          "date": "2012-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/11/20121201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2012",
+          "date": "2012-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/10/20121101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2012",
+          "date": "2012-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/09/20121001.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2012",
+          "date": "2012-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/08/20120901.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2012",
+          "date": "2012-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/07/20120801.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2012",
+          "date": "2012-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/06/20120701.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2012",
+          "date": "2012-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/05/20120601.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2012",
+          "date": "2012-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/04/20120501.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2012",
+          "date": "2012-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/downloads/magazine/Web_MOCON_April12.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2012",
+          "date": "2012-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/02/20120301.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2012",
+          "date": "2012-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2012/01/20120201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2012",
+          "date": "2012-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/12/20120101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2011",
+          "date": "2011-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/11/20111201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2011",
+          "date": "2011-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/10/20111101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2011",
+          "date": "2011-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/09/20111001.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2011",
+          "date": "2011-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/08/20110901.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2011",
+          "date": "2011-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/07/20110801.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2011",
+          "date": "2011-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/06/20110701.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2011",
+          "date": "2011-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/05/20110601.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2011",
+          "date": "2011-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/04/20110501.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2011",
+          "date": "2011-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/03/20110401.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2011",
+          "date": "2011-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2011/01/20110201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2011",
+          "date": "2011-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/12/20110101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2010",
+          "date": "2010-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/11/20101201.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2010",
+          "date": "2010-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/10/20101101.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2010",
+          "date": "2010-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/09/9816_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2010",
+          "date": "2010-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/08/9555_digital_0.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2010",
+          "date": "2010-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/07/9189_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2010",
+          "date": "2010-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/06/8847_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2010",
+          "date": "2010-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/06/8861_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2010",
+          "date": "2010-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/05/4433_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2010",
+          "date": "2010-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/04/4028_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2010",
+          "date": "2010-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3211_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2010",
+          "date": "2010-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3210_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2010",
+          "date": "2010-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3212_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2009",
+          "date": "2009-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/02/3142_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2009",
+          "date": "2009-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3213_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2009",
+          "date": "2009-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3214_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2009",
+          "date": "2009-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3215_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2009",
+          "date": "2009-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3216_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2009",
+          "date": "2009-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3217_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2009",
+          "date": "2009-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3218_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2009",
+          "date": "2009-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3219_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2009",
+          "date": "2009-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3220_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2009",
+          "date": "2009-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3221_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2009",
+          "date": "2009-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3222_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2008",
+          "date": "2008-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3224_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2008",
+          "date": "2008-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3225_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2008",
+          "date": "2008-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3226_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2008",
+          "date": "2008-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3227_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2008",
+          "date": "2008-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3228_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2008",
+          "date": "2008-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3229_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2008",
+          "date": "2008-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3230_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2008",
+          "date": "2008-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3231_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2008",
+          "date": "2008-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3232_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2008",
+          "date": "2008-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3233_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2008",
+          "date": "2008-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3234_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2008",
+          "date": "2008-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3235_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2007",
+          "date": "2007-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3245_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2007",
+          "date": "2007-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3247_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2007",
+          "date": "2007-10",
+          "url": "https://mdc.mo.gov/sites/default/files/2025-05/2007-10%20October%20Missouri%20Conservationist.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2007",
+          "date": "2007-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3249_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2007",
+          "date": "2007-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3250_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2007",
+          "date": "2007-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3251_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2007",
+          "date": "2007-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3252_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2007",
+          "date": "2007-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3253_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2007",
+          "date": "2007-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3254_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2007",
+          "date": "2007-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3255_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2007",
+          "date": "2007-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3256_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2007",
+          "date": "2007-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3257_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2006",
+          "date": "2006-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3258_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2006",
+          "date": "2006-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3259_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2006",
+          "date": "2006-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3260_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2006",
+          "date": "2006-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3261_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2006",
+          "date": "2006-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3262_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2006",
+          "date": "2006-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3263_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2006",
+          "date": "2006-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3264_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2006",
+          "date": "2006-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3265_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2006",
+          "date": "2006-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3266_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2006",
+          "date": "2006-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3267_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2006",
+          "date": "2006-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3268_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2006",
+          "date": "2006-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3269_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2005",
+          "date": "2005-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3271_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2005",
+          "date": "2005-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3272_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2005",
+          "date": "2005-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3273_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2005",
+          "date": "2005-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3274_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2005",
+          "date": "2005-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3275_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2005",
+          "date": "2005-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3276_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2005",
+          "date": "2005-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3277_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2005",
+          "date": "2005-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3278_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2005",
+          "date": "2005-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3279_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2005",
+          "date": "2005-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3280_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2005",
+          "date": "2005-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3281_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2005",
+          "date": "2005-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3282_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2004",
+          "date": "2004-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3289_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2004",
+          "date": "2004-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3290_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2004",
+          "date": "2004-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3291_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: September 2004",
+          "date": "2004-09",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3292_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: August 2004",
+          "date": "2004-08",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3293_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: July 2004",
+          "date": "2004-07",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3294_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: June 2004",
+          "date": "2004-06",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3295_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: May 2004",
+          "date": "2004-05",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3296_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: April 2004",
+          "date": "2004-04",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3297_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: March 2004",
+          "date": "2004-03",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3298_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: February 2004",
+          "date": "2004-02",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3299_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: January 2004",
+          "date": "2004-01",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3300_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: December 2003",
+          "date": "2003-12",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3301_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: November 2003",
+          "date": "2003-11",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3302_digital.pdf"
+        },
+        {
+          "title": "Missouri Conservationist: October 2003",
+          "date": "2003-10",
+          "url": "https://mdc.mo.gov/sites/default/files/mdcd7/magazine/2010/03/3303_digital.pdf"
         }
       ]
     }
