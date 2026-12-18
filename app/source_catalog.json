@@ -252,18 +252,6 @@
     "latest_issue_year": 2026
   },
   {
-    "name": "Internet Archive Magazine Rack",
-    "url": "https://archive.org/details/magazine_rack",
-    "kind": "public_archive",
-    "category": "General Collections",
-    "enabled": true,
-    "starter": false,
-    "issue_count": 20,
-    "checked_on": "2026-12-14",
-    "description": "A broad collection of historical magazines. This source’s count is from RDM’s limited public-domain scan, not the size of the collection.",
-    "latest_issue_year": 1927
-  },
-  {
     "name": "Biodiversity Heritage Library",
     "url": "https://archive.org/details/biodiversity",
     "kind": "public_archive",
@@ -274,44 +262,6 @@
     "checked_on": "2026-12-14",
     "description": "Historical literature on plants, animals, and the natural world. The count reflects the items found by RDM’s limited public-domain scan.",
     "latest_issue_year": 1903
-  },
-  {
-    "name": "Media History Digital Library",
-    "url": "https://archive.org/details/mediahistory",
-    "kind": "public_archive",
-    "category": "History & Culture",
-    "enabled": true,
-    "starter": false,
-    "issue_count": 18,
-    "checked_on": "2026-12-14",
-    "description": "Historical publications about cinema, broadcasting, and other media. The count reflects RDM’s limited public-domain scan.",
-    "latest_issue_year": 1928
-  },
-  {
-    "name": "Modernist Journals Project",
-    "url": "https://modjourn.org/journal/",
-    "kind": "modernist",
-    "category": "History & Culture",
-    "enabled": true,
-    "starter": false,
-    "issue_count": 21,
-    "checked_on": "2026-12-14",
-    "titles": [
-      {
-        "name": "Rhythm",
-        "issue_count": 14
-      },
-      {
-        "name": "Blue Review",
-        "issue_count": 3
-      },
-      {
-        "name": "Blast",
-        "issue_count": 2
-      }
-    ],
-    "description": "Digitized journals of modernist literature and art, with full issues from the early twentieth century.",
-    "latest_issue_year": 1915
   },
   {
     "name": "Kentucky Woodlands Magazine",
