@@ -1,0 +1,32 @@
+name: Source submission policy
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - app/source_catalog.json
+      - app/comic-catalog.json
+      - app/comic-cbr-catalog.json
+      - app/comic-pdf-sources.json
+      - scripts/check_source_submission.py
+      - .github/workflows/source-submission.yml
+permissions:
+  contents: read
+jobs:
+  optional-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Check submitted JSON using trusted base code
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --depth=1 origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          python3 scripts/check_source_submission.py HEAD "$HEAD_SHA"
