@@ -2,10 +2,18 @@
 const $=s=>document.querySelector(s), rows=$("#rows"), detail=$("#detail"), search=$("#search"), cats=$("#cats"), sort=$("#sort");
 const data=window.RDM_DATA, byId=new Map(data.map(x=>[x.id,x])), per=12;
 const byTitle=(a,b)=>a.name.localeCompare(b.name);
-const byNewest=(a,b)=>(b.catalogDate||"").localeCompare(a.catalogDate||"")||byTitle(a,b);
+const byNewest=(a,b)=>(b.addedDate||"").localeCompare(a.addedDate||"")||(b.catalogDate||"").localeCompare(a.catalogDate||"")||byTitle(a,b);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const date=x=>x.from&&x.to&&x.from!==x.to?x.from+"–"+x.to:x.from?String(x.from):x.to?"Up to "+x.to:"Not listed";
 const count=x=>x.count?x.count.toLocaleString():"—";
+const addedFormat=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+function added(x,cls="",fallback="Not recorded"){
+ const day=x.addedDate?.slice(0,10),d=day&&new Date(day+"T00:00:00Z");
+ if(!d||!Number.isFinite(d.getTime()))return el("span",fallback,cls);
+ const t=el("time",addedFormat.format(d),cls);t.dateTime=day;
+ if(x.addedDateBasis==="history")t.title="First recorded in the catalog’s Git history";
+ return t;
+}
 let type="",cat="",page=0,source="",sel=null,searching=false,inferPage=false;
 function readURL(){
  const q=new URLSearchParams(location.search), n=Number(q.get("page"));
@@ -50,6 +58,7 @@ function drawDetail(){
  if(c){const fig=el("figure",undefined,"cover-example"), img=el("img");img.src=c[0];img.alt="Cover of "+sel.name;img.decoding="async";fig.append(img,el("figcaption",c[1]));detail.append(fig)}
  detail.append(el("p",sel.blurb||"No description listed for this source.","blurb"));
  const dl=el("dl");for(const [k,v] of [["Category",sel.category],["Coverage",date(sel)],["Indexed issues",count(sel)]]){const row=el("div");row.append(el("dt",k),el("dd",v));dl.append(row)}
+ dl.append(el("dt","Added"),el("dd"));dl.lastElementChild.append(added(sel));
  detail.append(dl,el("p","This directory describes what RDM indexes. It doesn’t provide downloads.","hint"));
 }
 function render(){
@@ -67,7 +76,10 @@ function render(){
  for(const x of now){
   const a=el("a",undefined,"row");a.href=url(x.id);if(x.id===sel?.id)a.setAttribute("aria-current","true");
   const ident=el("span");ident.append(el("span",x.name,"name"),el("span",x.type==="Comic"?"Comic series":x.category,"category"));
-  a.append(ident,el("span",date(x),"date"),el("span",count(x),"num"));
+  const mobileAdded=el("span",x.addedDate?"Added ":"","added-mobile");
+  mobileAdded.append(added(x,"",x.addedDate?"":"Added date not recorded"));
+  ident.append(mobileAdded);
+  a.append(ident,added(x,"added-date","—"),el("span",date(x),"date"),el("span",count(x),"num"));
   a.onclick=e=>{
    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
    e.preventDefault();searching=false;source=x.id;save();

@@ -1,5 +1,6 @@
 """Build the public metadata-only directory from versioned RDM manifests."""
 import hashlib
+from datetime import date, datetime
 import json
 import re
 import shutil
@@ -34,6 +35,18 @@ def slug(value):
     normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", normalized).strip("-")
 
+def catalog_timestamp(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            return date.fromisoformat(value).isoformat()
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", value):
+            return datetime.fromisoformat(value).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return None
+    return None
+
 def manifest_rows():
     rows = {}
     for filename, kind, key in MANIFESTS:
@@ -59,8 +72,15 @@ def manifest_rows():
             row = {"id": identity, "name": name, "type": kind, "category": category,
                    "blurb": clean(data.get("description")), "count": count if type(count) is int and count >= 0 else 0,
                    "from": low, "to": high if not (low and high and low > high) else None}
-            if identity not in rows or not rows[identity]["from"] and low:
+            stamped = catalog_timestamp(data.get("added_on")) or catalog_timestamp(data.get("catalog_batch"))
+            existing = rows.get(identity)
+            previous = existing.get("addedDate") if existing else None
+            if existing is None or not existing["from"] and low:
                 rows[identity] = row
+            candidates = [d for d in (previous, stamped) if d]
+            if candidates:
+                rows[identity]["addedDate"] = min(candidates)
+                rows[identity]["addedDateBasis"] = "recorded"
     return sorted(rows.values(), key=lambda row: row["name"].casefold())
 
 def build(out):
@@ -76,6 +96,15 @@ def build(out):
             by_id[row["id"]] = row
         elif row.get("catalogDate"):
             existing["catalogDate"] = row["catalogDate"]
+    history = json.loads((HERE / "dates-added.json").read_text())
+    for ident, row in by_id.items():
+        if ident in history:
+            stamp, basis = history[ident]
+            if not stamp or catalog_timestamp(stamp) != stamp or basis not in {"history", "recorded"}:
+                raise ValueError(f"Invalid catalog addition date: {ident}")
+            explicit = row.get("addedDate")
+            if not explicit or stamp <= explicit:
+                row["addedDate"], row["addedDateBasis"] = stamp, basis
     rows = sorted(by_id.values(), key=lambda row: row["name"].casefold())
     assert rows and any(r["type"] == "Comic" for r in rows)
     exported = json.dumps(rows, ensure_ascii=True, separators=(",", ":"))
