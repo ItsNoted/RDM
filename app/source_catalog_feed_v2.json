@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 10,
+  "revision": 11,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -19173,6 +19173,399 @@
           "title": "Virginia Wildlife: March/April 2020",
           "date": "2020-03",
           "url": "https://dwr.virginia.gov/wp-content/uploads/media/March_April-2020_021320_final-magazine_ONLINE.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Fish & Wildlife News",
+      "url": "https://www.fws.gov/library/collections/fish-wildlife-news",
+      "category": "Outdoors & Wildlife",
+      "description": "The U.S. Fish and Wildlife Service magazine covers wildlife conservation, habitat restoration and outdoor education. Includes 76 complete agency editions from 2000 to 2026, with gaps.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 76,
+      "checked_on": "2026-12-18",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-18T12:00:00Z",
+      "issues": [
+        {
+          "title": "Summer 2026 Fish & Wildlife News",
+          "date": "2026",
+          "url": "https://www.fws.gov/sites/default/files/documents/2026-08/summer-news-26-final.pdf"
+        },
+        {
+          "title": "Winter 2026 Fish & Wildlife News",
+          "date": "2026",
+          "url": "https://www.fws.gov/sites/default/files/documents/2026-04/fishwildlifenews-fall-winter-2026-new.pdf"
+        },
+        {
+          "title": "Summer 2025 Fish & Wildlife News",
+          "date": "2025",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-07/summer-2025-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter-Spring 2025 Fish & Wildlife News",
+          "date": "2025",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-03/winter-spring-2025-fish-wildlife-news_0.pdf"
+        },
+        {
+          "title": "Fall 2024 Fish & Wildlife News",
+          "date": "2024",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-12/fall-2024-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Spring 2024 Fish & Wildlife News",
+          "date": "2024",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-08/spring-2024-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter 2024 Fish & Wildlife News",
+          "date": "2024",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-03/winter-news-24_0.pdf"
+        },
+        {
+          "title": "Fall 2023 Fish & Wildlife News",
+          "date": "2023",
+          "url": "https://www.fws.gov/sites/default/files/documents/Fall%20News%2023_final%20b.pdf"
+        },
+        {
+          "title": "Summer 2023 Fish & Wildlife News",
+          "date": "2023",
+          "url": "https://www.fws.gov/sites/default/files/documents/Summer%20News%20'23_final_3.pdf"
+        },
+        {
+          "title": "Spring 2023 Fish & Wildlife News",
+          "date": "2023",
+          "url": "https://www.fws.gov/sites/default/files/documents/Spring%20News%20'23_final.pdf"
+        },
+        {
+          "title": "Winter 2023 Fish & Wildlife News",
+          "date": "2023",
+          "url": "https://www.fws.gov/sites/default/files/documents/Winter%20News%20'23_final.pdf"
+        },
+        {
+          "title": "Fall 2022 Fish & Wildlife News",
+          "date": "2022",
+          "url": "https://www.fws.gov/sites/default/files/documents/fall-2022-fish-&-wildlife-news_0.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Spring 2022",
+          "date": "2022",
+          "url": "https://www.fws.gov/sites/default/files/documents/Spring-News-2022_0.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Winter 2022",
+          "date": "2022",
+          "url": "https://www.fws.gov/sites/default/files/documents/winter-2022-fish-and-wildlife-news.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Fall 2021",
+          "date": "2021",
+          "url": "https://www.fws.gov/sites/default/files/documents/Fall-News-2021.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Spring 2021",
+          "date": "2021",
+          "url": "https://www.fws.gov/sites/default/files/documents/Spring%20News%20'21_final2.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Winter 2021",
+          "date": "2021",
+          "url": "https://www.fws.gov/sites/default/files/documents/Winter%20News%20'21_final.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Summer 2020",
+          "date": "2020",
+          "url": "https://www.fws.gov/sites/default/files/documents/Summer-News-20_webfinal.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Spring 2020",
+          "date": "2020",
+          "url": "https://www.fws.gov/sites/default/files/documents/News-Spring%202020-web.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Fall 2019",
+          "date": "2019",
+          "url": "https://www.fws.gov/sites/default/files/documents/FallNews19_final.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Summer 2019",
+          "date": "2019",
+          "url": "https://www.fws.gov/sites/default/files/documents/Summer-News19_final.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Spring 2019",
+          "date": "2019",
+          "url": "https://www.fws.gov/sites/default/files/documents/Spring-News_2019.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Fall 2018",
+          "date": "2018",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-03/fall-news-18_final.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Summer 2018",
+          "date": "2018",
+          "url": "https://www.fws.gov/sites/default/files/documents/News_Summer18_web.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Spring 2018",
+          "date": "2018",
+          "url": "https://www.fws.gov/sites/default/files/documents/News_Spring%202018_accessible.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Winter 2018",
+          "date": "2018",
+          "url": "https://www.fws.gov/sites/default/files/documents/news-winter-2018_0.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Fall 2017",
+          "date": "2017",
+          "url": "https://www.fws.gov/sites/default/files/documents/news-fall-2017.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Summer 2017",
+          "date": "2017",
+          "url": "https://www.fws.gov/sites/default/files/documents/news-summer-2017_0.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Spring 2017",
+          "date": "2017",
+          "url": "https://www.fws.gov/sites/default/files/documents/news-spring-2017_0.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Winter 2017",
+          "date": "2017",
+          "url": "https://www.fws.gov/sites/default/files/documents/news-winter-2017_0.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Fall 2016",
+          "date": "2016",
+          "url": "https://www.fws.gov/sites/default/files/documents/news-fall-2016.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Summer 2016",
+          "date": "2016",
+          "url": "https://www.fws.gov/sites/default/files/documents/news-summer-2016.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News: Spring 2016",
+          "date": "2016",
+          "url": "https://www.fws.gov/sites/default/files/documents/fish-&-wildlife-news-spring-2016.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News Winter 2016",
+          "date": "2016",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-08/winter-16_news_web.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News Fall 2015",
+          "date": "2015",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-08/fish-wildlife-news-fall-2015.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News Summer 2015",
+          "date": "2015",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-08/fish-wildlife-news-summer-2015.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News Spring 2015",
+          "date": "2015",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-08/fish-wildlife-news-spring-2015.pdf"
+        },
+        {
+          "title": "Fish & Wildlife News Fall/Winter 2014",
+          "date": "2014",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-09/fall-winter-2014-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Summer 2014 Fish & Wildlife News",
+          "date": "2014",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-11/summer-2014-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Spring 2014 Fish & Wildlife News",
+          "date": "2014",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-09/spring-2014-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Fall 2013 Fish & Wildlife News",
+          "date": "2013",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-12/fall-2013-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Summer 2013 Fish & Wildlife News",
+          "date": "2013",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-12/summer-2013-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Spring 2013 Fish & Wildlife News",
+          "date": "2013",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-01/spring-2013-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter 2013 Fish & Wildlife News",
+          "date": "2013",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-01/winter-2013-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Fall 2012 Fish & Wildlife News",
+          "date": "2012",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-07/fall-2012-fish-and-wildlife-news.pdf"
+        },
+        {
+          "title": "Fish and Wildlife News Summer 2012",
+          "date": "2012",
+          "url": "https://www.fws.gov/sites/default/files/documents/2024-03/2012fwnsummeredition_webv1.pdf"
+        },
+        {
+          "title": "Winter/Spring 2012 Fish & Wildlife News",
+          "date": "2012",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-07/winter-spring-2012-fish-and-wildlife-news.pdf"
+        },
+        {
+          "title": "Fall 2011 Fish & Wildlife News",
+          "date": "2011",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-07/fall-2011-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter 2010 Fish & Wildlife News",
+          "date": "2010",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-07/winter-2010-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Fall 2010 Fish & Wildlife News",
+          "date": "2010",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-07/fall-2010-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter 2009 Fish & Wildlife News",
+          "date": "2009",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-07/winter-2009-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter 2008 Fish & Wildlife News",
+          "date": "2008",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/winter-2008-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter 2007 Fish & Wildlife News",
+          "date": "2007",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/winter-2007-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Summer-Fall 2007 Fish & Wildlife News",
+          "date": "2007",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/summer-fall-2007-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Summer 2006 Fish & Wildlife News",
+          "date": "2006",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/summer-2006-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter/Spring 2006 Fish & Wildlife News",
+          "date": "2006",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/winter-spring-2006-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter 2005 Fish & Wildlife News",
+          "date": "2005",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/winter-2005-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Fall 2005 Fish & Wildlife News",
+          "date": "2005",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/fall-2005-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Summer 2005 Fish & Wildlife News",
+          "date": "2005",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/summer-2005-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Fall 2004 Fish & Wildlife News",
+          "date": "2004",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/fall-2004-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Summer 2004 Fish & Wildlife News",
+          "date": "2004",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/summer-2004-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Spring 2004 Fish & Wildlife News",
+          "date": "2004",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/spring-2004-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Spring 2003 Fish & Wildlife News: National Wildlife Refuge System Centennial",
+          "date": "2003",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/spring-2003-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "Winter 2002–2003 Fish & Wildlife News",
+          "date": "2002",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/winter-2002-2003-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "March/April/May 2002 Fish & Wildlife News",
+          "date": "2002-03",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/march-april-may-2002-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "January-February 2002 Fish & Wildlife News",
+          "date": "2002-01",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/january-february-2002-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "October-November-December 2001 Fish & Wildlife News",
+          "date": "2001-10",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/october-november-december-2001-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "July-August-September 2001 Fish & Wildlife News",
+          "date": "2001-07",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/july-august-september-2001-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "April-May-June 2001 Fish & Wildlife News",
+          "date": "2001-04",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/april-may-june-2001-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "January-February-March 2001 Fish & Wildlife News",
+          "date": "2001-01",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/january-february-march-2001-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "November-December 2000 Fish & Wildlife News",
+          "date": "2000-11",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/november-december-2000-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "September-October 2000 Fish & Wildlife News",
+          "date": "2000-09",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/september-october-2000-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "July-August 2000 Fish & Wildlife Newsv",
+          "date": "2000-07",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/july-august-2000-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "May-June 2000 Fish & Wildlife News",
+          "date": "2000-05",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/may-june-2000-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "March-April 2000 Fish & Wildlife News",
+          "date": "2000-03",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/march-april-2000-fish-wildlife-news.pdf"
+        },
+        {
+          "title": "January-February 2000 Fish & Wildlife News",
+          "date": "2000-01",
+          "url": "https://www.fws.gov/sites/default/files/documents/2025-08/january-february-2000-fish-wildlife-news.pdf"
         }
       ]
     }
