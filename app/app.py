@@ -20,6 +20,8 @@ import magazine_search
 import catalog_previews
 import cover_thumbnails
 import catalog_feed
+import aviation_safety_letter
+import moss_motoring
 import catalog_counts
 import nintendo_power
 import verified_publishers
@@ -433,6 +435,11 @@ def download(jid, iid, dest, event):
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
                 raise ValueError('Archive did not return a public PDF')
+        elif aviation_safety_letter.matched(src,item['url']):
+            if automatic or item['catalog_only'] or item['page']!=aviation_safety_letter.CATALOGUE:
+                raise ValueError('Aviation Safety Letter mirror supports manually selected verified issues only.')
+            pdf_options['expected_pages']=aviation_safety_letter.records()[item['url']]['pages']
+            r=aviation_safety_letter.open_pdf(validate_url,item['url'])
         elif src and src['kind']==la84_soccer.KIND:
             if automatic or item['catalog_only']:
                 raise ValueError('The Soccer America archive supports manually selected full issues only.')
@@ -466,6 +473,10 @@ def download(jid, iid, dest, event):
                 raise ValueError('Archive did not return a direct PDF')
         elif dlarc:
             r=fetch(item['url'],archive_download=True,allowed_url=lambda candidate:catalog_feed.dlarc_download_matches(indexed,item['url'],candidate))
+        elif src and src['kind']=='publisher' and src['url']==moss_motoring.ARCHIVE and moss_motoring.is_document(item['url']):
+            r=fetch_download(item['url'],no_redirects=True)
+            if r.url!=item['url'] or not moss_motoring.is_pdf(r):
+                r.close(); raise ValueError('Moss Motoring did not return the expected publisher PDF')
         else:
             r=fetch_download(item['url'],no_redirects=True) if strict else fetch_download(item['url'])
         if strict and r.url!=item['url'] and not (dlarc and catalog_feed.dlarc_download_matches(indexed,item['url'],r.url)):
@@ -897,7 +908,24 @@ def scan(sid):
             status=f'{count} PDF links found' if count else 'No matching issues found; check archive or adapter'
             sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',(status,sid))
             return
-        with fetch(s['url']) as r: soup=html(r); base=r.url
+        try:
+            with fetch(s['url']) as r: soup=html(r); base=r.url
+        except requests.HTTPError as exc:
+            if s['kind']!='publisher' or exc.response is None or exc.response.status_code!=403:
+                raise
+            if s['url']==aviation_safety_letter.ARCHIVE:
+                count=aviation_safety_letter.scan(validate_url,issue,sid,s['name'])
+                provider='Government of Canada'
+            elif s['url']==moss_motoring.ARCHIVE:
+                count=moss_motoring.scan(fetch,issue,sid,s['name'])
+                provider='publisher'
+            else:
+                raise
+            if not count:
+                raise ValueError(f'Publisher archive returned 403 and no verified {provider} PDF responded') from exc
+            status=f'{count} verified {provider} PDF links · publisher archive returned 403'
+            sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',(status,sid))
+            return
         count=0
         if s['kind']=='raspberrypi' and s['url'] not in verified_publishers.KEYS:
             prefix=urlparse(base).path.rstrip('/')
