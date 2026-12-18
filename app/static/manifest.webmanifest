@@ -1,0 +1,1 @@
+{"id":"/","name":"Reading Discovery Manager","short_name":"RDM","start_url":"/discover","scope":"/","display":"standalone","background_color":"#111722","theme_color":"#111722","icons":[{"src":"/static/rdm-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/static/rdm-icon-512.png","sizes":"512x512","type":"image/png"}]}
