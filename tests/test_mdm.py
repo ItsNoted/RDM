@@ -88,6 +88,21 @@ class TestMDM(unittest.TestCase):
             self.assertEqual(m.sql('SELECT id FROM sources WHERE initial_scan_pending=1'),[])
             self.assertEqual(m.sql('SELECT COUNT(*) AS n FROM jobs',one=True)['n'],0)
 
+    def test_shopnotes_add_accepts_legacy_catalog_category(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'shopnotes.sqlite3'), \
+                patch.object(m,'feed_catalog_items',return_value=()), patch.object(m.initial_scanner,'notify'):
+            m.init()
+            entries=m.catalog_entries()
+            key=next(k for k,v in entries.items() if v['url']=='https://archive.org/details/ShopNotesMag')
+            self.assertEqual(entries[key]['category'],'Business & Trades')
+            entries[key]=dict(entries[key],category='Woodworking')
+            with patch.object(m,'catalog_entries',return_value=entries):
+                result=m.add_catalog_source(key)
+                self.assertTrue(result['added'])
+                self.assertEqual(m.sql('SELECT category FROM sources WHERE id=?',(result['id'],),True),
+                                 {'category':'Business & Trades'})
+                self.assertFalse(m.add_catalog_source(key)['added'])
+
     def test_bundled_source_can_be_added_individually_without_overwrite(self):
         # This test counts the bundled catalog, not the separate updating feeds.
         with tempfile.TemporaryDirectory() as tmp, patch.object(m,'DB',Path(tmp)/'catalog.sqlite3'), \
