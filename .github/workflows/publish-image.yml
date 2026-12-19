@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: catalog notifications, extras ordering, and Discover links (53ca859a1).
+# Release checkpoint: open Discover from added Source Catalog titles.
 
 on:
   workflow_dispatch:
