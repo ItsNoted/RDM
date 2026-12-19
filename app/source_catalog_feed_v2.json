@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 13,
+  "revision": 14,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -21120,6 +21120,252 @@
           "title": "Dialogue: Spring 2008",
           "date": "2008",
           "url": "https://media.soc.northwestern.edu/publications/DialogueSpring2008.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Linux Voice",
+      "url": "https://www.linuxvoice.com/download-linux-voice-issue-1-with-audio/",
+      "category": "Science & Technology",
+      "description": "A United Kingdom magazine covering Linux, open source and free software. The publisher archive spans 32 numbered issues from 2014 to 2016. The catalog links to the publisher originals and does not rehost them.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 32,
+      "checked_on": "2026-12-19",
+      "latest_issue_year": 2016,
+      "catalog_batch": "2026-12-19T23:04:06Z",
+      "issues": [
+        {
+          "title": "Issue 01",
+          "date": "2014-04",
+          "url": "https://www.linuxvoice.com/issues/001/Linux-Voice-Issue-001.pdf"
+        },
+        {
+          "title": "Issue 02",
+          "date": "2014-05",
+          "url": "https://www.linuxvoice.com/issues/002/Linux-Voice-Issue-002.pdf"
+        },
+        {
+          "title": "Issue 03",
+          "date": "2014",
+          "url": "https://www.linuxvoice.com/issues/003/Linux-Voice-Issue-003.pdf"
+        },
+        {
+          "title": "Issue 04",
+          "date": "2014",
+          "url": "https://www.linuxvoice.com/issues/004/Linux-Voice-Issue-004.pdf"
+        },
+        {
+          "title": "Issue 05",
+          "date": "2014",
+          "url": "https://www.linuxvoice.com/issues/005/Linux-Voice-Issue-005.pdf"
+        },
+        {
+          "title": "Issue 06",
+          "date": "2014",
+          "url": "https://www.linuxvoice.com/issues/006/Linux-Voice-Issue-006.pdf"
+        },
+        {
+          "title": "Issue 07",
+          "date": "2014",
+          "url": "https://www.linuxvoice.com/issues/007/Linux-Voice-Issue-007.pdf"
+        },
+        {
+          "title": "Issue 08",
+          "date": "2014",
+          "url": "https://www.linuxvoice.com/issues/008/Linux-Voice-Issue-008.pdf"
+        },
+        {
+          "title": "Issue 09",
+          "date": "2014",
+          "url": "https://www.linuxvoice.com/issues/009/Linux-Voice-Issue-009.pdf"
+        },
+        {
+          "title": "Issue 10",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/010/Linux-Voice-Issue-010.pdf"
+        },
+        {
+          "title": "Issue 11",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/011/Linux-Voice-Issue-011.pdf"
+        },
+        {
+          "title": "Issue 12",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/012/Linux-Voice-Issue-012.pdf"
+        },
+        {
+          "title": "Issue 13",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/013/Linux-Voice-Issue-013.pdf"
+        },
+        {
+          "title": "Issue 14",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/014/Linux-Voice-Issue-014.pdf"
+        },
+        {
+          "title": "Issue 15",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/015/Linux-Voice-Issue-015.pdf"
+        },
+        {
+          "title": "Issue 16",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/016/Linux-Voice-Issue-016.pdf"
+        },
+        {
+          "title": "Issue 17",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/017/Linux-Voice-Issue-017.pdf"
+        },
+        {
+          "title": "Issue 18",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/018/Linux-Voice-Issue-018.pdf"
+        },
+        {
+          "title": "Issue 19",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/019/Linux-Voice-Issue-019.pdf"
+        },
+        {
+          "title": "Issue 20",
+          "date": "2015-11",
+          "url": "https://www.linuxvoice.com/issues/020/Linux-Voice-Issue-020.pdf"
+        },
+        {
+          "title": "Issue 21",
+          "date": "2015",
+          "url": "https://www.linuxvoice.com/issues/021/Linux-Voice-Issue-021.pdf"
+        },
+        {
+          "title": "Issue 22",
+          "date": "2016",
+          "url": "https://www.linuxvoice.com/issues/022/Linux-Voice-Issue-022.pdf"
+        },
+        {
+          "title": "Issue 23",
+          "date": "2016",
+          "url": "https://www.linuxvoice.com/issues/023/Linux-Voice-Issue-023.pdf"
+        },
+        {
+          "title": "Issue 24",
+          "date": "2016",
+          "url": "https://www.linuxvoice.com/issues/024/Linux-Voice-Issue-024.pdf"
+        },
+        {
+          "title": "Issue 25",
+          "date": "2016",
+          "url": "https://www.linuxvoice.com/issues/025/Linux-Voice-Issue-025.pdf"
+        },
+        {
+          "title": "Issue 26",
+          "date": "2016",
+          "url": "https://www.linuxvoice.com/issues/026/Linux-Voice-Issue-026.pdf"
+        },
+        {
+          "title": "Issue 27",
+          "date": "2016",
+          "url": "https://www.linuxvoice.com/issues/027/Linux-Voice-Issue-027.pdf"
+        },
+        {
+          "title": "Issue 28",
+          "date": "2016-07",
+          "url": "https://www.linuxvoice.com/issues/Linux-Voice-Issue-028.pdf"
+        },
+        {
+          "title": "Issue 29",
+          "date": "2016-08",
+          "url": "https://www.linuxvoice.com/issues/Linux-Voice-Issue-029.pdf"
+        },
+        {
+          "title": "Issue 30",
+          "date": "2016-09",
+          "url": "https://www.linuxvoice.com/issues/Linux-Voice-Issue-030.pdf"
+        },
+        {
+          "title": "Issue 31",
+          "date": "2016-10",
+          "url": "https://www.linuxvoice.com/issues/Linux-Voice-Issue-031.pdf"
+        },
+        {
+          "title": "Issue 32",
+          "date": "2016-11",
+          "url": "https://www.linuxvoice.com/issues/Linux-Voice-Issue-032.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Pennsylvania Angler & Boater",
+      "url": "https://www.pa.gov/agencies/fishandboat/about-us/angler-and-boater",
+      "category": "Outdoors & Wildlife",
+      "description": "The Pennsylvania Fish and Boat Commission’s magazine about fishing, boating and aquatic wildlife. Includes the complete 2025 and 2026 print issues from the current publisher download index. Older issues are not included in this listing.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 12,
+      "checked_on": "2026-12-19",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-19T23:04:06Z",
+      "issues": [
+        {
+          "title": "January–February 2025",
+          "date": "2025-01",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2025/janfeb2025_web.pdf"
+        },
+        {
+          "title": "March–April 2025",
+          "date": "2025-03",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2025/marapr2025_web.pdf"
+        },
+        {
+          "title": "May–June 2025",
+          "date": "2025-05",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2025/mayjune2025_web.pdf"
+        },
+        {
+          "title": "July–August 2025",
+          "date": "2025-07",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2025/julyaugust2025_web.pdf"
+        },
+        {
+          "title": "September–October 2025",
+          "date": "2025-09",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2025/septoct2025_web.pdf"
+        },
+        {
+          "title": "November–December 2025",
+          "date": "2025-11",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2025/novdec2025_web.pdf"
+        },
+        {
+          "title": "January–February 2026",
+          "date": "2026-01",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2026/janfeb2026_web.pdf"
+        },
+        {
+          "title": "March–April 2026",
+          "date": "2026-03",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2026/marchapril2026_web.pdf"
+        },
+        {
+          "title": "May–June 2026",
+          "date": "2026-05",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2026/mayjune2026_web.pdf"
+        },
+        {
+          "title": "July–August 2026",
+          "date": "2026-07",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2026/julyaugust2026_web.pdf"
+        },
+        {
+          "title": "September–October 2026",
+          "date": "2026-09",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2026/septemberoctober2026_web.pdf"
+        },
+        {
+          "title": "November–December 2026",
+          "date": "2026-11",
+          "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/about-us/angler-and-boater/angler-and-boater-2026/novemberdecember2026_web.pdf"
         }
       ]
     }
