@@ -164,9 +164,9 @@ async function toggleAutoDownload(input){
  }catch(err){toast(err.message)}
  finally{autoDownloadPending=false;showAutoDownload()}
 }
+const optionalExtra=i=>/^\s*Optional extra:\s+/i.test(i.title||'');
 function comparePublicationIssues(a,b,order,extrasLast){
- const extra=i=>/^Optional extra:\s/i.test(i.title||'');
- const group=extrasLast ? Number(extra(a))-Number(extra(b)) : 0;
+ const group=extrasLast ? Number(optionalExtra(a))-Number(optionalExtra(b)) : 0;
  return group||(order==='az'?(a.publication+' '+a.title).localeCompare(b.publication+' '+b.title):order==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date)||b.id-a.id);
 }
 function visibleIssues(){const recent=recentOnly?new Set((libraryUpdates.get(id)||[]).map(i=>i.id)):null;return data.issues.filter(i=>(root!=='library'||i.downloaded)&&(root!=='public-domain'||!!i.rights)&&(root!=='discover'||!i.rights)&&(!decade||(Number(i.date.slice(0,4))>=Number(decade)&&Number(i.date.slice(0,4))<Number(decade)+10))&&(!id||i.publication_id===id)&&(!recent||recent.has(i.id))&&(!query.trim()||(matches?matches.has(i.id):[i.publication,i.title,i.date,i.description].join(' ').toLowerCase().includes(query.trim().toLowerCase())))).sort((a,b)=>comparePublicationIssues(a,b,sort,!!id))}
@@ -957,7 +957,7 @@ function titleDownloadable(){
   if(!id || !['discover','public-domain'].includes(root)) return [];
   const queued=new Set(data.jobs.filter(active).map(j=>j.issue_id));
   return data.issues.filter(i=>i.publication_id===id && !!i.rights===(root==='public-domain') &&
-    !i.catalog_only && !i.downloaded && !queued.has(i.id));
+    !optionalExtra(i) && !i.catalog_only && !i.downloaded && !queued.has(i.id));
 }
 function syncTitleBulk(){
   const button=$('#titleBulk'); if(!button)return;
