@@ -136,7 +136,7 @@ def add_pack_entries(c, starter_only=False, queue_initial=False, entries=None):
         row = c.execute(
             '''INSERT INTO sources(name,url,kind,category,enabled,status,initial_scan_pending) VALUES(?,?,?,?,?,?,?)
                ON CONFLICT(url) DO NOTHING''',
-            (x['name'],x['url'],x['kind'],x['category'],int(x['enabled']),'Queued' if pending else 'Ready',int(pending)),
+            (x['name'],x['url'],x['kind'],source_categories.for_catalog(x['name'],x['category']),int(x['enabled']),'Queued' if pending else 'Ready',int(pending)),
         )
         added += row.rowcount
         queued += row.rowcount * int(pending)
