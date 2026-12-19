@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: open Discover from added Source Catalog titles.
+# Release checkpoint: clickable magazine and comic titles in Source Catalog.
 
 on:
   workflow_dispatch:
