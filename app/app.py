@@ -418,6 +418,8 @@ def download(jid, iid, dest, event):
         wait_for_queue(event)
         item=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
         automatic=sql('SELECT origin FROM jobs WHERE id=?',(jid,),True)['origin']=='automatic'
+        if automatic and storage_layout.is_optional_extra(item):
+            raise ValueError('Optional extras are only available as individual downloads')
         update_job(jid,status='downloading')
         src=sql('SELECT url,kind FROM sources WHERE id=?',(item['source_id'],),True)
         indexed=item['catalog_index_source']
@@ -2031,6 +2033,8 @@ def queue_publication(pid, public_domain):
             dest=db.execute('SELECT value FROM settings WHERE key="folder"').fetchone()[0]
             queued=[]; skipped=0; unavailable=0
             for row in sorted(rows,key=download_order,reverse=True):
+                if storage_layout.is_optional_extra(row):
+                    continue
                 iid=row['id']
                 if row['catalog_only']:
                     unavailable+=1
@@ -2068,6 +2072,8 @@ def _auto_source_ids():
     return scanner.eligible_source_ids(include_local=False) if scanner else frozenset()
 
 def _reserve_auto_job(conn,row):
+    if storage_layout.is_optional_extra(row):
+        return None
     iid=row['id']
     if conn.execute('SELECT id FROM jobs WHERE issue_id=? AND (origin=? OR status IN (?,?,?))',
                     (iid,'automatic','queued','downloading','processing')).fetchone():
