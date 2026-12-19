@@ -146,6 +146,14 @@ def for_source(name: str, category: str | None = None) -> str:
         raise ValueError('Choose a valid source category.')
     return category
 
+def for_catalog(name: str, category: str | None) -> str:
+    # Catalog labels predate the stored category list; keep legacy archives addable.
+    if category in LABELS:
+        return category
+    if isinstance(category,str) and name_key(category) in {'woodworking','crafts and trades'}:
+        return 'Business & Trades'
+    return KNOWN.get(name_key(name),GENERAL)
+
 def with_categories(rows: Iterable[tuple[str,str,str]]):
     return [(*row, for_source(row[0])) for row in rows]
 

@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: light green catalog notification badges.
+# Release checkpoint: fix ShopNotes Add and shorten catalog action buttons.
 
 on:
   workflow_dispatch:
