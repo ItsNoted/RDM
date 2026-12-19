@@ -1,9 +1,9 @@
 # Security status
 
-**Checked:** 2026-12-18 (Eastern)
+**Checked:** 2026-12-19 (Eastern)
 
-**Revision reviewed:** `main@8cc888514a93923436ea42792ee63161351cdb66`
+**Revision reviewed:** `main@dba3cc766eb35f5a1546232eb9342ad867a98f2b`
 
-Trivy checked pinned Python requirements, Semgrep checked 85 files, and Gitleaks checked 159 commits. Updated PyMuPDF to 2.0.0 for CVE-2026-82035 in [#141](https://github.com/ItsNoted/RDM/pull/141); all 163 isolated Python tests passed. The merged revision is `2f2586f3fd7aa0a7130ae0dd13d726fd090f8696`. Some history and static-analysis findings still need private triage; the production image was not scanned or deployed.
+Gitleaks scanned 252 reachable commits; the three rule matches were historical shared URLs or a SQL string, not confirmed embedded credentials. Semgrep checked 100 files and flagged patterns for review. Trivy checked the pinned direct requirements and the exact published image. The image had six pip advisories.
 
-[Container publish #34](https://github.com/ItsNoted/RDM/actions/runs/50319724133) rebuilt the merged revision with PyMuPDF 2.0.0. Both `latest` and the commit-specific tag were published as `sha256:73ae3fbb0489dff0203b9771a803297b236e22366b8ea4346f6c9fe54292bbc2`; the workflow confirmed an anonymous pull of `latest`. No running instance was changed.
+[PR #187](https://github.com/ItsNoted/RDM/pull/187) merged as `90f859907d59400e62fd155d159e2ed861de41c8`. The build now uses a patched installer and removes it before shipping. All 191 isolated regression tests passed, and the candidate image had no Python advisories across 48 packages. The Debian scan reported 236 upstream advisory entries with no listed fixed version. No running instance was changed.
