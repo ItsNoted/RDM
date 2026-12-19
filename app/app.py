@@ -1229,6 +1229,30 @@ def activity(scan:bool=False):
     return view_activity(scan)
 
 
+_catalog_bell_comics_cache = None
+
+
+def catalog_bell_snapshot():
+    # Read the same catalog shown to the user, not My Sources or just remote feeds.
+    import catalog_notices
+    global _catalog_bell_comics_cache
+    magazine = [(catalog_feed.url_key(e['url']), e.get('catalog_batch'))
+                for e in catalog_entries().values()]
+    try:
+        marker = (DATA / 'comic-catalog-cache.json').stat().st_mtime_ns
+    except OSError:
+        marker = None
+    if _catalog_bell_comics_cache is None or _catalog_bell_comics_cache[0] != marker:
+        try:
+            from comic_pdf import catalog_series
+            rows = tuple((e['slug'], e.get('catalog_batch')) for e in catalog_series(DATA))
+            _catalog_bell_comics_cache = (marker, rows)
+        except (ImportError, OSError, ValueError, TypeError, KeyError):
+            pass
+    comic_entries = _catalog_bell_comics_cache[1] if _catalog_bell_comics_cache else ()
+    return catalog_notices.payload(magazine, comic_entries)
+
+
 @app.get('/api/workspace-activity')
 def workspace_activity_status(details:bool=False, alerts:bool=False, alert_details:bool=False):
     tracker=saved_comic_count.retry_tracker
@@ -1239,11 +1263,7 @@ def workspace_activity_status(details:bool=False, alerts:bool=False, alert_detai
     if alerts:
         result['alerts']=workspace_activity.alerts(sql, tracker, workspace_imports,
             feeds, saved_comic_count.activity_signals, details=alert_details)
-        # Use the same validated, deduplicated sources as the Catalog. The existing
-        # feed refresh jobs own network access; polling the bell reads cached IDs only.
-        snapshot = catalog_notice_snapshot()
-        if snapshot is not None:
-            result['catalog_source_ids'] = snapshot[1]
+        result.update(catalog_bell_snapshot())
     return result
 
 
@@ -1459,8 +1479,29 @@ def dismiss_discovery_start():
     return {'ok':True}
 
 
+@app.get('/discover/source/{sid:int}', include_in_schema=False)
+def discover_catalog_source(sid: int):
+    # Keep the link usable while initial indexing runs; resolve from real issues.
+    if not sql('SELECT 1 FROM sources WHERE id=?',(sid,),one=True):
+        raise HTTPException(404,'Source not found')
+    publications=sql("""SELECT publication_id,
+        max(CASE WHEN coalesce(rights,'')='' THEN 1 ELSE 0 END) AS discoverable
+        FROM issues WHERE source_id=? AND publication_id IS NOT NULL
+        GROUP BY publication_id ORDER BY discoverable DESC,publication_id LIMIT 2""",(sid,))
+    if len(publications)==1:
+        item=publications[0]
+        base='/discover/' if item['discoverable'] else '/public-domain/'
+        return RedirectResponse(base+str(item['publication_id']),status_code=303)
+    if len(publications)>1 and any(item['discoverable'] for item in publications):
+        return RedirectResponse(f'/discover?source_id={sid}',status_code=303)
+    return RedirectResponse(f'/admin/sources/{sid}',status_code=303)
+
+
 @app.get('/api/discover-titles')
-def discover_titles(q: str = Query(default='', max_length=300), titles_only: bool = False):
+def discover_titles(q: str = Query(default='', max_length=300), titles_only: bool = False,
+                    source_id: int | None = None):
+    if source_id is not None and source_id < 1:
+        raise HTTPException(422,'Invalid source ID.')
     # Fetch searchable issue IDs only for a search, and never export issue rows.
     query = q.strip()
     title_query = query.casefold() if titles_only else ''
@@ -1468,7 +1509,10 @@ def discover_titles(q: str = Query(default='', max_length=300), titles_only: boo
     sql_query = """SELECT i.id,i.publication_id,i.publication,i.date,i.cover,i.local_path,i.size,
                    i.free,i.catalog_only,i.rights,i.source_id,i.url,s.category,s.url AS source_url,s.kind AS source_kind
                    FROM issues i LEFT JOIN sources s ON s.id=i.source_id
-                   WHERE i.rights='' OR i.local_path<>'' ORDER BY i.date DESC,i.id DESC"""
+                   WHERE (i.rights='' OR i.local_path<>'')"""
+    if source_id is not None:
+        sql_query += ' AND i.source_id=?'
+    sql_query += ' ORDER BY i.date DESC,i.id DESC'
     files=cover_files()
     titles, category_ranks = {}, {}
     title_ids=set()
@@ -1476,7 +1520,7 @@ def discover_titles(q: str = Query(default='', max_length=300), titles_only: boo
                            if entry.get('public_domain_verified') is True}
     has_other_issues=set()
     saved, saved_bytes = 0, 0
-    for row in sql(sql_query):
+    for row in sql(sql_query,(source_id,) if source_id is not None else ()):
         downloaded=bool(row['local_path'] and Path(row['local_path']).is_file())
         if downloaded:
             saved+=1

@@ -164,7 +164,12 @@ async function toggleAutoDownload(input){
  }catch(err){toast(err.message)}
  finally{autoDownloadPending=false;showAutoDownload()}
 }
-function visibleIssues(){const recent=recentOnly?new Set((libraryUpdates.get(id)||[]).map(i=>i.id)):null;return data.issues.filter(i=>(root!=='library'||i.downloaded)&&(root!=='public-domain'||!!i.rights)&&(root!=='discover'||!i.rights)&&(!decade||(Number(i.date.slice(0,4))>=Number(decade)&&Number(i.date.slice(0,4))<Number(decade)+10))&&(!id||i.publication_id===id)&&(!recent||recent.has(i.id))&&(!query.trim()||(matches?matches.has(i.id):[i.publication,i.title,i.date,i.description].join(' ').toLowerCase().includes(query.trim().toLowerCase())))).sort((a,b)=>sort==='az'?(a.publication+' '+a.title).localeCompare(b.publication+' '+b.title):sort==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date)||b.id-a.id)}
+function comparePublicationIssues(a,b,order,extrasLast){
+ const extra=i=>/^Optional extra:\s/i.test(i.title||'');
+ const group=extrasLast ? Number(extra(a))-Number(extra(b)) : 0;
+ return group||(order==='az'?(a.publication+' '+a.title).localeCompare(b.publication+' '+b.title):order==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date)||b.id-a.id);
+}
+function visibleIssues(){const recent=recentOnly?new Set((libraryUpdates.get(id)||[]).map(i=>i.id)):null;return data.issues.filter(i=>(root!=='library'||i.downloaded)&&(root!=='public-domain'||!!i.rights)&&(root!=='discover'||!i.rights)&&(!decade||(Number(i.date.slice(0,4))>=Number(decade)&&Number(i.date.slice(0,4))<Number(decade)+10))&&(!id||i.publication_id===id)&&(!recent||recent.has(i.id))&&(!query.trim()||(matches?matches.has(i.id):[i.publication,i.title,i.date,i.description].join(' ').toLowerCase().includes(query.trim().toLowerCase())))).sort((a,b)=>comparePublicationIssues(a,b,sort,!!id))}
 function latestYear(issues){
  return issues.reduce((best,i)=>Math.max(best,Number(/^(\d{4})(?:$|-)/.exec(i.date||'')?.[1])||0),0);
 }
@@ -706,7 +711,7 @@ async function renderSourceCatalog(c,restore={}){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
-  const addedLink=(id,name,state)=>`<a class="source-catalog-action is-added" href="/admin/sources/${id}" aria-label="${e('View '+name+(state?' · '+RdmLibraryShell.catalogLabel(state):''))}">${RdmLibraryShell.catalogLabel(state)}</a>`;
+  const addedLink=(id,name,state)=>`<a class="source-catalog-action is-added" href="/discover/source/${id}" aria-label="${e('View '+name+(state?' · '+RdmLibraryShell.catalogLabel(state):''))}">${RdmLibraryShell.catalogLabel(state)}</a>`;
   list.innerHTML=sorted.map((x,index)=>{
    const isNew=latest!==''&&recency(x)===latest, titles=x.titles||[];
    const issueCount=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?shownCount(x.issue_count):'Issue count not yet checked';
@@ -996,7 +1001,7 @@ async function lookupIssues(token){
  searchRequest=controller;
  try{
   if(discoveryOverview){
-   const summary=await api('/discover-titles?'+new URLSearchParams({q:query.trim(),titles_only:discoverTitlesOnly}),'GET',undefined,controller.signal);
+   const summary=await api('/discover-titles?'+new URLSearchParams({q:query.trim(),titles_only:discoverTitlesOnly,...(/^\d{1,12}$/.test(new URLSearchParams(location.search).get('source_id')||'')?{source_id:new URLSearchParams(location.search).get('source_id')}:{})}),'GET',undefined,controller.signal);
    if(token===searchToken){discoverSummaries=summary;renderCards()}
    return;
   }

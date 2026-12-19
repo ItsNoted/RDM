@@ -15,7 +15,8 @@
   const catalogAlerts = document.getElementById('catalogAlerts');
   const catalogAlertText = document.getElementById('catalogAlertText');
   const viewCatalogAlert = document.getElementById('viewCatalogAlert');
-  const catalogKey = 'rdm-catalog-notices-v1';
+  const catalogKey = 'rdm-catalog-notices-v2';
+  const legacyCatalogKey = 'rdm-catalog-notices-v1';
   let errorCount = 0, catalog = null;
   const validId = id => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id);
   function readCatalog() {
@@ -30,16 +31,24 @@
     catalog = next;
     try { localStorage.setItem(catalogKey, JSON.stringify(next)); } catch {}
   }
-  function observeCatalog(ids) {
+  function observeCatalog(ids, recent) {
     if (!Array.isArray(ids) || !ids.every(validId)) return;
     catalog = readCatalog();
     const current = new Set(ids);
     if (!catalog) {
-      saveCatalog({known:[...current], pending:[]});
+      let legacy = null;
+      try { legacy = JSON.parse(localStorage.getItem(legacyCatalogKey)); } catch {}
+      const oldKnown = new Set(Array.isArray(legacy?.known) ? legacy.known.filter(validId) : []);
+      const pending = new Set(Array.isArray(legacy?.pending)
+        ? legacy.pending.filter(id => validId(id) && current.has(id)) : []);
+      if (Array.isArray(recent)) {
+        for (const id of recent) if (validId(id) && current.has(id) && !oldKnown.has(id)) pending.add(id);
+      }
+      saveCatalog({known:[...current], pending:[...pending]});
       return;
     }
     const known = new Set(catalog.known);
-    const pending = catalog.pending.filter(id => current.has(id));
+    const pending = [...catalog.pending];
     for (const id of current) if (!known.has(id)) {known.add(id); pending.push(id);}
     if (known.size !== catalog.known.length || pending.length !== catalog.pending.length) {
       saveCatalog({known:[...known], pending});
@@ -118,7 +127,7 @@
     if (count > items.length) alertRows.append(node('p', '+' + (count - items.length) + ' more', 'activity-more'));
   }
   function render(data) {
-    observeCatalog(data.catalog_source_ids);
+    observeCatalog(data.catalog_source_ids, data.catalog_recent_ids);
     renderAlerts(data.alerts);
     const {running, waiting} = data.counts;
     const label = [running ? running + ' running' : '', waiting ? waiting + ' waiting' : '']

@@ -30,8 +30,8 @@ function harness(saved = new Map()) {
     },
   });
   return {get,saved,cleared:()=>cleared,
-    async refresh(catalog_source_ids,count=0,details=false) {
-      payload={counts:{running:0,waiting:0},alerts:{count,...(details?{rows:[]}:{})},catalog_source_ids};
+    async refresh(catalog_source_ids,count=0,details=false,catalog_recent_ids=[]) {
+      payload={counts:{running:0,waiting:0},alerts:{count,...(details?{rows:[]}:{})},catalog_source_ids,catalog_recent_ids};
       await events.visibilitychange();
     }};
 }
@@ -77,4 +77,24 @@ test('metadata-only feeds, reordering, or returning a previously seen ID do not 
   await a.refresh([ids[0]]);
   await a.refresh([ids[0],ids[1]]);
   assert.equal(a.get('alertCount').hidden,true);
+});
+
+test('a new browser only catches up on recently published Catalog sources', async()=> {
+  const a = harness();
+  await a.refresh([ids[0], ids[1], ids[2]],0,false,[ids[2],ids[3]]);
+  assert.equal(a.get('alertCount').textContent,1);
+  await a.refresh([ids[0],ids[1],ids[2],ids[3]],0,false,[]);
+  assert.equal(a.get('alertCount').textContent,2);
+  a.get('viewCatalogAlert').handlers.click();
+  assert.equal(a.get('alertCount').hidden,true);
+  await a.refresh([ids[0],ids[1],ids[2],ids[3]],0,false,[ids[2]]);
+  assert.equal(a.get('alertCount').hidden,true);
+});
+test('migration preserves unread feed notices without flooding old catalog entries', async()=> {
+  const saved = new Map([['rdm-catalog-notices-v1',JSON.stringify({known:[ids[0],ids[1]],pending:[ids[1]]})]]);
+  const a = harness(saved);
+  await a.refresh([ids[0],ids[1],ids[2],ids[3]],0,false,[ids[0],ids[2]]);
+  assert.equal(a.get('alertCount').textContent,2);
+  await a.refresh([ids[0],ids[3]]);
+  assert.equal(a.get('alertCount').textContent,2);
 });
