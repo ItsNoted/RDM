@@ -9,6 +9,17 @@ import storage_layout as layout
 from test_mdm import m, signed_in
 
 class StorageLayout(TestCase):
+    def test_optional_extra_uses_publication_extras_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            extra={'publication':'ShopNotes','title':'Optional extra: Issue #25','date':'1996-01'}
+            self.assertEqual(layout.desired_path(root,root,extra),root/'ShopNotes'/'Extras'/'ShopNotes - 1996-01 - Issue #25.pdf')
+            self.assertEqual(layout.desired_path(root,root,dict(extra,title='Issue #26')).parent,root/'ShopNotes'/'1996')
+            (root/'ShopNotes').mkdir()
+            (root/'ShopNotes'/'Extras').symlink_to(root,target_is_directory=True)
+            with self.assertRaises(ValueError):
+                layout.desired_path(root,root,extra)
+
     def test_names_and_safe_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
