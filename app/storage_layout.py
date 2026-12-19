@@ -1,4 +1,4 @@
-"""Publication/year storage and an offline migration for cataloged PDFs."""
+"""Publication/year and Extras storage and an offline migration for cataloged PDFs."""
 from datetime import date
 import os
 from pathlib import Path
@@ -20,8 +20,13 @@ def filename_component(value, max_bytes=180):
         value='_'+value
     return value.encode()[:max_bytes].decode(errors='ignore').rstrip(' .') or 'Untitled'
 
+OPTIONAL_EXTRA = re.compile(r'^\s*Optional extra:\s+',re.I)
+
+def is_optional_extra(record):
+    return bool(OPTIONAL_EXTRA.match(str(record['title'] or '')))
+
 def issue_year_and_label(record):
-    title=' '.join(str(record['title'] or '').split())
+    title=' '.join(OPTIONAL_EXTRA.sub('',str(record['title'] or ''),count=1).split())
     stamp=' '.join(str(record['date'] or '').split())
     match=re.fullmatch(r'(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?',stamp)
     structured=''
@@ -59,7 +64,7 @@ def ensure_within(path,root):
 def desired_path(root,dest,record):
     year,label=issue_year_and_label(record)
     publication=filename_component(record['publication'],100)
-    folder=ensure_within(Path(dest)/publication/year,root)
+    folder=ensure_within(Path(dest)/publication/('Extras' if is_optional_extra(record) else year),root)
     name=filename_component(publication+' - '+label,180)
     return folder/(name+'.pdf')
 
@@ -89,7 +94,8 @@ def plan_migration(conn,root):
         year,_=issue_year_and_label(row)
         # A completed job preserves each issue's original selected download subfolder.
         dest=Path(row['destination']) if row['destination'] else (
-            old.parent.parent.parent if old.parent.name==year and old.parent.parent!=root else
+            old.parent.parent.parent if (old.parent.name==year or
+                (is_optional_extra(row) and old.parent.name=='Extras')) and old.parent.parent!=root else
             old.parent.parent)
         dest=ensure_within(dest,root)
         new=allocate_path(desired_path(root,dest,row),row['id'],reserved,old)
