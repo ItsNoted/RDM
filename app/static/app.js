@@ -711,7 +711,9 @@ async function renderSourceCatalog(c,restore={}){
    const option=document.createElement('option');option.value=name;option.textContent=name;category.append(option);
   }
   const shownCount=(n)=>n.toLocaleString()+' '+(n===1?'issue':'issues');
-  const addedLink=(id,name,state)=>`<a class="source-catalog-action is-added" href="/discover/source/${id}" aria-label="${e('View '+name+(state?' · '+RdmLibraryShell.catalogLabel(state):''))}">${RdmLibraryShell.catalogLabel(state)}</a>`;
+  const discoveryHref=id=>'/discover/source/'+id;
+  const titleLink=(id,name)=>`<a href="${e(discoveryHref(id))}">${e(name)}</a>`;
+  const addedLink=(id,name,state)=>`<a class="source-catalog-action is-added" href="${e(discoveryHref(id))}" aria-label="${e('View '+name+(state?' · '+RdmLibraryShell.catalogLabel(state):''))}">${RdmLibraryShell.catalogLabel(state)}</a>`;
   list.innerHTML=sorted.map((x,index)=>{
    const isNew=latest!==''&&recency(x)===latest, titles=x.titles||[];
    const issueCount=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?shownCount(x.issue_count):'Issue count not yet checked';
@@ -720,7 +722,7 @@ async function renderSourceCatalog(c,restore={}){
     <div class="source-catalog-content">
      ${magazineCatalogArt(x)}
      <div class="source-catalog-kicker"><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${['nintendo_power_archive','unverified_archive_index'].includes(x.kind)?'<span class="tag unknown">Unverified</span>':''}${isNew?'<span class="source-catalog-new">New</span>':''}</div>
-     <strong class="source-catalog-name">${e(x.name)}${x.public_domain_verified===true?'<svg class="source-catalog-pd-mark" role="img" aria-label="Public domain (U.S.): original issues in this Catalog entry only" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>Public domain (U.S.): original issues in this Catalog entry only</title><path d="M12 3l8 4v5c0 4.3-2.7 7.2-8 9c-5.3-1.8-8-4.7-8-9V7zM9 12l2 2 4-4"/></svg>':''}</strong>
+     <strong class="source-catalog-name"><span data-catalog-title>${x.configured_id?titleLink(x.configured_id,x.name):e(x.name)}</span>${x.public_domain_verified===true?'<svg class="source-catalog-pd-mark" role="img" aria-label="Public domain (U.S.): original issues in this Catalog entry only" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>Public domain (U.S.): original issues in this Catalog entry only</title><path d="M12 3l8 4v5c0 4.3-2.7 7.2-8 9c-5.3-1.8-8-4.7-8-9V7zM9 12l2 2 4-4"/></svg>':''}</strong>
      <small class="source-catalog-host">${e(host)}</small>
      ${x.description?'<p class="source-catalog-description">'+e(x.description)+'</p>':''}
      ${titles.length>1?`<details><summary>Featured titles</summary><ul>${titles.map(t=>`<li><b>${e(t.name)}</b> · ${e(shownCount(t.issue_count))}<p>${e(t.description)}</p></li>`).join('')}</ul></details>`:''}
@@ -750,6 +752,7 @@ async function renderSourceCatalog(c,restore={}){
   const markAdded=(row,id,state)=>{
    const button=row.querySelector('button[data-source-pack-key]');
    if(button)button.outerHTML=addedLink(id,row.dataset.name,state);
+   row.querySelector('[data-catalog-title]').innerHTML=titleLink(id,row.dataset.name);
    row.dataset.added='yes';
    row.querySelector('.source-select-checkbox')?.remove();
   };
