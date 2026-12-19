@@ -14,7 +14,7 @@ PC_ZONE_HOST = 'www.pixsoriginadventures.co.uk'
 PC_ZONE_FOLDER = re.compile(r'/PCZone/PC Zone (\d{1,3}) \(([^()/]{1,60})\)/', re.ASCII)
 PC_ZONE_FILE = re.compile(r'PC[ _-]*Zone[ _-]*(?:Issue[ _-]*)?0*(\d{1,3})(?!\d)[^/]*\.pdf', re.ASCII | re.IGNORECASE)
 ID = re.compile(r'[A-Za-z0-9_.-]{1,120}')
-STAMP = re.compile(r'(?:19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?')
+STAMP = re.compile(r'(?:18|19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?')
 BATCH_STAMP = re.compile(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
 
 
@@ -48,6 +48,8 @@ VINTAGE_APPLE = {
 CVG_INDEX = 'https://datassette.org/pt-br/revistas/informatica/uk-reino-unido/computer-videogames'
 CVG_FILES = 'datassette.s3.us-west-004.backblazeb2.com'
 CVG_ITEM = 'cvg-magazine'
+WTFDA_ITEM = 'wtfda'
+WTFDA_INDEX = 'https://wtfda.org/vud-archive/'
 EXTERNAL_SOURCE_URLS = {
     key: VINTAGE_APPLE[key][1] for key in ('vintageapple-macworld', 'vintageapple-macuser', 'vintageapple-pcworld')
 }
@@ -99,6 +101,23 @@ def external_pdf_key(item, title, stamp, page, pdf):
                 raise ValueError('Vintage Apple issue date mismatch')
             key = stamp
         return key
+    if item == WTFDA_ITEM:
+        issue = re.fullmatch(r'(1971|1972|1974|1975|1976|2024)-(0[1-9]|1[0-2])', stamp)
+        if (not issue or page != WTFDA_INDEX or parts.netloc != 'wtfda.org'
+                or parts.query or title != 'VHF-UHF Digest · ' + stamp):
+            raise ValueError('Invalid VHF-UHF Digest publisher issue')
+        year, month = issue.groups()
+        if year == '2024':
+            expected = f'/wp-content/uploads/vuds/2020s/2024/{month}-2024vud.pdf'
+            if month > '10':
+                raise ValueError('VHF-UHF Digest publisher date is outside this run')
+        elif stamp == '1975-01':
+            expected = '/wp-content/uploads/vuds/70s/1975/01-75-vud-1.pdf'
+        else:
+            expected = f'/wp-content/uploads/vuds/70s/{year}/{month}-{year[-2:]}vud.pdf'
+        if parts.path != expected:
+            raise ValueError('Invalid VHF-UHF Digest publisher PDF path')
+        return stamp
     if item == CVG_ITEM:
         issue = re.fullmatch(r'Issue #(\d{1,3})', title)
         detail = re.fullmatch(re.escape(CVG_INDEX) + r'/computer-and-video-games-(?:no|n)?0*(\d{1,3})(?:-[a-z0-9-]+)?', page)
@@ -136,7 +155,7 @@ def bundled_public_domain_evidence():
     return {key: entry for key, entry in raw.items()
             if ID.fullmatch(key) and isinstance(entry, dict)
             and isinstance(entry.get('name'), str)
-            and type(entry.get('issue_count')) is int and 5 <= entry['issue_count'] <= 700
+            and type(entry.get('issue_count')) is int and 5 <= entry['issue_count'] <= 6000
             and isinstance(entry.get('manifest_sha256'), str)
             and re.fullmatch(r'[0-9a-f]{64}', entry['manifest_sha256'])
             and isinstance(entry.get('publication_source'), str)
@@ -183,7 +202,14 @@ def index(manifest):
             raise ValueError('Duplicate archive item')
         rows = []
         paths = {}
-        for title, stamp, identifier, file in source['issues']:
+        extras = source.get('specials', [])
+        if not isinstance(extras, list) or len(extras) > 100:
+            raise ValueError('Invalid archive specials')
+        special_rows = []
+        for special, (title, stamp, identifier, file) in (
+                [(False, row) for row in source['issues']] + [(True, row) for row in extras]):
+            if special and (not file or not isinstance(title, str) or not re.fullmatch(r'(?:Special|Promo): .+', title)):
+                raise ValueError('Invalid archive special')
             segments = file.split('/')
             if (not ID.fullmatch(identifier) or identifier in ('.','..') or (file and (not file.lower().endswith('.pdf')
                     or len(file) > 420 or len(segments) > 6 or any(s in ('','.','..') for s in segments)))
@@ -195,7 +221,10 @@ def index(manifest):
             if pdf in paths:
                 raise ValueError('Duplicate archive PDF')
             paths[pdf] = None if file else identifier
-            rows.append((title,stamp,pdf,page))
+            if special:
+                special_rows.append(('Optional extra: ' + title,stamp,pdf,page))
+            else:
+                rows.append((title,stamp,pdf,page))
         mirror_urls = []
         if 'pc_zone_mirror' in source:
             if item != PC_ZONE_ITEM or not isinstance(source['pc_zone_mirror'], list):
@@ -210,7 +239,7 @@ def index(manifest):
                 mirror_urls.append(pdf)
                 rows.append((f'Issue #{number}', stamp, pdf, page))
         if 'external_pdfs' in source:
-            if not isinstance(source['external_pdfs'], list) or item not in (*VINTAGE_APPLE, CVG_ITEM):
+            if not isinstance(source['external_pdfs'], list) or item not in (*VINTAGE_APPLE, CVG_ITEM, WTFDA_ITEM):
                 raise ValueError('Invalid external magazine archive')
             if item == CVG_ITEM:
                 existing = {int(m[1]) for title, *_ in rows if (m := re.fullmatch(r'Issue #(\d+)', title))}
@@ -227,14 +256,15 @@ def index(manifest):
                 paths[pdf] = None
                 mirror_urls.append(pdf)
                 rows.append((title, stamp, pdf, page))
-        if not 5 <= len(rows) <= 700:
+        verified_pd = originals_public_domain_us(source)
+        if not 5 <= len(rows) <= (6000 if verified_pd else 700):
             raise ValueError('Invalid archive issue count')
         items[url] = dict(name=source['name'],url=url,category=source['category'],kind=KIND,
                           description=source['description'],issue_count=len(rows),
                           latest_issue_year=source['latest_issue_year'],added_on=batch[:10],
                           checked_on=batch[:10],catalog_batch=batch,starter=False,enabled=True,
-                          rows=tuple(rows),paths=paths,mirror_urls=tuple(mirror_urls),
-                          public_domain_verified=originals_public_domain_us(source))
+                          rows=tuple(rows),special_rows=tuple(special_rows),paths=paths,mirror_urls=tuple(mirror_urls),
+                          public_domain_verified=verified_pd)
     return items
 
 

@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: clickable magazine and comic titles in Source Catalog.
+# Release checkpoint: preserve compatible local archives on catalog title link upgrades.
 
 on:
   workflow_dispatch:
