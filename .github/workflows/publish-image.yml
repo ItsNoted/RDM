@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: mixed-origin Field & Stream catalog support.
+# Release checkpoint: catalog notifications, extras ordering, and Discover links (53ca859a1).
 
 on:
   workflow_dispatch:
