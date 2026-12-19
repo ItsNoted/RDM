@@ -886,7 +886,7 @@ def scan(sid):
                     '''INSERT OR IGNORE INTO issues(source_id,publication,publication_id,title,date,url,page,description,free)
                        VALUES(?,?,?,?,?,?,?,?,0)''',
                     ((sid,entry['name'],pid,title,stamp,pdf,page,entry['description'])
-                     for title,stamp,pdf,page in entry['rows']))
+                     for title,stamp,pdf,page in (*entry['rows'], *entry['special_rows'])))
                 db.execute('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
                            (f"{entry['issue_count']} unverified archive listings",sid))
             return
