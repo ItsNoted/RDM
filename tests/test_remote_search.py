@@ -69,7 +69,9 @@ class RemoteSearch(TestCase):
     def test_http_archive_timeout_and_cached_results(self):
         with TemporaryDirectory() as tmp, patch.object(m, 'DB', Path(tmp)/'remote.sqlite3'):
             m.init()
-            archive = next(x for x in m.SOURCE_PACK if x['url'] == SOURCE['url'])
+            # Test an explicitly configured archive, not the changing bundled catalog.
+            archive = dict(SOURCE, name='Fixture Magazine Archive', kind='public_archive',
+                           category='General Collections', enabled=True, starter=False)
             with m.connect(m.DB) as db:
                 self.assertEqual(m.add_pack_entries(db, entries=[archive]), (1, 0))
             sid = m.sql("SELECT id FROM sources WHERE url=?", (SOURCE["url"],), True)["id"]
