@@ -206,7 +206,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(c.post('/api/sources/catalog/check',headers=ORIGIN).status_code,401)
                 self.assertEqual(c.post('/login',headers=ORIGIN,data={'username':'admin','password':PASS}).status_code,303)
                 before=c.get('/api/sources/catalog').json()
-                self.assertEqual(len(before['items']),202+len(m.archive_catalog.ENTRIES))
+                self.assertEqual(len(before['items']),199+len(m.archive_catalog.ENTRIES))
                 self.assertFalse(before['feed']['available'])
                 self.assertEqual(self.calls,[])
                 self.assertEqual(c.post('/api/sources/catalog/check',headers={'Origin':'https://another.example.com'}).status_code,403)
@@ -218,7 +218,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(m.sql('SELECT id FROM sources WHERE initial_scan_pending=1'),[])
                 notify.assert_not_called()
                 result=c.get('/api/sources/catalog').json()
-                self.assertEqual(len(result['items']),205+len(m.archive_catalog.ENTRIES))
+                self.assertEqual(len(result['items']),202+len(m.archive_catalog.ENTRIES))
                 self.assertEqual(result['latest_batch'],BATCH2)
                 newest=[x for x in result['items'] if x['catalog_batch']==BATCH2]
                 self.assertEqual({x['name'] for x in newest},{'Fixture Gazette','Existing title'})
@@ -233,7 +233,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(c.post('/api/sources/catalog/add-all-new',headers=ORIGIN,json={'batch':BATCH2}).json()['added'],0)
                 key=next(x['key'] for x in newest if x['name']=='Fixture Gazette')
                 self.assertFalse(c.post('/api/sources/catalog/'+key,headers=ORIGIN).json()['added'])
-                self.assertEqual(c.get('/api/state?compact=true').json()['source_pack_total'],200)
+                self.assertEqual(c.get('/api/state?compact=true').json()['source_pack_total'],197)
 
 
 if __name__=='__main__':

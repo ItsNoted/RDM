@@ -32,8 +32,7 @@ class TestMDM(unittest.TestCase):
             self.assertTrue({'Free Car Mag','HispaBrick Magazine','The Flyline','PCA Club Racer'}
                             <= {r['name'] for r in configured})
             self.assertEqual({x['name'] for x in m.SOURCE_PACK if x['kind']=='public_archive'},
-                             {'Internet Archive Magazine Rack','Biodiversity Heritage Library',
-                              'Media History Digital Library'})
+                             {'Biodiversity Heritage Library'})
             self.assertTrue(all(not x['starter'] for x in m.SOURCE_PACK if x['kind'] in {'public_archive','modernist'}))
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             original=m.sql('SELECT id,url FROM sources ORDER BY id LIMIT 1',one=True)
