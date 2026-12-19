@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: preserve compatible local archives on catalog title link upgrades.
+# Release checkpoint: ShopNotes catalog entry and optional extras download folders.
 
 on:
   workflow_dispatch:
