@@ -493,6 +493,226 @@
           "Woodsmith 2025 Shop Projects & Storage Ideas.pdf"
         ]
       ]
+    },
+    {
+      "name": "Ham Radio Magazine",
+      "item": "hamradiofebruary22tenn",
+      "category": "Science & Technology",
+      "description": "American magazine about amateur-radio equipment, antennas, operating, and electronics. Five complete issues from the Digital Library of Amateur Radio are listed; this is not the full run.",
+      "latest_issue_year": 1989,
+      "catalog_batch": "2026-12-20T01:31:12Z",
+      "issues": [
+        [
+          "April 1973",
+          "1973-04",
+          "hamradiomagazine00unse_2",
+          "hamradiomagazine00unse_2.pdf"
+        ],
+        [
+          "February 1974",
+          "1974-02",
+          "hamradiomagazine00unse_3",
+          "hamradiomagazine00unse_3.pdf"
+        ],
+        [
+          "September 1975",
+          "1975-09",
+          "hamradiomagazine00unse_4",
+          "hamradiomagazine00unse_4.pdf"
+        ],
+        [
+          "October 1975",
+          "1975-10",
+          "hamradiomagazine00unse_5",
+          "hamradiomagazine00unse_5.pdf"
+        ],
+        [
+          "February 1989",
+          "1989-02",
+          "hamradiofebruary22tenn",
+          "hamradiofebruary22tenn.pdf"
+        ]
+      ]
+    },
+    {
+      "name": "Everyday Electronics",
+      "item": "everydayelectronics",
+      "category": "Science & Technology",
+      "description": "British hobby electronics magazine aimed at readers building their own circuits and projects. A selection from the original Everyday Electronics run before its merger with Practical Electronics.",
+      "latest_issue_year": 1990,
+      "catalog_batch": "2026-12-20T01:31:12Z",
+      "issues": [
+        [
+          "January 1973",
+          "1973-01",
+          "everyday_electronics-1973_01",
+          "everyday_electronics-1973_01.pdf"
+        ],
+        [
+          "November 1975",
+          "1975-11",
+          "everyday_electronics-1975_11",
+          "everyday_electronics-1975_11.pdf"
+        ],
+        [
+          "January 1980",
+          "1980-01",
+          "everyday_electronics-1980_01",
+          "everyday_electronics-1980_01.pdf"
+        ],
+        [
+          "December 1980",
+          "1980-12",
+          "everyday_electronics-1980_12",
+          "everyday_electronics-1980_12.pdf"
+        ],
+        [
+          "October 1981",
+          "1981-10",
+          "everyday_electronics-1981_10",
+          "everyday_electronics-1981_10.pdf"
+        ],
+        [
+          "November 1982",
+          "1982-11",
+          "everyday_electronics-1982_11",
+          "everyday_electronics-1982_11.pdf"
+        ],
+        [
+          "November 1987",
+          "1987-11",
+          "everyday_electronics-1987_11",
+          "everyday_electronics-1987_11.pdf"
+        ],
+        [
+          "March 1989",
+          "1989-03",
+          "everyday_electronics-1989_03",
+          "everyday_electronics-1989_03.pdf"
+        ],
+        [
+          "November 1990",
+          "1990-11",
+          "everyday_electronics-1990_11",
+          "everyday_electronics-1990_11.pdf"
+        ]
+      ]
+    },
+    {
+      "name": "Computer Power User",
+      "item": "computer_power_user",
+      "category": "Computing & Gaming",
+      "description": "CPU magazine covered PC hardware, components, performance and custom builds. A selection of numbered issues from the dedicated Internet Archive collection.",
+      "latest_issue_year": 2011,
+      "catalog_batch": "2026-12-20T01:31:12Z",
+      "issues": [
+        [
+          "Volume 4, Issue 10",
+          "2004-10",
+          "computer-power-user-magazine-v4i10",
+          "CPU_0410.pdf"
+        ],
+        [
+          "Volume 5, Issue 1",
+          "2005-01",
+          "computer-power-user-magazine-v5i1",
+          "CPU_0501.pdf"
+        ],
+        [
+          "Volume 5, Issue 5",
+          "2005-05",
+          "computer-power-user-magazine-v5i5",
+          "CPU_0505.pdf"
+        ],
+        [
+          "Volume 6, Issue 10",
+          "2006-10",
+          "computer-power-user-magazine-v6i10",
+          "CPU_0610.pdf"
+        ],
+        [
+          "Volume 7, Issue 9",
+          "2007-09",
+          "computer-power-user-magazine-v7i9",
+          "CPU_0709.pdf"
+        ],
+        [
+          "Volume 8, Issue 4",
+          "2008-04",
+          "computer-power-user-magazine-v8i4",
+          "CPU_0804.pdf"
+        ],
+        [
+          "Volume 8, Issue 8",
+          "2008-08",
+          "computer-power-user-magazine-v8i8",
+          "CPU_0808.pdf"
+        ],
+        [
+          "Volume 9, Issue 8",
+          "2009-08",
+          "computer-power-user-magazine-v9i8",
+          "CPU_0908.pdf"
+        ],
+        [
+          "Volume 11, Issue 6",
+          "2011-06",
+          "computer-power-user-magazine-v11i6",
+          "CPU_1106.pdf"
+        ]
+      ]
+    },
+    {
+      "name": "Aerospace America",
+      "item": "aerospace-america-mag",
+      "category": "Science & Technology",
+      "description": "AIAA’s magazine covering aerospace engineering, research, and industry. Selected full-issue PDF listings from the Internet Archive collection; the run has gaps.",
+      "latest_issue_year": 2019,
+      "catalog_batch": "2026-12-20T01:31:12Z",
+      "issues": [
+        [
+          "July–August 2012",
+          "2012-07",
+          "aerospace-america-july-august-2012",
+          "aerospace-america-july-august-2012.pdf"
+        ],
+        [
+          "September 2013",
+          "2013-09",
+          "aerospace-america-september-2013",
+          "aerospace-america-september-2013.pdf"
+        ],
+        [
+          "December 2013",
+          "2013-12",
+          "aerospace-america-december-2013",
+          "aerospace-america-december-2013.pdf"
+        ],
+        [
+          "November 2015",
+          "2015-11",
+          "aerospace-america-november-2015",
+          "aerospace-america-november-2015.pdf"
+        ],
+        [
+          "November 2016",
+          "2016-11",
+          "aerospace-america-november-2016",
+          "aerospace-america-november-2016.pdf"
+        ],
+        [
+          "November 2017",
+          "2017-11",
+          "aerospace-america-november-2017",
+          "aerospace-america-november-2017.pdf"
+        ],
+        [
+          "February 2019",
+          "2019-02",
+          "aerospace-america-feb-2019",
+          "aerospace-america-feb-2019.pdf"
+        ]
+      ]
     }
   ]
 }
