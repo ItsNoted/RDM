@@ -1395,6 +1395,43 @@ def edit_publication_description(pid: int, update: PublicationDescriptionIn):
     return {'description':description}
 
 
+def discover_catalog_gap(publication, entries):
+    """Count exact catalog rows that a configured source can still add."""
+    normal = lambda name: unicodedata.normalize('NFKC', ' '.join(name.split())).casefold()
+    key = publication['name_key']
+    matches = {entry['url']:entry for entry in entries if normal(entry['name']) == key}
+    if not matches:
+        return None
+    best = None
+    for src in sql('SELECT id,name,url,kind FROM sources WHERE enabled=1 ORDER BY id'):
+        entry = matches.get(src['url'])
+        if not entry or entry['kind'] != src['kind'] or normal(src['name']) != key:
+            continue
+        # Use only issue lists that the source's scan actually consumes. An
+        # estimated total, coverage claim, or search result is not evidence.
+        if src['kind'] == archive_catalog.KIND:
+            urls = {row[2] for row in (*entry['rows'], *entry['special_rows'])}
+        elif src['kind'] == catalog_feed.KIND_V2:
+            curated = curated_source(src['url'])
+            if not curated:
+                continue
+            urls = {issue.url for issue in curated['issues']}
+        elif src['kind'] == nintendo_power.KIND and src['url'] == nintendo_power.URL:
+            urls = {'https://archive.org/details/'+identifiers[0] for _, _, identifiers in nintendo_power.ROWS}
+        else:
+            continue
+        if not urls:
+            continue
+        # issue.url is unique across the library. Those rows cannot be added
+        # by a rescan even if one was previously saved under another source.
+        listed = sql('SELECT COUNT(*) AS n FROM issues WHERE url IN (SELECT value FROM json_each(?))',
+                     (json.dumps(sorted(urls)),), True)['n']
+        missing = len(urls) - listed
+        if missing > 0 and (best is None or missing > best['missing']):
+            best = {'source_id':src['id'],'missing':missing}
+    return best
+
+
 @app.get('/api/state')
 def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     if scope not in SCOPES:
@@ -1420,6 +1457,7 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
         sql('SELECT id,name,name_key,import_category,import_description FROM publications WHERE id=?',(publication_id,)) if publication_id else [])
     entries=tuple(catalog_entries().values()) if publication_id or scope=='source' else ()
     descriptions=publication_descriptions(entries)
+    catalog_gap = discover_catalog_gap(publications[0], entries) if scope=='publication' and publications else None
     for publication in publications:
         key=publication.pop('name_key')
         description=publication.pop('import_description',None) or descriptions.get(key)
@@ -1464,6 +1502,7 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     return dict(**header,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
                 download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
                 issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,source_description=source_description,
+                catalog_gap=catalog_gap,
                 source_categories=source_categories.LABELS,jobs=jobs,root=str(ROOT),public_domain_cutoff=archives.cutoff())
 
 
