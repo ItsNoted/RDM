@@ -460,7 +460,7 @@ def download(jid, iid, dest, event):
                 r.close()
                 raise ValueError('LA84 did not return the exact public PDF.')
         elif src and src['kind']==archive_catalog.KIND:
-            source=archive_catalog.ENTRIES.get(src['url'])
+            source=indexed_archives().get(src['url'])
             if automatic or not source or item['url'] not in source['paths']:
                 raise ValueError('This unverified archive PDF is not available for this download')
             identifier=source['paths'][item['url']]
@@ -879,7 +879,7 @@ def scan(sid):
                            (f"{len(la84_soccer.ISSUES)} publisher-hosted PDF links found",sid))
             return
         if s['kind']==archive_catalog.KIND:
-            entry=archive_catalog.ENTRIES.get(s['url'])
+            entry=indexed_archives().get(s['url'])
             if not entry:
                 raise ValueError('This archive index is not available')
             with connect(DB) as db:
@@ -976,6 +976,7 @@ def scan(sid):
 
 catalog_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed.json',source_categories.LABELS,fetch)
 curated_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed-v2.json',source_categories.LABELS,fetch,version=2)
+archive_updates=catalog_feed.CatalogFeed(DATA/'shared-archive-feed.json',source_categories.LABELS,fetch,version=3)
 BUNDLED_HISTORICAL = catalog_feed.load_bundled_historical(
     BASE/'bundled_historical_magazines.json',source_categories.LABELS,datetime.now(timezone.utc).timestamp())
 BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,FIELD_STREAM_SOURCE,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
@@ -997,6 +998,30 @@ def feed_catalog_items():
             urls.add(url)
             yield entry
 
+def indexed_archives():
+    # A reviewed local archive keeps priority unless the remote entry is a
+    # strict continuation of the same issue set. Never replace local PD proof.
+    entries = dict(archive_catalog.ENTRIES)
+    names = {catalog_feed.name_key(e['name']): url for url, e in entries.items()}
+    other = (*catalog_updates.items(), *curated_updates.items())
+    reserved_names = BUNDLED_NAMES | {catalog_feed.name_key(nintendo_power.NAME), *(catalog_feed.name_key(e['name']) for e in other)}
+    reserved_urls = BUNDLED_URL_KEYS | {catalog_feed.url_key(nintendo_power.URL), *(catalog_feed.url_key(e['url']) for e in other)}
+    for e in archive_updates.items():
+        url = e['url']
+        name = catalog_feed.name_key(e['name'])
+        if names.get(name, url) != url or name in reserved_names or catalog_feed.url_key(url) in reserved_urls:
+            continue
+        old = entries.get(url)
+        if old and (old['public_domain_verified'] or catalog_feed.name_key(old['name']) != name
+                    or not set(old['rows']).issubset(e['rows'])
+                    or not set(old['special_rows']).issubset(e['special_rows'])
+                    or len(old['paths']) >= len(e['paths'])):
+            continue
+        entries[url] = e
+        names[name] = url
+    return entries
+
+
 def catalog_entries():
     entries=dict(SOURCE_PACK_BY_KEY)
     if FIELD_STREAM_SOURCE:
@@ -1006,13 +1031,14 @@ def catalog_entries():
         description=nintendo_power.DESCRIPTION,issue_count=len(nintendo_power.ROWS),
         latest_issue_year=2012,added_on='2026-12-14',checked_on='2026-12-14',
         catalog_batch='2026-12-14T02:35:00Z',starter=False,enabled=True)
-    entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in archive_catalog.ENTRIES.values())
+    archives = indexed_archives()
+    entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in archives.values())
     entries[sha256(la84_soccer.ARCHIVE.encode()).hexdigest()[:24]]=la84_soccer.listing()
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in BUNDLED_HISTORICAL.values())
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x) for x in feed_catalog_items())
     # Keep the exact bundled issue list when a feed also lists a verified run.
     entries.update((sha256(x['url'].encode()).hexdigest()[:24],x)
-                   for x in archive_catalog.ENTRIES.values() if x['public_domain_verified'])
+                   for x in archives.values() if x['public_domain_verified'])
     return entries
 
 def catalog_status():
@@ -1064,6 +1090,7 @@ async def mdm_lifespan(_app):
     if os.environ.get('RDM_CATALOG_AUTO_CHECK','1')!='0':
         catalog_updates.start()
         curated_updates.start(observe_catalog_push)
+        archive_updates.start()
     try:
         yield
     finally:
@@ -1073,6 +1100,7 @@ async def mdm_lifespan(_app):
         daily_scanner.close()
         catalog_updates.close()
         curated_updates.close()
+        archive_updates.close()
 
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
 app.middleware('http')(auth.middleware)

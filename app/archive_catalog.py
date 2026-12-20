@@ -14,7 +14,7 @@ PC_ZONE_HOST = 'www.pixsoriginadventures.co.uk'
 PC_ZONE_FOLDER = re.compile(r'/PCZone/PC Zone (\d{1,3}) \(([^()/]{1,60})\)/', re.ASCII)
 PC_ZONE_FILE = re.compile(r'PC[ _-]*Zone[ _-]*(?:Issue[ _-]*)?0*(\d{1,3})(?!\d)[^/]*\.pdf', re.ASCII | re.IGNORECASE)
 ID = re.compile(r'[A-Za-z0-9_.-]{1,120}')
-STAMP = re.compile(r'(?:18|19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?')
+STAMP = re.compile(r'(?!0000)[0-9]{4}(?:-(?:0[1-9]|1[0-2]))?')
 BATCH_STAMP = re.compile(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
 
 

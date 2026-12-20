@@ -22,6 +22,8 @@ KIND_V2 = 'catalog_issue_index'
 SCANNER_V2 = 'publisher-issue-index-v1'
 KINDS = frozenset({KIND, KIND_V2})
 MAX_BYTES_V2 = 2 * 1024 * 1024
+URL_V3 = 'https://raw.githubusercontent.com/ItsNoted/Reader-Discovery-Manager/main/app/shared_archive_feed.json'
+MAX_BYTES_V3 = 1024 * 1024
 MAX_PDF_URL = 960
 MAX_INDEX_ISSUES = 500
 MAX_INDEX_TOTAL = 10000
@@ -182,7 +184,7 @@ class IndexedIssue(NamedTuple):
     url: str
 
 
-def _index_date(value, max_year, *, min_year=2000):
+def _index_date(value, max_year, *, min_year=1):
     if type(value) is not str or not re.fullmatch(r'[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?',value):
         raise ValueError('Use a year, ISO month, or ISO day for each index issue')
     year = int(value[:4])
@@ -285,7 +287,7 @@ def _index_issues(entry, archive, max_year, *, bundled_historical=False):
                  else _index_date(x['date'],dlarc[1],min_year=dlarc[0]) if dlarc
                  else _index_date(x['date'],1917,min_year=1911) if archive==MASSES_ARCHIVE
                  else _index_date(x['date'],int(mia[1][:4]),min_year=int(mia[0][:4])) if mia
-                 else _index_date(x['date'],max_year,min_year=1895 if archive==FIELD_STREAM_ARCHIVE else 2000))
+                 else _index_date(x['date'], max_year, min_year=1895 if archive == FIELD_STREAM_ARCHIVE else 1))
         url = x['url']
         if dlarc:
             identifier, filename = dlarc_parts(archive,url)
@@ -343,7 +345,72 @@ def _index_issues(entry, archive, max_year, *, bundled_historical=False):
         raise ValueError('Curated source latest issue year must match its index')
     return tuple(items),links
 
+def _validate_shared_archive(blob, categories, now):
+    """Remote archive data is manual-download only; it cannot grant rights or add external hosts."""
+    import archive_catalog
+    raw = _json(blob, MAX_BYTES_V3)
+    if (type(raw) is not dict or set(raw) != {'schema_version', 'revision', 'entries'}
+            or type(raw['schema_version']) is not int or raw['schema_version'] != 3
+            or type(raw['revision']) is not int or not 0 <= raw['revision'] <= 2_147_483_647
+            or type(raw['entries']) is not list or len(raw['entries']) > 200
+            or (not raw['revision'] and raw['entries'])):
+        raise ValueError('Invalid shared archive feed')
+    utc = _utc(now)
+    total = 0
+    names = set()
+    paths = set()
+    mandatory = {'name', 'item', 'category', 'description', 'latest_issue_year', 'catalog_batch', 'issues'}
+    for entry in raw['entries']:
+        if (type(entry) is not dict or set(entry) - {'specials'} != mandatory
+                or type(entry['item']) is not str or not archive_catalog.ID.fullmatch(entry['item'])
+                or entry['item'] in archive_catalog.EXTERNAL_SOURCE_URLS
+                or type(entry['category']) is not str or entry['category'] not in categories
+                or type(entry['latest_issue_year']) is not int
+                or type(entry['catalog_batch']) is not str or not STAMP.fullmatch(entry['catalog_batch'])):
+            raise ValueError('Invalid shared archive entry')
+        name = name_key(_plain(entry['name'], 1, 100))
+        _plain(entry['description'], 1, 360)
+        batch = datetime.fromisoformat(entry['catalog_batch'].replace('Z', '+00:00'))
+        if name in names or batch > utc + timedelta(days=1):
+            raise ValueError('Duplicate archive name or invalid listing date')
+        names.add(name)
+        regs, extras = entry['issues'], entry.get('specials', [])
+        if (type(regs) is not list or not 5 <= len(regs) <= 700
+                or type(extras) is not list or len(extras) > 100):
+            raise ValueError('Shared archive issue limit exceeded')
+        total += len(regs) + len(extras)
+        if total > 6000:
+            raise ValueError('Shared archive feed issue budget exceeded')
+        issues = set()
+        years = set()
+        for issue in (*regs, *extras):
+            if type(issue) is not list or len(issue) != 4 or not all(type(v) is str for v in issue):
+                raise ValueError('Invalid archive issue row')
+            title, stamp, item, filename = issue
+            _plain(title, 1, 150)
+            if stamp:
+                _index_date(stamp, utc.year + 1)
+            if len(stamp) == 10 or not filename or not filename.lower().endswith('.pdf') or any(
+                    ch in '#\\%?' or unicodedata.category(ch) in {'Cc', 'Cf', 'Cs'} for ch in filename):
+                raise ValueError('Use a direct public Internet Archive PDF and year or month')
+            path, identity = (item.casefold(), filename), (name_key(title), stamp)
+            if path in paths or identity in issues:
+                raise ValueError('Duplicate shared archive issue or file')
+            paths.add(path)
+            issues.add(identity)
+            if stamp:
+                years.add(int(stamp[:4]))
+        if not years or entry['latest_issue_year'] != max(years):
+            raise ValueError('Shared archive latest issue year does not match its dates')
+    indexed = archive_catalog.index(raw['entries'])
+    if any(e['public_domain_verified'] or e['mirror_urls'] for e in indexed.values()):
+        raise ValueError('Remote archive entries cannot set rights or external URLs')
+    return raw, tuple(indexed.values())
+
+
 def validate(blob, categories, now, version=SCHEMA_VERSION, *, _bundled_historical=False):
+    if version == 3 and not _bundled_historical:
+        return _validate_shared_archive(blob, categories, now)
     raw = _json(blob,MAX_BYTES_V2 if version==2 else MAX_BYTES)
     if (type(raw) is not dict or set(raw) != {'schema_version','revision','entries'}
             or type(raw['schema_version']) is not int or raw['schema_version'] != version
@@ -371,7 +438,7 @@ def validate(blob, categories, now, version=SCHEMA_VERSION, *, _bundled_historic
                 or type(x['category']) is not str or x['category'] not in categories
                 or type(x['scanner']) is not str or (not curated and x['scanner'] != SCANNER)
                 or type(x['issue_count']) is not int or not 1 <= x['issue_count'] <= 100_000
-                or type(x['latest_issue_year']) is not int or not 1700 <= x['latest_issue_year'] <= utc.year+1
+                or type(x['latest_issue_year']) is not int or not (1 if curated else 1700) <= x['latest_issue_year'] <= utc.year+1
                 or type(x['checked_on']) is not str or not re.fullmatch(r'20\d{2}-\d{2}-\d{2}',x['checked_on'])
                 or type(x['catalog_batch']) is not str or not STAMP.fullmatch(x['catalog_batch'])):
             raise ValueError('Invalid or duplicate catalog entry')
@@ -436,11 +503,11 @@ def scan(doc, source, issue, issue_date):
 
 class CatalogFeed:
     def __init__(self, path, categories, fetch, clock=time.time, *, version=SCHEMA_VERSION):
-        if version not in (SCHEMA_VERSION,2):
+        if version not in (SCHEMA_VERSION, 2, 3):
             raise ValueError('Unsupported catalog feed schema')
         self.version = version
-        self.url = URL_V2 if version==2 else URL
-        self.max_bytes = MAX_BYTES_V2 if version==2 else MAX_BYTES
+        self.url = {1: URL, 2: URL_V2, 3: URL_V3}[version]
+        self.max_bytes = {1: MAX_BYTES, 2: MAX_BYTES_V2, 3: MAX_BYTES_V3}[version]
         self.path = path
         self.categories = frozenset(categories)
         self.fetch = fetch
@@ -532,7 +599,7 @@ class CatalogFeed:
                 attempt,success,failed = self._attempt,self._success,self._failed
                 old = self._feed
             # The shared curated worker keeps the bell current without extra client requests.
-            freshness = CURATED_FRESHNESS if self.version == 2 else DAILY
+            freshness = CURATED_FRESHNESS if self.version in (2, 3) else DAILY
             interval = MANUAL_COOLDOWN if force else RETRY if failed else freshness
             if attempt is not None and now-attempt < interval:
                 return 'unchanged'
