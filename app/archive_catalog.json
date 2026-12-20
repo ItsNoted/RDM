@@ -14391,5 +14391,333 @@
       "Home_Power_Magazine_094.PDF"
     ]
   ]
+},
+{
+  "name": "Linux User & Developer",
+  "item": "linux-user-developer-2018",
+  "category": "Computing & Gaming",
+  "description": "UK magazine about Linux, free software and development. Includes all ten original 2018 issues, #187–196, ending with the magazine’s final issue. Internet Archive rights are unverified.",
+  "latest_issue_year": 2018,
+  "catalog_batch": "2026-12-20T00:47:00Z",
+  "issues": [
+    [
+      "Issue #187",
+      "2018-01",
+      "linux-user-developer-2018",
+      "LU&D 187 [2018].pdf"
+    ],
+    [
+      "Issue #188",
+      "2018-02",
+      "linux-user-developer-2018",
+      "LU&D 188 [2018].pdf"
+    ],
+    [
+      "Issue #189",
+      "2018-03",
+      "linux-user-developer-2018",
+      "LU&D 189 [2018].pdf"
+    ],
+    [
+      "Issue #190",
+      "2018-04",
+      "linux-user-developer-2018",
+      "LU&D 190 [2018].pdf"
+    ],
+    [
+      "Issue #191",
+      "2018-05",
+      "linux-user-developer-2018",
+      "LU&D 191 [2018].pdf"
+    ],
+    [
+      "Issue #192",
+      "2018-06",
+      "linux-user-developer-2018",
+      "LU&D 192 [2018].pdf"
+    ],
+    [
+      "Issue #193",
+      "2018-07",
+      "linux-user-developer-2018",
+      "LU&D 193 [2018].pdf"
+    ],
+    [
+      "Issue #194",
+      "2018-07",
+      "linux-user-developer-2018",
+      "LU&D 194 [2018].pdf"
+    ],
+    [
+      "Issue #195",
+      "2018-08",
+      "linux-user-developer-2018",
+      "LU&D 195 [2018].pdf"
+    ],
+    [
+      "Issue #196",
+      "2018-09",
+      "linux-user-developer-2018",
+      "LU&D 196 [2018] (last issue).pdf"
+    ]
+  ]
+},
+{
+  "name": "Woodsmith",
+  "item": "woodsmith-vol-15-087",
+  "category": "Business & Trades",
+  "description": "American woodworking magazine covering workshop techniques, jigs and furniture plans. A verified selection of 38 numbered issues from 1982 to 2025, with gaps, and three optional standalone specials. Internet Archive rights are unverified.",
+  "latest_issue_year": 2025,
+  "catalog_batch": "2026-12-20T00:49:00Z",
+  "issues": [
+    [
+      "Issue #23",
+      "1982-09",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 04 - 023 - (Sep) 1982_.pdf"
+    ],
+    [
+      "Issue #24",
+      "1982-11",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 04 - 024.pdf"
+    ],
+    [
+      "Issue #25",
+      "1983-01",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 05 - 025.pdf"
+    ],
+    [
+      "Issue #26",
+      "1983-03",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 05 - 026.pdf"
+    ],
+    [
+      "Issue #28",
+      "",
+      "woodsmith-no-28",
+      "Woodsmith-No28.pdf"
+    ],
+    [
+      "Issue #29",
+      "1983-09",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 05 - 029.pdf"
+    ],
+    [
+      "Issue #30",
+      "1983-11",
+      "woodsmith-no-30",
+      "Woodsmith-No30.pdf"
+    ],
+    [
+      "Issue #31",
+      "1984-01",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 06 - 031.pdf"
+    ],
+    [
+      "Issue #32",
+      "1984-03",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 06 - 032.pdf"
+    ],
+    [
+      "Issue #35",
+      "1984",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 06 - 035 - (Sep) 1984_.pdf"
+    ],
+    [
+      "Issue #44",
+      "1986-04",
+      "WoodsmithMag",
+      "Woodsmith mag/media/pdf/44.pdf"
+    ],
+    [
+      "Issue #67",
+      "1990-02",
+      "WoodsmithMag",
+      "Woodsmith mag/media/pdf/67.pdf"
+    ],
+    [
+      "Issue #74",
+      "1991-04",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 13 - 074.pdf"
+    ],
+    [
+      "Issue #82",
+      "1992-08",
+      "woodsmith-no-82",
+      "Woodsmith-No82.pdf"
+    ],
+    [
+      "Issue #87",
+      "1993-06",
+      "woodsmith-vol-15-no-87",
+      "Woodsmith-Vol15No87.pdf"
+    ],
+    [
+      "Issue #90",
+      "1993-12",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 16 - 090.pdf"
+    ],
+    [
+      "Issue #95",
+      "1994-10",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 16 - 095.pdf"
+    ],
+    [
+      "Issue #101",
+      "1995-10",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 17 - 101 - (Okt) 1995_.pdf"
+    ],
+    [
+      "Issue #103",
+      "1996-02",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 18 - 103 - (Feb) 1996_.pdf"
+    ],
+    [
+      "Issue #104",
+      "1996",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 18 - 104.pdf"
+    ],
+    [
+      "Issue #108",
+      "1996-12",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 18 - 108 - (Dec) 1996_.pdf"
+    ],
+    [
+      "Issue #112",
+      "1997-08",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 19 - 112 - (Aug) 1997_.pdf"
+    ],
+    [
+      "Issue #115",
+      "1998-02",
+      "woodsmith-vol-20-no-115",
+      "Woodsmith-Vol20No115.pdf"
+    ],
+    [
+      "Issue #141",
+      "2002-06",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 24 - 141.pdf"
+    ],
+    [
+      "Issue #172",
+      "2007-08",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 29 - 172 - (Aug-Sep) 2007_.pdf"
+    ],
+    [
+      "Issue #192",
+      "2010",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 32 - 192.pdf"
+    ],
+    [
+      "Issue #215",
+      "2014-10",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 36 - 215 - (Okt-Nov)2014_.pdf"
+    ],
+    [
+      "Issue #216",
+      "",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 36 - 216 - (Dec-Jan)2015_.pdf"
+    ],
+    [
+      "Issue #217",
+      "2015-02",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 37 - 217 - (Feb-Mar)2015_.pdf"
+    ],
+    [
+      "Issue #218",
+      "2015",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 37 - 218.pdf"
+    ],
+    [
+      "Issue #219",
+      "2015-06",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 37 - 219 - (Jun-Jul)2015_.pdf"
+    ],
+    [
+      "Issue #220",
+      "2015-08",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 37 - 220 - (Aug-Sep)2015_.pdf"
+    ],
+    [
+      "Issue #221",
+      "2015",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 37 - 221.pdf"
+    ],
+    [
+      "Issue #222",
+      "2015",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 37 - 222.pdf"
+    ],
+    [
+      "Issue #240",
+      "2018",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 40 - 240.pdf"
+    ],
+    [
+      "Issue #278",
+      "2025-04",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 47 - 278 AprilMay 2025_.pdf"
+    ],
+    [
+      "Issue #279",
+      "2025-06",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 47 - 279 06.07 2025_.pdf"
+    ],
+    [
+      "Issue #281",
+      "2025-10",
+      "woodsmith-vol-15-087",
+      "Woodsmith Vol 47 - 281 10.11 2025_.pdf"
+    ]
+  ],
+  "specials": [
+    [
+      "Special: The Best of Woodsmith Shop",
+      "2017",
+      "woodsmith-vol-15-087",
+      "Woodsmith 2017 The Best Of Woodsmith Shop.pdf"
+    ],
+    [
+      "Special: Must-Have Hand Tools",
+      "2018",
+      "woodsmith-vol-15-087",
+      "Woodsmith 2018 Must Have Hand Tools.pdf"
+    ],
+    [
+      "Special: Shop Projects & Storage Ideas",
+      "2025",
+      "woodsmith-vol-15-087",
+      "Woodsmith 2025 Shop Projects & Storage Ideas.pdf"
+    ]
+  ]
 }
 ]
