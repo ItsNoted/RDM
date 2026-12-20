@@ -131,6 +131,13 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 .pub-heading{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding-bottom:.72rem;border-bottom:1px solid var(--line)}
 .pub-heading h1{font-size:clamp(1.65rem,3.5vw,2.3rem);letter-spacing:-.045em;line-height:1.13;margin:0;overflow-wrap:anywhere}
 .pub-heading p{margin:.27rem 0 0;color:#a0afb4;font-size:.83rem}
+.title-bulk-dialog{width:min(390px,calc(100% - 32px));max-height:calc(100% - 32px);padding:1.15rem 1.25rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:15px;box-shadow:0 20px 65px #0009}
+.title-bulk-dialog::backdrop{background:#090e13b8}
+.title-bulk-dialog h2{margin:0;font-size:1.24rem;letter-spacing:-.02em;line-height:1.3}
+.title-bulk-dialog p{margin:.55rem 0 1.07rem;color:#abb9bd;line-height:1.55}
+.title-bulk-actions{display:flex;justify-content:flex-end;gap:.55rem;flex-wrap:wrap}
+.title-bulk-actions button{min-height:44px}
+.title-bulk-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pub-catalog-note{margin:.65rem 0 .2rem;font-size:.83rem;line-height:1.5;color:#c2d0d3}
 .pub-catalog-note a{margin-inline-start:.28rem;color:var(--accent);text-underline-offset:.16em}
 .pub-heading button{white-space:nowrap;padding:6px 11px;min-height:36px;font-size:.84rem}
