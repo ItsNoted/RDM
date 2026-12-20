@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: sync verified Woodsmith archives and accept older issue dates.
+# Release checkpoint: surface exact unlisted catalog issues in Discover.
 
 on:
   workflow_dispatch:

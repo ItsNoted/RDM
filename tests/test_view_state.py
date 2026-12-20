@@ -123,3 +123,45 @@ class ViewState(TestCase):
             self.assertFalse(result['source_description'])
             self.assertNotIn('description',result['source_titles'][0])
             self.assertEqual(result['source_titles'][1]['description'],entry['description'])
+
+    def test_discover_catalog_gap_reconciles_actual_issue_ids(self):
+        for publication, identifier, known_count in (
+                ('Judge', 'fixture-judge', 23), ('Harper’s Bazar', 'fixture-bazar', 25)):
+            with self.subTest(publication=publication):
+                # Private archive overlays vary across installations. Use
+                # local synthetic rows of the same size, not a network scan.
+                fixtures=m.archive_catalog.index([dict(
+                    name=publication,item=identifier,category='History & Culture',
+                    description='Fixture only.',latest_issue_year=1894,
+                    issues=[[f'Issue {n}','1894-01',f'{identifier}-{n}',f'{n}.pdf']
+                            for n in range(known_count)])])
+                entry=next(iter(fixtures.values()))
+                self.enterContext(patch.object(
+                    m.archive_catalog,'ENTRIES',{**m.archive_catalog.ENTRIES,**fixtures}))
+                sid=m.source(publication,entry['url'],entry['kind'],entry['category'])
+                mapped = entry['rows']
+                for title,stamp,pdf,page in mapped[:5]:
+                    m.issue(sid,publication,title,stamp,pdf,page=page)
+                # An unrelated edition under the same title doesn't reduce the
+                # missing count, and an existing catalog URL is already listed
+                # no matter which enabled source originally supplied it.
+                self.add(self.other,publication,6 if publication=='Judge' else 7,'1900')
+                pid=m.sql('SELECT publication_id FROM issues WHERE source_id=?',(sid,),True)['publication_id']
+                with signed_in() as client:
+                    def state(scope='publication'):
+                        response=client.get('/api/state',params={'scope':scope,'item':pid})
+                        self.assertEqual(response.status_code,200)
+                        return response.json()
+                    self.assertEqual(state()['catalog_gap'],{'source_id':sid,'missing':known_count-5})
+                    self.assertIsNone(state('library')['catalog_gap'])
+                    title,stamp,pdf,page=mapped[5]
+                    m.issue(self.other,publication,title,stamp,pdf,page=page)
+                    self.assertEqual(state()['catalog_gap'],{'source_id':sid,'missing':known_count-6})
+                    m.sql('UPDATE sources SET enabled=0 WHERE id=?',(sid,))
+                    self.assertIsNone(state()['catalog_gap'])
+                    m.sql('UPDATE sources SET enabled=1 WHERE id=?',(sid,))
+                    m.scan(sid)
+                    after=state()
+                    self.assertIsNone(after['catalog_gap'])
+                    self.assertEqual(len(after['issues']),known_count+1)
+                    self.assertFalse(any(issue['downloaded'] for issue in after['issues']))

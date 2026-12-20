@@ -284,11 +284,17 @@ function pubIssueAction(i){
  if(i.catalog_only)return action('/issues/'+i.id+'/pdf','attach','Attach PDF');
  return '<button type="button" class="pub-text-action" aria-label="'+e('Download '+i.title)+'" data-inline-download="'+i.id+'" onclick="queueInlineIssue(this)">'+pubIcon('download')+'<span>Download</span></button>';
 }
+function publicationCatalogNotice(gap){
+ if(!gap||!Number.isSafeInteger(gap.missing)||gap.missing<1||!Number.isSafeInteger(gap.source_id)||gap.source_id<1)return '';
+ const count=gap.missing;
+ return count.toLocaleString()+' more '+(count===1?'issue':'issues')+' in the catalog. <a href="/admin/sources/'+gap.source_id+'">Scan source</a>';
+}
 function publicationView(p){
  const archived=root==='public-domain';
  const years=archived?Array.from(new Set(data.issues.filter(i=>i.publication_id===id&&i.rights&&/^(?:18|19|20)\d{2}/.test(i.date)).map(i=>Math.floor(Number(i.date.slice(0,4))/10)*10))).sort((a,b)=>b-a):[];
  const options=years.length?'<select id="decade" aria-label="Issue decade"><option value="">All decades</option>'+years.map(y=>'<option value="'+y+'">'+y+'s</option>').join('')+'</select>':'';
  return '<div class="publication-page"><a class="pub-back" href="'+base+'">← '+(archived?'Public domain':'Discover magazines')+'</a><div class="pub-heading"><div><h1>' +e(p.name)+'</h1>'+publicationDescription(p)+'<p id="pubSummary"></p></div>'+(recentOnly?'<a href="/discover/'+id+'">Show all issues <span aria-hidden="true">›</span></a>':'<button type="button" class="pub-text-action pub-bulk" id="titleBulk" onclick="bulk(this)">'+pubIcon('download')+'<span>Download All</span></button>')+'</div>'+
+ (root==='discover'?'<p id="publicationCatalogNotice" class="pub-catalog-note" hidden></p>':'')+
  '<div class="pub-toolbar"><input type="search" class="search" id="search" aria-label="Search this title" placeholder="Search issues or PDF text…" value="'+e(query)+'">'+options+
  '<select id="sort" aria-label="Sort issues"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><h2 id="resultTitle" class="pub-result" hidden></h2><div id="gaps"></div><ul id="cards" class="pub-issues" aria-label="Issues"></ul></div>';
 }
@@ -298,6 +304,8 @@ function publicationIssue(i,art){
  return '<li><a class="pub-art" href="'+href+'" tabindex="-1" aria-hidden="true">'+(picture?libraryCover(i,i.title,true):art?'<span class="library-thumb">'+icon+'</span>':icon)+'</a><div class="pub-info"><a href="'+href+'" class="pub-issue-title">'+e(i.title)+'</a><div class="pub-info-line">'+(i.date&&!i.title.includes(i.date)?'<span>'+e(i.date)+'</span>':'')+tags(i)+'</div></div><div class="pub-action">'+pubIssueAction(i)+'</div></li>';
 }
 function renderPublicationIssues(list){
+ const notice=$('#publicationCatalogNotice');
+ if(notice){const html=publicationCatalogNotice(data.catalog_gap);if(notice.innerHTML!==html)notice.innerHTML=html;notice.hidden=!html;}
  const items=data.issues.filter(i=>i.publication_id===id&&(root==='public-domain'?!!i.rights:!i.rights));
  const saved=items.filter(i=>i.downloaded), art=items.length>0&&items.filter(i=>i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image)).length*2>=items.length;
  $('#pubSummary').textContent=items.length+' '+(items.length===1?'issue':'issues')+' · '+saved.length+' saved'+(saved.length?' · '+fmt(saved.reduce((n,i)=>n+(i.size||0),0)):'')+(root==='public-domain'?' · Public domain':'');
