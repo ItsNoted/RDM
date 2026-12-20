@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 15,
+  "revision": 16,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -22219,6 +22219,149 @@
           "title": "July 2015",
           "date": "2015-07",
           "url": "https://www.nag.co.za/wp-content/archives/2015/007NAG%20July%202015.pdf"
+        }
+      ]
+    },
+    {
+      "name": "MAPS Bulletin",
+      "url": "https://maps.org/maps-bulletin/",
+      "category": "Science & Technology",
+      "description": "Bulletin from the Multidisciplinary Association for Psychedelic Studies, covering research and the organization’s activities. Selected complete publisher PDFs from 2000 to 2025, with gaps. Explicit special editions and annual reports are optional extras.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 26,
+      "checked_on": "2026-12-19",
+      "latest_issue_year": 2025,
+      "catalog_batch": "2026-12-20T00:04:00Z",
+      "issues": [
+        {
+          "title": "Volume 10, Issue 3",
+          "date": "2000",
+          "url": "https://maps.org/wp-content/uploads/2000/09/v10n3.pdf"
+        },
+        {
+          "title": "Volume 11, Issue 2",
+          "date": "2001",
+          "url": "https://maps.org/wp-content/uploads/2001/03/v11n2.pdf"
+        },
+        {
+          "title": "Volume 15, Issue 2",
+          "date": "2005",
+          "url": "https://maps.org/news-letters/v15n2/v15n2.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 18, Issue 1 (Special edition)",
+          "date": "2008",
+          "url": "https://maps.org/wp-content/uploads/2008/07/v18n1_maps_bulletin_spring_2008.pdf"
+        },
+        {
+          "title": "Volume 18, Issue 2",
+          "date": "2008",
+          "url": "https://maps.org/wp-content/uploads/2008/07/v18n2.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 20, Issue 3 (Annual report)",
+          "date": "2010",
+          "url": "https://maps.org/wp-content/uploads/2010/01/v20n3.pdf"
+        },
+        {
+          "title": "Volume 20, Issue 2",
+          "date": "2010",
+          "url": "https://maps.org/wp-content/uploads/2010/08/v20n2-bulletin_full.pdf"
+        },
+        {
+          "title": "Volume 23, Issue 2",
+          "date": "2013",
+          "url": "https://maps.org/wp-content/uploads/2013/08/v23n2.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 24, Issue 1 (Special edition)",
+          "date": "2014",
+          "url": "https://maps.org/wp-content/uploads/2014/06/v24n1_full.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 24, Issue 3 (Annual report)",
+          "date": "2014",
+          "url": "https://maps.org/wp-content/uploads/2014/12/v24n3.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 25, Issue 1 (Special edition)",
+          "date": "2015",
+          "url": "https://maps.org/wp-content/uploads/2015/05/v25n1_full.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 25, Issue 3 (Annual report)",
+          "date": "2015",
+          "url": "https://maps.org/wp-content/uploads/2015/11/v25n3_full.pdf"
+        },
+        {
+          "title": "Volume 25, Issue 2",
+          "date": "2015",
+          "url": "https://maps.org/wp-content/uploads/2015/10/v25n2_full.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 26, Issue 1 (Special edition)",
+          "date": "2016",
+          "url": "https://maps.org/wp-content/uploads/2016/03/v26n1_full.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 26, Issue 3 (Annual report)",
+          "date": "2016",
+          "url": "https://maps.org/wp-content/uploads/2016/11/v26n3_full.pdf"
+        },
+        {
+          "title": "Volume 26, Issue 2",
+          "date": "2016",
+          "url": "https://maps.org/wp-content/uploads/2016/08/v26n2_full.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 27, Issue 1 (Special edition)",
+          "date": "2017",
+          "url": "https://maps.org/wp-content/uploads/2017/04/v27n1_full.pdf"
+        },
+        {
+          "title": "Optional extra: Volume 28, Issue 1 (Special edition)",
+          "date": "2018",
+          "url": "https://maps.org/wp-content/uploads/2018/06/SpringBulletin2018web.pdf"
+        },
+        {
+          "title": "Volume 30, Issue 3",
+          "date": "2020",
+          "url": "https://maps.org/wp-content/uploads/2020/12/MAPS-Bulletin-v30n03-2020-Autumn.pdf"
+        },
+        {
+          "title": "Volume 31, Issue 1",
+          "date": "2021",
+          "url": "https://maps.org/wp-content/uploads/2021/03/v31n1-Full.pdf"
+        },
+        {
+          "title": "Volume 31, Issue 2",
+          "date": "2021",
+          "url": "https://maps.org/wp-content/uploads/2021/08/MAPS-Bulletin-v31n2.pdf"
+        },
+        {
+          "title": "Volume 31, Issue 3",
+          "date": "2021",
+          "url": "https://maps.org/wp-content/uploads/2021/12/MAPS-Bulletin-Vol-21-No-3-Final.pdf"
+        },
+        {
+          "title": "Volume 32, Issue 1",
+          "date": "2022",
+          "url": "https://maps.org/wp-content/uploads/2022/06/MAPS-Bulletin-XXXII1.pdf"
+        },
+        {
+          "title": "Volume 32, Issue 2",
+          "date": "2022",
+          "url": "https://maps.org/wp-content/uploads/2022/10/MAPS-Bulletin-XXXII2-V1b.pdf"
+        },
+        {
+          "title": "Volume 34, Issue 1",
+          "date": "2024",
+          "url": "https://maps.org/wp-content/uploads/2024/04/2024_Bulletin_Vol34.pdf"
+        },
+        {
+          "title": "Volume 35",
+          "date": "2025",
+          "url": "https://maps.org/wp-content/uploads/2025/02/Full-Bulletin-2025-Vol-35.pdf"
         }
       ]
     }
