@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 16,
+  "revision": 17,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -22362,6 +22362,72 @@
           "title": "Volume 35",
           "date": "2025",
           "url": "https://maps.org/wp-content/uploads/2025/02/Full-Bulletin-2025-Vol-35.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Linux User & Developer",
+      "url": "https://archive.org/details/linux-user-developer-2018",
+      "category": "Computing & Gaming",
+      "description": "UK magazine about Linux, free software and development. Includes all ten original 2018 issues, #187–196, ending with the magazine’s final issue. Internet Archive rights are unverified.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 10,
+      "checked_on": "2026-12-20",
+      "latest_issue_year": 2018,
+      "catalog_batch": "2026-12-20T00:47:00Z",
+      "pdf_hosts": [
+        "ia800603.us.archive.org"
+      ],
+      "issues": [
+        {
+          "title": "Issue #187",
+          "date": "2018-01",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20187%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #188",
+          "date": "2018-02",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20188%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #189",
+          "date": "2018-03",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20189%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #190",
+          "date": "2018-04",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20190%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #191",
+          "date": "2018-05",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20191%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #192",
+          "date": "2018-06",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20192%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #193",
+          "date": "2018-07",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20193%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #194",
+          "date": "2018-07",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20194%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #195",
+          "date": "2018-08",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20195%20%5B2018%5D.pdf"
+        },
+        {
+          "title": "Issue #196",
+          "date": "2018-09",
+          "url": "https://ia800603.us.archive.org/34/items/linux-user-developer-2018/LU&D%20196%20%5B2018%5D%20(last%20issue).pdf"
         }
       ]
     }
