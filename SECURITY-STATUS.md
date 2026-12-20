@@ -1,9 +1,9 @@
 # Security status
 
-**Checked:** 2026-12-19 (Eastern)
+**Checked:** 2026-12-20 (Eastern)
 
-**Revision reviewed:** `main@dba3cc766eb35f5a1546232eb9342ad867a98f2b`
+**Revision reviewed:** `main@f9d4554be19729a9880c1f2d8470b5e59fb98b2f`
 
-Gitleaks scanned 252 reachable commits; the three rule matches were historical shared URLs or a SQL string, not confirmed embedded credentials. Semgrep checked 100 files and flagged patterns for review. Trivy checked the pinned direct requirements and the exact published image. The image had six pip advisories.
+Gitleaks scanned 331 reachable commits and found the same three historical pattern matches previously reviewed, with no new candidates. Semgrep scanned 102 files and produced 18 rule matches for review. The flagged contribution workflow checks out the trusted base and parses submitted JSON as data. Trivy found no advisories in the nine direct pinned Python dependencies or the 48 Python packages in the most recent published image (`62fe419660d8bb69353da0d6ce3d03ac2d56cb6f`). The two later source changes are catalog data files and were included in the source scan; no image exists for that later revision. The published base had 236 Debian advisory entries with no fixed version listed by the refreshed database.
 
-[PR #187](https://github.com/ItsNoted/RDM/pull/187) merged as `90f859907d59400e62fd155d159e2ed861de41c8`. The build now uses a patched installer and removes it before shipping. All 191 isolated regression tests passed, and the candidate image had no Python advisories across 48 packages. The Debian scan reported 236 upstream advisory entries with no listed fixed version. No running instance was changed.
+No application patch was confirmed in this review. No running instance was changed or deployed.
