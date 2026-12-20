@@ -184,7 +184,7 @@ class IndexedIssue(NamedTuple):
     url: str
 
 
-def _index_date(value, max_year, *, min_year=1700):
+def _index_date(value, max_year, *, min_year=1):
     if type(value) is not str or not re.fullmatch(r'[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?',value):
         raise ValueError('Use a year, ISO month, or ISO day for each index issue')
     year = int(value[:4])
@@ -287,7 +287,7 @@ def _index_issues(entry, archive, max_year, *, bundled_historical=False):
                  else _index_date(x['date'],dlarc[1],min_year=dlarc[0]) if dlarc
                  else _index_date(x['date'],1917,min_year=1911) if archive==MASSES_ARCHIVE
                  else _index_date(x['date'],int(mia[1][:4]),min_year=int(mia[0][:4])) if mia
-                 else _index_date(x['date'], max_year, min_year=1895 if archive == FIELD_STREAM_ARCHIVE else 1700))
+                 else _index_date(x['date'], max_year, min_year=1895 if archive == FIELD_STREAM_ARCHIVE else 1))
         url = x['url']
         if dlarc:
             identifier, filename = dlarc_parts(archive,url)
@@ -389,7 +389,7 @@ def _validate_shared_archive(blob, categories, now):
             title, stamp, item, filename = issue
             _plain(title, 1, 150)
             if stamp:
-                _index_date(stamp, min(utc.year + 1, 2099), min_year=1800)
+                _index_date(stamp, utc.year + 1)
             if len(stamp) == 10 or not filename or not filename.lower().endswith('.pdf') or any(
                     ch in '#\\%?' or unicodedata.category(ch) in {'Cc', 'Cf', 'Cs'} for ch in filename):
                 raise ValueError('Use a direct public Internet Archive PDF and year or month')
@@ -438,7 +438,7 @@ def validate(blob, categories, now, version=SCHEMA_VERSION, *, _bundled_historic
                 or type(x['category']) is not str or x['category'] not in categories
                 or type(x['scanner']) is not str or (not curated and x['scanner'] != SCANNER)
                 or type(x['issue_count']) is not int or not 1 <= x['issue_count'] <= 100_000
-                or type(x['latest_issue_year']) is not int or not 1700 <= x['latest_issue_year'] <= utc.year+1
+                or type(x['latest_issue_year']) is not int or not (1 if curated else 1700) <= x['latest_issue_year'] <= utc.year+1
                 or type(x['checked_on']) is not str or not re.fullmatch(r'20\d{2}-\d{2}-\d{2}',x['checked_on'])
                 or type(x['catalog_batch']) is not str or not STAMP.fullmatch(x['catalog_batch'])):
             raise ValueError('Invalid or duplicate catalog entry')
