@@ -182,7 +182,7 @@ class IndexedIssue(NamedTuple):
     url: str
 
 
-def _index_date(value, max_year, *, min_year=2000):
+def _index_date(value, max_year, *, min_year=1700):
     if type(value) is not str or not re.fullmatch(r'[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?',value):
         raise ValueError('Use a year, ISO month, or ISO day for each index issue')
     year = int(value[:4])
@@ -285,7 +285,7 @@ def _index_issues(entry, archive, max_year, *, bundled_historical=False):
                  else _index_date(x['date'],dlarc[1],min_year=dlarc[0]) if dlarc
                  else _index_date(x['date'],1917,min_year=1911) if archive==MASSES_ARCHIVE
                  else _index_date(x['date'],int(mia[1][:4]),min_year=int(mia[0][:4])) if mia
-                 else _index_date(x['date'],max_year,min_year=1895 if archive==FIELD_STREAM_ARCHIVE else 2000))
+                 else _index_date(x['date'], max_year, min_year=1895 if archive == FIELD_STREAM_ARCHIVE else 1700))
         url = x['url']
         if dlarc:
             identifier, filename = dlarc_parts(archive,url)
