@@ -960,7 +960,7 @@ function gapNotice(list){
  const gaps=[];for(let n=nums[0];n<nums.at(-1)&&gaps.length<20;n++){if(n-nums[0]>10000)break;if(!nums.includes(n))gaps.push(n)}
  return gaps.length?`<p class="small">Possible issue-number gaps in this view: ${gaps.join(', ')}${gaps.length===20?' …':''}. Numbering may restart by volume; archive completeness is not guaranteed.</p>`:'';
 }
-let bulkPending=false;
+let bulkPending=false,bulkConfirming=false;
 function titleDownloadable(){
   if(!id || !['discover','public-domain'].includes(root)) return [];
   const queued=new Set(data.jobs.filter(active).map(j=>j.issue_id));
@@ -974,16 +974,52 @@ function syncTitleBulk(){
   (button.querySelector('span')||button).textContent=bulkPending?'Queuing…':'Download All'+(n?' ('+n+')':'');
   button.title=n?'Queues newest first, one download at a time':'No more downloadable issues for this title';
 }
+function confirmTitleBulk(count,button){
+  const dialog=document.createElement('dialog');
+  if(typeof dialog.showModal!=='function'){
+    toast('This browser can’t show the download confirmation. Download issues individually.');
+    return Promise.resolve(false);
+  }
+  const n=count.toLocaleString(), issue=count===1?'issue':'issues', download=count===1?'download':'downloads';
+  dialog.className='title-bulk-dialog';
+  dialog.setAttribute('aria-labelledby','title-bulk-heading');
+  dialog.setAttribute('aria-describedby','title-bulk-description');
+  dialog.innerHTML='<form method="dialog"><h2 id="title-bulk-heading">Download '+n+' '+issue+'?</h2>'+
+    '<p id="title-bulk-description">Already downloaded or queued issues and optional extras are skipped. This includes issues outside your current filters.</p>'+
+    '<div class="title-bulk-actions"><button value="cancel" autofocus>Cancel</button>'+
+    '<button class="primary" value="queue">Queue '+n+' '+download+'</button></div></form>';
+  return new Promise(resolve=>{
+    dialog.addEventListener('close',()=>{
+      const accepted=dialog.returnValue==='queue';
+      dialog.remove();
+      if(button.isConnected)button.focus({preventScroll:true});
+      resolve(accepted);
+    },{once:true});
+    document.body.append(dialog);
+    try {dialog.showModal();}
+    catch {dialog.remove();toast('Could not open the download confirmation.');resolve(false);}
+  });
+}
 async function bulk(button){
-  const n=titleDownloadable().length;
-  if(bulkPending||!n||!confirm('Queue all '+n+' available issues for this title, including those outside your current filters? Downloads run one at a time, newest first.'))return;
-  bulkPending=true; button.disabled=true;syncTitleBulk();
+  let n=titleDownloadable().length;
+  if(bulkPending||bulkConfirming||!n)return;
+  bulkConfirming=true;
   try {
-    const r=await api('/'+root+'/'+id+'/download-all','POST');
-    await refresh();
-    toast(r.queued+' queued'+(r.unavailable?' · '+r.unavailable+' need a PDF link':'')+(r.skipped?' · '+r.skipped+' already saved or queued':''));
-  } catch(e) { toast(e.message); }
-  finally {bulkPending=false;syncTitleBulk();}
+    while(n){
+      if(!await confirmTitleBulk(n,button))return;
+      const current=titleDownloadable().length;
+      if(!current){toast('No more downloadable issues for this title.');return;}
+      if(current!==n){n=current;continue;}
+      bulkPending=true; button.disabled=true;syncTitleBulk();
+      try {
+        const r=await api('/'+root+'/'+id+'/download-all','POST');
+        await refresh();
+        toast(r.queued+' queued'+(r.unavailable?' · '+r.unavailable+' need a PDF link':'')+(r.skipped?' · '+r.skipped+' already saved or queued':''));
+      } catch(e) { toast(e.message); }
+      finally {bulkPending=false;syncTitleBulk();}
+      return;
+    }
+  } finally {bulkConfirming=false;}
 }
 function remoteView(){return `<p><a href="/public-domain">← Public domain</a></p>`+heading('PUBLIC ARCHIVES','Search archives','Find historical PDFs without importing the entire archive. Each selection is checked against the original item metadata.')+`<div class="panel settings"><form id="archiveForm" onsubmit="event.preventDefault();remotePage=1;runRemote()"><label>Archive</label><select name="source">${data.sources.filter(s=>s.enabled!==0&&s.kind==='public_archive').map(s=>`<option value="${s.id}">${e(s.name)}</option>`).join('')}</select><label>Magazine or journal title</label><input name="q" placeholder="Popular Mechanics"><div class="toolbar"><div><label>From year</label><input name="lo" type="number" min="1700" max="${data.public_domain_cutoff}" value="1800"></div><div><label>Through year</label><input name="hi" type="number" min="1700" max="${data.public_domain_cutoff}" value="${data.public_domain_cutoff}"></div></div><button class="primary" type="submit">Search archive</button></form><p class="small">Results are candidates, not confirmed downloads. Items with missing rights or restricted files will be refused when added. Modernist Journals issues are found by scanning its source.</p></div><div class="toolbar" id="remoteNav"></div><div class="grid" id="remoteCards"></div>`}
 async function runRemote(){if(remoteBusy)return;const f=$('#archiveForm');if(!f)return;const x=Object.fromEntries(new FormData(f));remoteBusy=true;$('#remoteCards').innerHTML='<p class="small archive-waiting" role="status">Searching archive…</p>' ;$('#remoteNav').innerHTML='';try{remoteResults=await api('/archives/'+Number(x.source)+'/search?'+new URLSearchParams({q:x.q,page:remotePage,lo:x.lo,hi:x.hi}));let r=remoteResults;$('#remoteNav').innerHTML=`<span>${r.total} candidate records · page ${r.page}</span><button ${r.page<=1?'disabled':''} onclick="remotePage--;runRemote()">Previous</button><button ${r.page*20>=r.total||r.page>=1000?'disabled':''} onclick="remotePage++;runRemote()">Next</button>`;$('#remoteCards').innerHTML=r.items.map((i,n)=>`<article class="mag">${cover({image:i.cover,publication:i.title,title:i.date})}<h3>${e(i.title)}</h3><p>${e(i.date)}</p><div class="actions"><button onclick="addRemote(${Number(x.source)},${n},this)">Add to catalog</button><a class="btn" href="${e(i.page)}" target="_blank" rel="noopener noreferrer">Archive ↗</a></div></article>`).join('')||empty('No matching candidates. Try another title or archive.')}catch(err){$('#remoteCards').innerHTML=empty(err.message)}finally{remoteBusy=false}}

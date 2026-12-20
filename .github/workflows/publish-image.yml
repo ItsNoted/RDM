@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: surface exact unlisted catalog issues in Discover.
+# Release checkpoint: use the in-app download queue confirmation.
 
 on:
   workflow_dispatch:
