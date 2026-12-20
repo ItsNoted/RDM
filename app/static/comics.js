@@ -273,7 +273,6 @@
   const number=i=>i.issue_number||i.number;
   issues.sort((a,b)=>comicIssueSort==='az'?a.title.localeCompare(b.title):comicIssueSort==='old'?number(a)-number(b):number(b)-number(a));
   const output=content.querySelector('#cards');
-  output.classList.toggle('pub-art-grid',series.issues.length>0&&series.issues.filter(i=>i.cover).length*2>=series.issues.length);
   output.innerHTML=issues.map(issue=>{
    const label=issue.edition||'Issue #'+String(number(issue)).padStart(3,'0');
    const art=issue.cover?'<span class="library-thumb"><img data-rdm-cover="'+esc(issue.thumbnail||issue.cover)+'"'+(issue.thumbnail?' data-rdm-cover-fallback="'+esc(issue.cover)+'"':'')+' alt="" decoding="async" referrerpolicy="no-referrer"><span data-rdm-cover-placeholder hidden>'+icon('read')+'</span></span>':icon('read');
