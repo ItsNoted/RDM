@@ -62,6 +62,15 @@ class Response:
 
 
 class CuratedTests(unittest.TestCase):
+    def test_generic_publisher_index_accepts_issues_before_2000(self):
+        source = curated('Historical Fixture')
+        stamps = ['1799', '1899-12', '1900-02-28', '1999-12', '2000']
+        for issue, stamp in zip(source['issues'], stamps):
+            issue['date'] = stamp
+        source['latest_issue_year'] = 2000
+        _, entries = feed.validate(manifest(1, source), LABELS, BASE_TIME, version=2)
+        self.assertEqual([row.date for row in entries[0]['issues']], stamps)
+
     def test_shared_worker_automatically_refreshes_curated_but_not_legacy(self):
         first = curated()
         second = curated('Another Curated Source', 'other.publisher.example.com')
@@ -202,7 +211,7 @@ class CuratedTests(unittest.TestCase):
             variants.append(dict(curated(),**{key:value}))
         for field, values in (
             ('title',['<img>','x'*181,'Sample\u202e']),
-            ('date',['1999','2025-13','2026-02-29','2024-02-30','2025-1','2098','2025-04-31']),
+            ('date',['1699','2025-13','2026-02-29','2024-02-30','2025-1','2098','2025-04-31']),
             ('url',['http://cdn.publisher.example.com/1.pdf','https://cdn.publisher.example.com:443/1.pdf',
                     'https://cdn.publisher.example.com/1.pdf?signature=invalid',
                     'https://cdn.publisher.example.com/1.pdf#one','https://cdn.publisher.example.com/1.html',
