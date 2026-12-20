@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: default Discover title pages to downloadable issue lists.
+# Release checkpoint: sync verified Woodsmith archives and accept older issue dates.
 
 on:
   workflow_dispatch:
