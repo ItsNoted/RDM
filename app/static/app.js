@@ -304,7 +304,7 @@ function renderPublicationIssues(list){
  const heading=$('#resultTitle'), filtered=query.trim()||decade;
  heading.hidden=!filtered&&!recentOnly;
  heading.textContent=recentOnly?newerLabel(list.length):list.length+' of '+items.length+' issues';
- const c=$('#cards');c.classList.toggle('pub-art-grid',art);
+ const c=$('#cards');c.classList.toggle('pub-art-grid',root!=='discover'&&art);
  c.innerHTML=list.map(i=>publicationIssue(i,art)).join('')||'<li class="pub-empty">'+(filtered?'No matching issues.':recentOnly?'No newer issues are available for this title.':'No issues available yet.')+'</li>';
  RdmLibraryShell.watchDisplayCovers(c);
  if(root==='public-domain')$('#gaps').innerHTML=gapNotice(list);
