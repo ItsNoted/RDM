@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: fix ShopNotes Add and shorten catalog action buttons.
+# Release checkpoint: default Discover title pages to downloadable issue lists.
 
 on:
   workflow_dispatch:
