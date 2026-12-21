@@ -102,11 +102,26 @@
  function renderFileView(){
   const title=live.title+' ('+live.run_year+')';
   const icon='<svg class="storage-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18H5zM5 10h14M12 3v7m0 0v11"/></svg>';
-  const rows=live.issues.map(issue=>'<li><div class="storage-name">'+icon+'<div><a href="'+library+'/'+issue.number+'/read">'+esc(issue.filename)+'</a><small>'+formatSize(issue.size_bytes)+'</small></div></div><div class="storage-actions">'+issueAction(issue)+'</div></li>').join('');
   content.innerHTML='<div class="storage-page"><div class="storage-header"><div><h1>Files</h1><p>'+plural(live.count,'saved comic')+(live.count?' · '+formatSize(live.saved_bytes):'')+'</p></div><a href="'+library+'">My Library ↗</a></div>'+
   '<nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files">Magazines</a><a href="/files/comics" aria-current="page">Comics</a></nav>'+
-  '<nav class="storage-crumb" aria-label="File folders"><ol><li><span>/comics</span></li>'+(rows&&live.issues.every(i=>(i.series||live.title)===live.title)?'<li><span aria-current="page">'+esc(title)+'</span></li>':'')+'</ol></nav>'+
-  (rows?'<ul class="storage-list">'+rows+'</ul>':'<p class="storage-empty">No comic files saved yet.</p>')+'</div>';
+  '<nav class="storage-crumb" aria-label="File folders"><ol><li><span>/comics</span></li>'+(live.issues.length&&live.issues.every(i=>(i.series||live.title)===live.title)?'<li><span aria-current="page">'+esc(title)+'</span></li>':'')+'</ol></nav>'+
+  '<form class="files-live-search" role="search"><input class="search" type="search" maxlength="160" aria-label="Search saved comic files" placeholder="Search saved comic files…" autocomplete="off"></form><div data-comic-file-results></div></div>';
+  const input=content.querySelector('.files-live-search input'), result=content.querySelector('[data-comic-file-results]');
+  const normalize=s=>String(s||'').normalize('NFKC').toLocaleLowerCase();
+  const entries=live.issues.map(issue=>({issue,search:normalize([issue.filename,issue.title,issue.series,issue.edition].join(' '))}));
+  let limit=60;
+  function show(){
+   const tokens=normalize(input.value).trim().split(/\s+/).filter(Boolean);
+   const selected=tokens.length?entries.filter(x=>tokens.every(t=>x.search.includes(t))):entries;
+   const rows=selected.slice(0,limit).map(({issue})=>'<li><div class="storage-name">'+icon+'<div><a href="'+library+'/'+issue.number+'/read">'+esc(issue.filename)+'</a><small>'+formatSize(issue.size_bytes)+'</small></div></div><div class="storage-actions">'+issueAction(issue)+'</div></li>').join('');
+   result.innerHTML=(tokens.length?'<p class="storage-empty" role="status">'+selected.length+' '+(selected.length===1?'match':'matches')+'</p>':'')+
+    (rows?'<ul class="storage-list">'+rows+'</ul>':'<p class="storage-empty">'+(tokens.length?'No saved files match.':'No comic files saved yet.')+'</p>')+
+    (selected.length>limit?'<div class="formactions"><button type="button" data-more-comic-files>Show more</button></div>':'');
+  }
+  input.addEventListener('input',()=>{limit=60;show()});
+  input.form.addEventListener('submit',event=>event.preventDefault());
+  result.addEventListener('click',event=>{if(event.target.closest('[data-more-comic-files]')){limit+=60;show();result.querySelector('[data-more-comic-files]')?.focus({preventScroll:true})}});
+  show();
  }
  const freeComicTag=s=>(s.free===true?'<span class="tag free" title="Free to download">Free</span>':'')+(s.verified===true?' <span class="tag" title="Complete issues verified by download">Verified</span>':'');
  const downloadIssueTag=(item,wholeSource=false)=>item.download_issue===true

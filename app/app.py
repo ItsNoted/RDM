@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import requests, fitz
 from bs4 import BeautifulSoup
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
@@ -1679,6 +1679,59 @@ def cached_newer_title_counts(_key):
                  for t in library_title_summaries(include_covers=False)['titles'] if t['id'] and t['newer'])
 
 
+@lru_cache(maxsize=2)
+def indexed_search_folders(origin, _issues_revision):
+    directories={}
+    rows=sql("""SELECT substr(local_path,?) relative FROM issues
+                WHERE local_path<>'' AND local_path>=? AND local_path<?""",
+             (len(origin)+1,origin,origin[:-1]+'0'))
+    for row in rows:
+        names=row['relative'].split('/')[:-1]
+        if any(not part or part in ('.','..') for part in names):
+            continue
+        for n in range(1,len(names)+1):
+            path='/'.join(names[:n])
+            directories[path]=directories.get(path,0)+1
+    return tuple((path,path.rsplit('/',1)[-1],count) for path,count in directories.items())
+
+
+@app.get('/api/files/search')
+def search_saved_files(q:str=Query('',max_length=160),folder:str=Query('',max_length=4096),
+                       page:int=Query(1,ge=1,le=10000)):
+    if '\x00' in folder or (folder and any(not part or part in ('.','..') for part in folder.split('/'))):
+        raise HTTPException(400,'Invalid folder')
+    tokens=q.split()
+    if not tokens:
+        return dict(items=[],folders=[],page=1,has_more=False)
+    origin=str(ROOT).rstrip('/')+'/'
+    prefix=origin+(folder+'/' if folder else '')
+    # This range selects the folder and its descendants on SQLite's default binary collation.
+    end=prefix[:-1]+'0'
+    limit=60
+    items=sql("""WITH terms AS (SELECT value FROM json_each(?))
+       SELECT id,size,substr(local_path,?) relative FROM issues
+       WHERE local_path<>'' AND local_path>=? AND local_path<?
+         AND NOT EXISTS(SELECT 1 FROM terms WHERE
+           instr(lower(substr(local_path,?)||' '||coalesce(publication,'')||' '||coalesce(title,'')),lower(terms.value))=0)
+       ORDER BY relative COLLATE NOCASE,id LIMIT ? OFFSET ?""",
+       (json.dumps(tokens),len(origin)+1,prefix,end,len(origin)+1,limit+1,(page-1)*limit))
+    revision=sql("SELECT revision FROM view_revisions WHERE name='issues'",one=True)
+    folder_tokens=[token.casefold() for token in tokens]
+    within=folder+'/' if folder else ''
+    matches=[]
+    for path,name,count in indexed_search_folders(origin,revision['revision'] if revision else 0):
+        if not path.startswith(within):
+            continue
+        relative=path[len(within):].casefold()
+        if relative and all(token in relative for token in folder_tokens):
+            matches.append(dict(path=path,name=name,count=count))
+    matches.sort(key=lambda row:(row['name'].casefold()!=' '.join(folder_tokens),
+                                 row['path'].count('/'),row['path'].casefold(),row['path']))
+    start=(page-1)*limit
+    return dict(items=items[:limit],folders=matches[start:start+limit],page=page,
+                has_more=len(items)>limit or len(matches)>start+limit)
+
+
 def indexed_files_page(folder, page):
     if len(folder)>4096 or '\x00' in folder or (folder and any(x in ('','.','..') for x in folder.split('/'))):
         raise HTTPException(400,'Invalid folder')
@@ -3160,6 +3213,31 @@ def organize_stat(path):
     return (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns)
 
 
+def linux_format_footer_issue(doc,publication,filename):
+    if zip_import.name_key(publication) not in ('linuxformat','linuxformatuk','linuxformatunitedkingdom'):
+        return '', ''
+    if re.search(r'\b(?:annual|bookazine|special edition|supplement)\b',filename,re.I):
+        return '', ''
+    months='|'.join(zip_import.MONTH_LOOKUP)
+    stamp=r'(?:(?:'+months+r'|summer|autumn|winter|spring|fall)\s+)?(?:19|20)\d{2}'
+    marker=r'LXF\s*#?\s*([1-9]\d{1,3})(?!\d)'
+    matches=set()
+    for n in range(min(4,len(doc))):
+        page=doc[n]
+        text=' '.join(page.get_text(sort=True).split())
+        for d,num in re.findall(r'\b('+stamp+r')\s+'+marker,text,re.I):
+            matches.add((int(num),zip_import.explicit_cover_date(d)))
+        for num,d in re.findall(r'\b'+marker+r'\s+('+stamp+r')\b',text,re.I):
+            matches.add((int(num),zip_import.explicit_cover_date(d)))
+    numbers={num for num,_ in matches}
+    if len(numbers)!=1:
+        return '', ''
+    dates={d for _,d in matches if d}
+    precise={d for d in dates if len(d)>4}
+    date=next(iter(precise)) if len(precise)==1 and len({d[:4] for d in dates})==1 else next(iter(dates)) if len(dates)==1 else ''
+    return f'Issue #{next(iter(numbers))}',date
+
+
 def read_organize_suggestion(path,publication,title,stamp):
     guess,date=zip_import.metadata_suggestion(path.name,publication,title,stamp)
     if not zip_import.CLEAN_ISSUE.fullmatch(guess) or not date:
@@ -3167,13 +3245,18 @@ def read_organize_suggestion(path,publication,title,stamp):
             with fitz.open(path) as doc:
                 if doc.is_pdf and not doc.needs_pass and len(doc):
                     guess,date=zip_import.metadata_suggestion(path.name,publication,title,stamp,doc=doc)
+                    if not zip_import.CLEAN_ISSUE.fullmatch(guess):
+                        printed,printed_date=linux_format_footer_issue(doc,publication,path.name)
+                        if printed:
+                            guess=printed
+                            if not date or (not stamp and printed_date.startswith(date+'-')):
+                                date=printed_date or date
         except (OSError, ValueError, RuntimeError):
             pass
     return guess,date
 
 
-@app.get('/api/library/{pid}/organize')
-async def organize_preview(pid:int):
+def organize_preview_inputs(pid):
     publication=sql('SELECT name FROM publications WHERE id=?',(pid,),True)
     if not publication:
         raise HTTPException(404,'Magazine not found.')
@@ -3182,10 +3265,39 @@ async def organize_preview(pid:int):
     if len(rows)>500:
         raise HTTPException(422,'This preview can review up to 500 files per magazine.')
     folder=sql("SELECT value FROM settings WHERE key='folder'",one=True)['value']
+    return name,rows,folder
+
+
+def organize_date_only_label(filename,publication,stamp):
+    if not re.fullmatch(r'(?:19|20)\d{2}-(?:0[1-9]|1[0-2])',stamp or ''):
+        return ''
+    # Require the basename to identify this publication and nothing but its month.
+    stem=Path(filename).stem.casefold().strip()
+    match=re.match(r'^'+re.escape(publication.casefold().strip())+r'[\s._–—-]+(.+)$',stem)
+    if not match:
+        return ''
+    suffix=match[1].strip()
+    year,month=stamp.split('-')
+    if re.fullmatch(re.escape(year)+r'[\s._-]*'+re.escape(month),suffix):
+        return stamp
+    if re.fullmatch(re.escape(month)+r'[\s._-]+'+re.escape(year),suffix):
+        return stamp
+    month_names=[m for m,n in zip_import.MONTH_LOOKUP.items() if n==int(month)]
+    for name in month_names:
+        if re.fullmatch('(?:'+re.escape(name)+'|'+re.escape(name[:3])+r'\.?)[\s._-]+'+re.escape(year),suffix):
+            return stamp
+    return ''
+
+
+async def organize_preview_events(pid,name,rows,folder):
     options={}
     output=[]
     paths={}
-    for row in rows:
+    months={}
+    total=len(rows)
+    yield dict(type='checking',publication=name,total=total,checked=0,current='')
+    for index,row in enumerate(rows):
+        yield dict(type='checking',total=total,checked=index,current=Path(row['local_path']).name)
         try:
             old=storage_layout.ensure_within(Path(row['local_path']),ROOT)
             if not old.is_file():
@@ -3195,29 +3307,64 @@ async def organize_preview(pid:int):
         except (OSError,ValueError):
             output.append(dict(id=row['id'],old=Path(row['local_path']).name,status='Unavailable',selectable=False))
             continue
+        date_only=False
         if not zip_import.CLEAN_ISSUE.fullmatch(label):
-            output.append(dict(id=row['id'],old=old.name,status='No reliable issue number found',selectable=False))
-            continue
+            label=organize_date_only_label(old.name,name,stamp)
+            if not label:
+                output.append(dict(id=row['id'],old=old.name,status='No reliable issue number or date found',selectable=False))
+                continue
+            date_only=True
+        if re.fullmatch(r'(?:19|20)\d{2}-(?:0[1-9]|1[0-2])(?:-\d{2})?',stamp or ''):
+            months.setdefault(stamp[:7],[]).append((row['id'],date_only))
         new=storage_layout.desired_path(ROOT,folder,dict(publication=name,title=label,date=stamp))
-        if new.name.endswith('#'+label.rsplit('#',1)[-1]+'.pdf'):
+        if not date_only and new.name.endswith('#'+label.rsplit('#',1)[-1]+'.pdf'):
             new=new.with_name(new.name.replace('Issue #','Issue '))
         logical=(str(new.parent).casefold(),label.casefold())
         paths.setdefault(logical,[]).append(row['id'])
         occupied=new!=old and os.path.lexists(new)
         unchanged=(new==old and (label,stamp)==(row['title'],row['date']))
         info=dict(id=row['id'],old=old.name,new=str(new.relative_to(ROOT)),title=label,date=stamp,
-                  status='Destination already exists' if occupied else 'Already organized' if unchanged else 'Ready',
+                  status='Destination already exists' if occupied else 'Already organized' if unchanged else 'Ready · dated issue' if date_only else 'Ready',
                   selectable=not (occupied or unchanged),checked=not (occupied or unchanged))
         output.append(info)
         if info['selectable']:
             options[row['id']]=(old,new,fingerprint,row['title'],row['date'],label,stamp,logical)
+    yield dict(type='reviewing',total=total,checked=total,current='')
     warnings={k for ids in paths.values() if len(ids)>1 for k in ids}
+    month_warnings={key:month for month,entries in months.items()
+                    if len(entries)>1 and any(is_date for _,is_date in entries)
+                    for key,_ in entries}
     for info in output:
-        if info['id'] in warnings and info.get('selectable'):
+        iid=info['id']
+        if not info.get('selectable'):
+            continue
+        if iid in month_warnings:
+            info['status']='Possible duplicate month'
+            info['checked']=False
+            v=options[iid]
+            options[iid]=(*v[:7],(str(v[1].parent).casefold(),'month:'+month_warnings[iid]))
+        elif iid in warnings:
             info['status']='Possible duplicate issue'
             info['checked']=False
     token=zip_import.organize_cache.put(pid,options) if options else None
-    return dict(publication=name,files=output,token=token)
+    yield dict(type='complete',plan=dict(publication=name,files=output,token=token))
+
+
+@app.get('/api/library/{pid}/organize')
+async def organize_preview(pid:int):
+    async for event in organize_preview_events(pid,*organize_preview_inputs(pid)):
+        if event['type']=='complete':
+            return event['plan']
+
+
+@app.get('/api/library/{pid}/organize/progress')
+async def organize_progress(pid:int):
+    inputs=organize_preview_inputs(pid)
+    async def stream():
+        async for event in organize_preview_events(pid,*inputs):
+            yield json.dumps(event,ensure_ascii=False)+'\n'
+    return StreamingResponse(stream(),media_type='application/x-ndjson',
+                             headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})
 
 
 class OrganizeIn(BaseModel):

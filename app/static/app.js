@@ -1205,15 +1205,63 @@ function filesView(){
     '<li><div class="storage-name">'+pdfIcon+'<div><a href="/issues/'+i.id+'/read">'+e(name)+'</a><small>'+fmt(i.size)+'</small></div></div><div class="storage-actions"><a class="storage-open" href="/api/read/'+i.id+'" target="_blank" rel="noopener noreferrer">Open PDF ↗</a><button class="storage-delete" type="button" onclick="confirmDeletePDF('+Number(i.id)+')">Delete PDF</button></div></li>').join('');
   const count=listed?.count??pdfs.filter(x=>x.relative.startsWith(prefix)).length;
   const pageLink=n=>'/files?'+new URLSearchParams({...(folder?{folder}:{}),page:String(n)});
-  const pager=listed?.pages>1?'<nav class="formactions" aria-label="Files pagination">'+
+  const pager=listed?.pages>1?'<nav class="files-pager" aria-label="Files pagination">'+
     (listed.page>1?'<a class="btn" href="'+e(pageLink(listed.page-1))+'">Previous</a>':'')+
     '<span>Page '+Number(listed.page)+' of '+Number(listed.pages)+'</span>'+
     (listed.page<listed.pages?'<a class="btn" href="'+e(pageLink(listed.page+1))+'">Next</a>':'')+'</nav>':'';
   return '<div class="storage-page"><div class="storage-header"><div><h1>'+e(pieces.at(-1)||'Files')+'</h1><p>'+count+' saved '+(count===1?'PDF':'PDFs')+'</p></div><a href="/library">My library ↗</a></div>'+
      '<nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files" aria-current="page">Magazines</a><a href="/files/comics">Comics</a></nav>'+
      '<nav class="storage-crumb" aria-label="File folders"><ol>'+pathLinks+'</ol></nav>'+
-     (dirs||rows?'<ul class="storage-list">'+dirs+rows+'</ul>':'<p class="storage-empty">'+(folder?'No downloaded PDFs in this folder.':'No PDFs downloaded yet.')+'</p>')+pager+'</div>';
+     '<form class="files-live-search" role="search"><input class="search" type="search" maxlength="160" aria-label="Search folders and saved magazine files" placeholder="'+(folder?'Search folders and files here…':'Search folders and files…')+'" autocomplete="off"></form><section data-files-browse>'+
+     (dirs||rows?'<ul class="storage-list">'+dirs+rows+'</ul>':'<p class="storage-empty">'+(folder?'No downloaded PDFs in this folder.':'No PDFs downloaded yet.')+'</p>')+pager+'</section><section data-files-search-results hidden></section></div>';
 }
+
+function renderFilesPage(c){
+ const existing=c.querySelector('.files-live-search');
+ if(existing){
+  const fresh=document.createElement('div');
+  fresh.innerHTML=filesView();
+  c.querySelector('[data-files-browse]').innerHTML=fresh.querySelector('[data-files-browse]').innerHTML;
+  return;
+ }
+ c.innerHTML=filesView();
+ const form=c.querySelector('.files-live-search'), field=form.querySelector('input');
+ const browse=c.querySelector('[data-files-browse]'), results=c.querySelector('[data-files-search-results]');
+ const folder=new URLSearchParams(location.search).get('folder')||'';
+ const folderHref=path=>'/files?'+new URLSearchParams({folder:path});
+ let timer, request;
+ async function search(page=1){
+  request?.abort();
+  const query=field.value.trim();
+  browse.hidden=!!query;results.hidden=!query;
+  if(!query)return;
+  const current=request=new AbortController();
+  results.innerHTML='<p class="storage-empty" role="status">Searching saved files…</p>';
+  try{
+   const found=await api('/files/search?'+new URLSearchParams({q:query,folder,page}),'GET',undefined,current.signal);
+   if(current!==request||!results.isConnected||field.value.trim()!==query)return;
+   const rows=found.items.map(i=>{
+    const id=Number(i.id), parts=i.relative.split('/'), name=parts.pop(), directory=parts.join('/');
+    const bin=directory?'<a href="'+e(folderHref(directory))+'">'+e(directory)+'</a>':'';
+    return '<li><div class="storage-name"><div><a href="/issues/'+id+'/read">'+e(name)+'</a><small>'+fmt(i.size)+(bin?' · '+bin:'')+'</small></div></div><div class="storage-actions"><a class="storage-open" href="/api/read/'+id+'" target="_blank" rel="noopener noreferrer">Open PDF ↗</a></div></li>';
+   }).join('');
+   const folders=(found.folders||[]).map(f=>{
+    const end=f.path.lastIndexOf('/'), parent=end>=0?f.path.slice(0,end):'';
+    return '<li><div class="storage-name"><div><a class="storage-folder" href="'+e(folderHref(f.path))+'">'+libraryShortcutIcon('files')+'<span>'+e(f.name)+'</span></a><small>'+e([parent,Number(f.count).toLocaleString()+' '+(f.count===1?'PDF':'PDFs')].filter(Boolean).join(' · '))+'</small></div></div></li>';
+   }).join('');
+   results.innerHTML=(!folders&&!rows?'<p class="storage-empty" role="status">No folders or files match.</p>':'')+
+    (folders?'<section aria-label="Matching folders"><h2 class="file-search-section-title">Folders</h2><ul class="storage-list">'+folders+'</ul></section>':'')+
+    (rows?'<section aria-label="Matching files"><h2 class="file-search-section-title">Files</h2><ul class="storage-list">'+rows+'</ul></section>':'')+
+    (page>1||found.has_more?'<nav class="files-pager" aria-label="File search pages">'+(page>1?'<button type="button" data-search-page="'+(page-1)+'">Previous</button>':'')+'<span>Page '+page+'</span>'+(found.has_more?'<button type="button" data-search-page="'+(page+1)+'">Next</button>':'')+'</nav>':'');
+  }catch(error){if(error.name!=='AbortError'&&current===request)results.textContent=error.message;}
+ }
+ field.addEventListener('input',()=>{clearTimeout(timer);request?.abort();timer=setTimeout(search,220);});
+ form.addEventListener('submit',ev=>{ev.preventDefault();clearTimeout(timer);void search()});
+ results.addEventListener('click',ev=>{
+  const next=ev.target.closest('[data-search-page]');if(next){void search(Number(next.dataset.searchPage));return;}
+ });
+}
+
 function downloadSettings(){
  const limit=data.download_parallelism||1;
  const options=[1,2,3].map(n=>'<option value="'+n+'"'+(limit===n?' selected':'')+'>'+n+' at a time</option>').join('');
@@ -1227,7 +1275,7 @@ function accountSettings(){
  <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
  </div></section>`;
 }
-function render(){const c=$('#content');if(missingLibraryPage){RdmLibraryShell.setWorkspaceNav('library');$('#crumb').textContent='Missing';renderLibraryMissing(c);return;}const navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;if(discoveryOverview){discoverSummaries=null;searchRequest?.abort();void lookupIssues(++searchToken)}renderCards()};$('#search').oninput=ev=>{
+function render(){const c=$('#content');if(missingLibraryPage){RdmLibraryShell.setWorkspaceNav('library');$('#crumb').textContent='Missing';renderLibraryMissing(c);return;}const navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){renderFilesPage(c);return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;if(discoveryOverview){discoverSummaries=null;searchRequest?.abort();void lookupIssues(++searchToken)}renderCards()};$('#search').oninput=ev=>{
  query=ev.target.value;matches=null;
  const token=++searchToken;
  titleLimit=overviewPageSize;libraryQueryResult=null;if(discoveryOverview)discoverSummaries=null;
@@ -1953,23 +2001,69 @@ function saveZipWithProgress(status,total,start){
  return {key,finish(){clearInterval(timer);controller.abort();space.hidden=true;}};
 }
 
+async function loadOrganizeProgress(base,receive){
+ const response=await fetch('/api'+base+'/organize/progress',{headers:{Accept:'application/x-ndjson'}});
+ if(response.status===401){location.assign('/login');throw new Error('Sign in required');}
+ if(!response.ok){
+  const error=await response.json().catch(()=>({}));
+  throw new Error(typeof error.detail==='string'?error.detail:'Could not build the preview.');
+ }
+ if(!response.body)return api(base+'/organize');
+ const reader=response.body.getReader(), decoder=new TextDecoder();
+ let buffer='', plan;
+ try{
+  for(;;){
+   const {value,done}=await reader.read();
+   buffer+=decoder.decode(value,{stream:!done});
+   let split;
+   while((split=buffer.indexOf('\n'))!==-1){
+    const line=buffer.slice(0,split);buffer=buffer.slice(split+1);
+    if(!line)continue;
+    const event=JSON.parse(line);
+    if(event.type==='complete')plan=event.plan;
+    else receive(event);
+   }
+   if(done)break;
+  }
+ }finally{reader.releaseLock()}
+ if(!plan)throw new Error('The preview stopped before it was ready. Reload this page to try again.');
+ return plan;
+}
+
 async function organizeFilesView(c){
  const base='/library/'+Number(id);
  c.innerHTML='<section class="zip-import" id="organizeFilesPage"><a class="library-back" href="'+base+'">← Back to magazine</a>'+
   heading('MY LIBRARY','Organize Files','Preview cleaner issue names and year folders. No files change until you confirm.')+
-  '<p id="organizeStatus" role="status" class="archive-waiting">Checking filenames and reading first pages where needed…</p><div id="organizeList"></div></section>';
- const status=$('#organizeStatus'), list=$('#organizeList');
+  '<article class="organize-progress-card" aria-labelledby="organizeStage"><ol class="organize-steps" aria-label="Organize Files steps"><li data-organize-step="scan" aria-current="step"><span>1</span> Check files</li><li data-organize-step="review"><span>2</span> Review changes</li><li data-organize-step="apply"><span>3</span> Apply</li></ol>'+
+  '<div class="organize-progress-title"><h2 id="organizeStage">Getting the file list</h2><strong id="organizeTally"></strong></div><progress id="organizeBar" aria-label="Files checked"></progress>'+
+  '<p id="organizeCurrent" class="organize-current"></p><p id="organizeStatus" role="status">No files have been changed.</p></article><div id="organizeList"></div></section>';
+ const status=$('#organizeStatus'), list=$('#organizeList'), stage=$('#organizeStage'), tally=$('#organizeTally');
+ const bar=$('#organizeBar'), current=$('#organizeCurrent');
+ const steps=c.querySelectorAll('[data-organize-step]');
+ const setStep=(name)=>steps.forEach(node=>{
+  if(node.dataset.organizeStep===name)node.setAttribute('aria-current','step');
+  else node.removeAttribute('aria-current');
+ });
  try{
-  const plan=await api(base+'/organize');
-  status.classList.remove('archive-waiting');
-  status.textContent=plan.publication+' · '+plan.files.length+' files checked';
+  const plan=await loadOrganizeProgress(base,event=>{
+   if(Number(event.total)>0){bar.max=event.total;bar.value=event.checked;tally.textContent=event.checked.toLocaleString()+' of '+event.total.toLocaleString()+' checked';}
+   if(event.type==='reviewing'){stage.textContent='Checking for conflicts';current.textContent='';return;}
+   stage.textContent=event.publication?'Checking '+event.publication:'Checking your files';
+   current.textContent=event.current?'Now checking: '+event.current:'';
+  });
+  setStep('review');stage.textContent='Preview ready';bar.hidden=true;current.textContent='';
+  const ready=plan.files.filter(row=>row.checked).length;
+  const manual=plan.files.filter(row=>row.selectable&&!row.checked).length;
+  const unchanged=plan.files.length-ready-manual;
+  tally.textContent=plan.files.length.toLocaleString()+' checked';
+  status.textContent=ready+' ready · '+manual+' need review · '+unchanged+' left as-is';
   if(!plan.files.length){list.innerHTML=empty('No saved files to organize.');return}
   list.innerHTML='<form id="organizeForm"><p><strong id="organizeCount"></strong> <small class="muted">Possible duplicates are not selected by default.</small></p>'+
    '<ul class="organize-list">'+plan.files.map(row=>'<li class="organize-row">'+
     '<label class="organize-check"><input type="checkbox" value="'+Number(row.id)+'" '+(!row.selectable?'disabled':row.checked?'checked':'')+
     ' aria-label="'+e('Organize '+row.old)+'"></label>'+
     '<div><span class="organize-before">'+e(row.old)+'</span>'+
-    (row.new?'<span class="organize-after">'+e(row.new)+'</span>':'')+'</div><small class="'+(row.status==='Possible duplicate issue'?'zip-skip':'muted')+'">'+e(row.status)+'</small></li>').join('')+
+    (row.new?'<span class="organize-after">'+e(row.new)+'</span>':'')+'</div><small class="'+(row.status.startsWith('Possible duplicate')?'zip-skip':'muted')+'">'+e(row.status)+'</small></li>').join('')+
    '</ul><div class="formactions">'+link(base,'Back')+'<button class="primary" type="submit">Rename selected files</button></div></form>';
   const form=$('#organizeForm'),button=form.querySelector('button[type="submit"]');
   const selected=()=>Array.from(form.querySelectorAll('input:checked')).map(x=>Number(x.value));
@@ -1980,15 +2074,16 @@ async function organizeFilesView(c){
    ev.preventDefault();const issues=selected();
    if(!issues.length||!confirm('Organize '+issues.length+' selected files? Existing files will not be overwritten.'))return;
    button.disabled=true;
-   status.textContent='Organizing selected files…';
+   setStep('apply');stage.textContent='Applying selected changes';bar.hidden=false;bar.removeAttribute('value');
+   status.textContent='Organizing '+issues.length+' selected files. Existing files will not be overwritten.';
    status.scrollIntoView({block:'center'});
    try{
     const r=await api(base+'/organize','POST',{token:plan.token,issues});
-    list.replaceChildren();
+    list.replaceChildren();bar.hidden=true;stage.textContent='Changes applied';
     status.innerHTML=e(r.renamed)+' renamed · '+e(r.updated)+' issue records updated'+(r.kept?' · '+e(r.kept)+' original links retained':'')+'. '+link(base,'Open magazine');
-   }catch(err){status.textContent=err.message+' Reload this page for a fresh preview.';}
+   }catch(err){bar.hidden=true;stage.textContent='Could not apply changes';status.textContent=err.message+' Reload this page for a fresh preview.';}
   };
- }catch(err){status.classList.remove('archive-waiting');status.textContent=err.message}
+ }catch(err){bar.hidden=true;stage.textContent='Could not finish the preview';current.textContent='';status.textContent=err.message}
 }
 
 function confirmDeletePDF(issueId){
