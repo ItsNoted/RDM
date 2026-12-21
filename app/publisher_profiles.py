@@ -47,6 +47,10 @@ def entries(doc,base,profile):
         if u.scheme!='https' or u.netloc.lower()!=u.hostname:continue
         if u.netloc!=u.hostname:
             u=u._replace(netloc=u.hostname);target=u.geturl()
+        if profile.get('trim_pdf_trailing_space') and u.netloc == urlsplit(profile['url']).netloc:
+            clean = re.sub(r'(\.pdf)(?:%20)+$', r'\1', u.path, flags=re.I)
+            if clean != u.path:
+                u = u._replace(path=clean); target = u.geturl()
         if profile.get('normalize_paths'):
             u=u._replace(path=quote(unquote(u.path),safe='/'));target=u.geturl()
         if u.netloc in profile.get('canonical_hosts',{}):

@@ -2,10 +2,13 @@
   {
     "name": "Library of Congress Magazine",
     "url": "https://www.loc.gov/lcm/",
-    "pdf": "/lcm/pdf/LCM_\\d{4}_\\d{4}\\.pdf",
+    "pdf": "/lcm/pdf/LCM_(?:\\d{4}_\\d{4}|MayJune_2023_web)\\.pdf",
     "label": "download print edition",
     "title_pattern": "LCM_(?P<year>\\d{4})_(?P<month>\\d{2})(?P<end>\\d{2})\\.pdf",
-    "title_template": "{months} {year}"
+    "title_template": "{months} {year}",
+    "title_overrides": {
+      "lcm_mayjune_2023_web.pdf": "May/June 2023"
+    }
   },
   {
     "name": "UNCG Magazine",
@@ -363,8 +366,15 @@
     "name": "Outdoor America",
     "url": "https://iwla.org/outdoor-america-archives/",
     "selector": "body",
-    "pdf": "/wp-content/uploads/(?:\\d{4}/\\d{2}/)?(?:[^/]*Outdoor[- _]America[^/]*|[^/]*Issue[- _]?\\d[^/]*)\\.pdf",
-    "exclude": "(?:media[- _]kit|advert|preview|excerpt)"
+    "pdf": "/wp-content/uploads/(?:\\d{4}/\\d{2}/)?(?:[A-Za-z0-9_-]+|IWLA_2023_3_9\\.27_v3_low-FINAL)\\.pdf",
+    "exclude": "(?:media[- _]kit|advert|preview|excerpt)",
+    "label": "^Outdoor America 20\\d{2} [–-] Issue [1-4]$",
+    "nested": "/outdoor-america-magazine/",
+    "max_pages": 1,
+    "trim_pdf_trailing_space": true,
+    "title_pattern": "Outdoor America (?P<year>20\\d{2}) [–-] Issue (?P<number>[1-4])",
+    "title_input": "label",
+    "title_template": "{year} Issue {number}"
   },
   {
     "name": "Connecticut Wildlife",
@@ -1414,5 +1424,35 @@
     "name": "The Fortnightly Faff",
     "url": "https://mercianmc.org.uk/faff/",
     "pdf": "/wp-content/uploads/\\d{4}/\\d{2}/Faff_[^/]+\\.pdf"
+  },
+  {
+    "name": "Adventure",
+    "url": "https://www.pulpmags.org/content/view/issues/adventure.html",
+    "pdf": "/collections/pdf/adv(?:19\\d{2})(?:0[1-9]|1[0-2])(?:00|0[1-9]|[12]\\d|3[01])\\.pdf",
+    "label": "^PDF$",
+    "title_overrides": {
+      "adv19110200.pdf": "1911-02",
+      "adv19110600.pdf": "1911-06",
+      "adv19151000.pdf": "1915-10",
+      "adv19160800.pdf": "1916-08",
+      "adv19180403.pdf": "1918-04-03",
+      "adv19180718.pdf": "1918-07-18",
+      "adv19180803.pdf": "1918-08-03",
+      "adv19180818.pdf": "1918-08-18",
+      "adv19180903.pdf": "1918-09-03",
+      "adv19180918.pdf": "1918-09-18",
+      "adv19190803.pdf": "1919-08-03",
+      "adv19191203.pdf": "1919-12-03",
+      "adv19250610.pdf": "1925-06-10",
+      "adv19250620.pdf": "1925-06-20",
+      "adv19250630.pdf": "1925-06-30",
+      "adv19250710.pdf": "1925-07-10",
+      "adv19250720.pdf": "1925-07-20",
+      "adv19250730.pdf": "1925-07-30",
+      "adv19250810.pdf": "1925-08-10",
+      "adv19280701.pdf": "1928-07-01",
+      "adv19350615.pdf": "1935-06-15",
+      "adv19490500.pdf": "1949-05"
+    }
   }
 ]

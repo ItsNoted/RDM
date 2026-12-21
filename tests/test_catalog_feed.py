@@ -206,7 +206,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(c.post('/api/sources/catalog/check',headers=ORIGIN).status_code,401)
                 self.assertEqual(c.post('/login',headers=ORIGIN,data={'username':'admin','password':PASS}).status_code,303)
                 before=c.get('/api/sources/catalog').json()
-                self.assertEqual(len(before['items']),199+len(m.archive_catalog.ENTRIES))
+                self.assertEqual(len(before['items']),len(m.SOURCE_PACK)+2+len(m.archive_catalog.ENTRIES))
                 self.assertFalse(before['feed']['available'])
                 self.assertEqual(self.calls,[])
                 self.assertEqual(c.post('/api/sources/catalog/check',headers={'Origin':'https://another.example.com'}).status_code,403)
