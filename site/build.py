@@ -124,6 +124,14 @@ def apply_published_feeds(rows, feed_dir):
 
 
 def build(out, feed_dir=None):
+    # Fail the Pages release if running RDM instances would reject the shared archive.
+    sys.path.insert(0, str(APP))
+    try:
+        from catalog_feed import validate
+        from source_categories import LABELS
+        validate((APP / "extended_archive_feed.json").read_bytes(), LABELS, time.time(), version=4)
+    finally:
+        sys.path.pop(0)
     rows = manifest_rows()
     supplemental = json.loads((HERE / "directory-supplement.json").read_text())
     by_id = {row["id"]: row for row in rows}
