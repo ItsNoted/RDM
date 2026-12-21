@@ -1631,7 +1631,9 @@ def discover_titles(q: str = Query(default='', max_length=300), titles_only: boo
             for url in (row['image'],row['cover_backup']):
                 if (url in STARTER_MAGAZINE_ART or re.match(r'(?i)^(https?://|/api/cover/\d+$)', url)) and url not in t['covers'] and len(t['covers'])<6:
                     t['covers'].append(url)
+    public_art = public_catalog_art.get() if titles else {}
     for pid,t in titles.items():
+        t['public_cover'] = catalog_art.for_title(public_art, t['name'])[0]
         t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
         t['public_domain_verified']=pid not in has_other_issues
     with connect(DB) as c:
