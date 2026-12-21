@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: Amstrad Action and RUN magazine archives.
+# Release checkpoint: validate RUN annuals in shared catalog revision 6.
 
 on:
   workflow_dispatch:
