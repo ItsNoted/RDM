@@ -67,6 +67,26 @@ class ViewState(TestCase):
                                                                   item=self.pid)).json(),[self.new])
             self.assertGreater(len(client.get('/api/state').json()['issues']),3)
 
+    def test_discover_issue_listing_reuses_the_title_grid_catalog_cover(self):
+        title = 'Electronic Gaming Monthly'
+        issue = self.add(self.sid, title, 168, '2003-07')
+        pid = m.sql('SELECT publication_id FROM issues WHERE id=?', (issue,), True)['publication_id']
+        slug = 'electronic-gaming-monthly'
+        art = 'https://itsnoted.github.io/RDM/covers/' + slug + '.webp?v=123456789abc'
+        matches = {slug: (art, 'Catalog illustration', 'https://itsnoted.github.io/RDM/?source=' + slug)}
+        with patch.object(m.public_catalog_art, 'get', return_value=matches), signed_in() as client:
+            self.assertEqual(client.get('/discover/' + str(pid)).status_code, 200)
+            titles = client.get('/api/discover-titles').json()['titles']
+            detail = client.get('/api/state', params={'scope':'publication', 'item':pid}).json()
+            self.assertEqual(detail['publications'][0]['public_cover'],
+                             next(t['public_cover'] for t in titles if t['id'] == pid))
+            self.assertEqual(detail['publications'][0]['public_cover'], art)
+            self.assertEqual([row['id'] for row in detail['issues']], [issue])
+            unmatched = client.get('/api/state', params={'scope':'publication', 'item':self.pid}).json()
+            self.assertEqual(unmatched['publications'][0]['public_cover'], '')
+            library = client.get('/api/state', params={'scope':'library', 'item':pid}).json()
+            self.assertNotIn('public_cover', library['publications'][0])
+
     def test_activity_tracks_changes_but_does_not_return_catalog_or_history(self):
         with signed_in() as client:
             def snapshot():

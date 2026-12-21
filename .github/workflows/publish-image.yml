@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: preserve verified optional publisher specials.
+# Release checkpoint: reuse catalog art on Discover title pages.
 
 on:
   workflow_dispatch:
