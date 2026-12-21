@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: use the in-app download queue confirmation.
+# Release checkpoint: support the compatible extended archive feed.
 
 on:
   workflow_dispatch:
