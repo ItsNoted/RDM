@@ -977,6 +977,7 @@ def scan(sid):
 catalog_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed.json',source_categories.LABELS,fetch)
 curated_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed-v2.json',source_categories.LABELS,fetch,version=2)
 archive_updates=catalog_feed.CatalogFeed(DATA/'shared-archive-feed.json',source_categories.LABELS,fetch,version=3)
+extended_archive_updates=catalog_feed.CatalogFeed(DATA/'extended-archive-feed.json',source_categories.LABELS,fetch,version=4)
 BUNDLED_HISTORICAL = catalog_feed.load_bundled_historical(
     BASE/'bundled_historical_magazines.json',source_categories.LABELS,datetime.now(timezone.utc).timestamp())
 BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,FIELD_STREAM_SOURCE,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
@@ -1006,7 +1007,7 @@ def indexed_archives():
     other = (*catalog_updates.items(), *curated_updates.items())
     reserved_names = BUNDLED_NAMES | {catalog_feed.name_key(nintendo_power.NAME), *(catalog_feed.name_key(e['name']) for e in other)}
     reserved_urls = BUNDLED_URL_KEYS | {catalog_feed.url_key(nintendo_power.URL), *(catalog_feed.url_key(e['url']) for e in other)}
-    for e in archive_updates.items():
+    for e in (*archive_updates.items(), *extended_archive_updates.items()):
         url = e['url']
         name = catalog_feed.name_key(e['name'])
         if names.get(name, url) != url or name in reserved_names or catalog_feed.url_key(url) in reserved_urls:
@@ -1091,6 +1092,7 @@ async def mdm_lifespan(_app):
         catalog_updates.start()
         curated_updates.start(observe_catalog_push)
         archive_updates.start()
+        extended_archive_updates.start()
     try:
         yield
     finally:
@@ -1101,6 +1103,7 @@ async def mdm_lifespan(_app):
         catalog_updates.close()
         curated_updates.close()
         archive_updates.close()
+        extended_archive_updates.close()
 
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
 app.middleware('http')(auth.middleware)

@@ -115,3 +115,26 @@ class TestSharedArchiveFeed(unittest.TestCase):
             self.assertEqual(cache.refresh(), 'offline')
             self.assertEqual(cache.items()[0]['url'], URL)
             self.assertEqual(catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch, clock=now, version=3).status()['revision'], 1)
+
+    def test_extended_feed_uses_separate_url_and_cache(self):
+        self.payload['schema_version'] = 4
+        entry = self.payload['entries'][0]
+        entry['issues'] = [[f'Issue #{n}', '2025-01', entry['item'], f'issue-{n}.pdf']
+                           for n in range(1, 1844)]
+        with self.assertRaisesRegex(ValueError, 'Invalid shared archive feed'):
+            self.validate(self.payload)
+        from tempfile import TemporaryDirectory
+        @contextmanager
+        def fetch(url, **kwargs):
+            self.assertEqual(url, catalog_feed.URL_V4)
+            self.assertTrue(kwargs['same_origin'] and kwargs['no_redirects'])
+            response = Response(self.payload)
+            response.url = url
+            yield response
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'extended-archive-feed.json'
+            cache = catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch, clock=lambda: self.now, version=4)
+            self.assertEqual(cache.refresh(), 'updated')
+            self.assertEqual(cache.items()[0]['issue_count'], 1843)
+            self.assertEqual(catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch, clock=lambda: self.now, version=4).items()[0]['issue_count'], 1843)
+            self.assertEqual(catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch, clock=lambda: self.now, version=3).items(), ())
