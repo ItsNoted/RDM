@@ -197,7 +197,7 @@ class FeedTests(unittest.TestCase):
         db=self.path.with_name('local.sqlite')
         with patch.object(m,'DB',db),patch.object(m.auth,'path',self.path.with_name('auth.sqlite')), \
              patch.object(m,'catalog_updates',self.store),patch.object(m,'curated_updates',feed.CatalogFeed(
-                 self.path.with_name('v2.json'),LABELS,lambda *a,**kw: (_ for _ in ()).throw(OSError('not served')),version=2)),patch.object(m,'BUNDLED_HISTORICAL',{}),patch.object(m,'FIELD_STREAM_SOURCE',None),patch.object(m.archive_catalog,'ENTRIES',{}),patch.object(m.la84_soccer,'BATCH','2026-12-14T02:43:30Z'),patch.object(m.initial_scanner,'start'), \
+                 self.path.with_name('v2.json'),LABELS,lambda *a,**kw: (_ for _ in ()).throw(OSError('not served')),version=2)),patch.object(m,'SOURCE_PACK_BY_KEY',{key:{k:v for k,v in x.items() if k not in {'added_on','catalog_batch'}} for key,x in m.SOURCE_PACK_BY_KEY.items()}),patch.object(m,'BUNDLED_HISTORICAL',{}),patch.object(m,'FIELD_STREAM_SOURCE',None),patch.object(m.archive_catalog,'ENTRIES',{}),patch.object(m.la84_soccer,'BATCH','2026-12-14T02:43:30Z'),patch.object(m.initial_scanner,'start'), \
              patch.object(m.initial_scanner,'notify') as notify,patch.object(m.daily_scanner,'start'), \
              patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):
             m.init()
@@ -206,7 +206,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(c.post('/api/sources/catalog/check',headers=ORIGIN).status_code,401)
                 self.assertEqual(c.post('/login',headers=ORIGIN,data={'username':'admin','password':PASS}).status_code,303)
                 before=c.get('/api/sources/catalog').json()
-                self.assertEqual(len(before['items']),199+len(m.archive_catalog.ENTRIES))
+                self.assertEqual(len(before['items']),len(m.SOURCE_PACK)+2+len(m.archive_catalog.ENTRIES))
                 self.assertFalse(before['feed']['available'])
                 self.assertEqual(self.calls,[])
                 self.assertEqual(c.post('/api/sources/catalog/check',headers={'Origin':'https://another.example.com'}).status_code,403)
@@ -218,7 +218,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(m.sql('SELECT id FROM sources WHERE initial_scan_pending=1'),[])
                 notify.assert_not_called()
                 result=c.get('/api/sources/catalog').json()
-                self.assertEqual(len(result['items']),202+len(m.archive_catalog.ENTRIES))
+                self.assertEqual(len(result['items']),len(m.SOURCE_PACK)+5+len(m.archive_catalog.ENTRIES))
                 self.assertEqual(result['latest_batch'],BATCH2)
                 newest=[x for x in result['items'] if x['catalog_batch']==BATCH2]
                 self.assertEqual({x['name'] for x in newest},{'Fixture Gazette','Existing title'})
@@ -233,7 +233,7 @@ class FeedTests(unittest.TestCase):
                 self.assertEqual(c.post('/api/sources/catalog/add-all-new',headers=ORIGIN,json={'batch':BATCH2}).json()['added'],0)
                 key=next(x['key'] for x in newest if x['name']=='Fixture Gazette')
                 self.assertFalse(c.post('/api/sources/catalog/'+key,headers=ORIGIN).json()['added'])
-                self.assertEqual(c.get('/api/state?compact=true').json()['source_pack_total'],197)
+                self.assertEqual(c.get('/api/state?compact=true').json()['source_pack_total'],len(m.SOURCE_PACK))
 
 
 if __name__=='__main__':

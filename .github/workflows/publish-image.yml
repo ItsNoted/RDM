@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: validate RUN annuals in shared catalog revision 6.
+# Release checkpoint: add Adventure and refresh two bundled publisher archives.
 
 on:
   workflow_dispatch:

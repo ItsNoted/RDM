@@ -331,13 +331,13 @@ class CuratedTests(unittest.TestCase):
             direct=feed.CatalogFeed(root/'v1.json',LABELS,fetch,lambda:now)
             store=feed.CatalogFeed(root/'v2.json',LABELS,fetch,lambda:now,version=2)
             with patch.multiple(m,DB=root/'app.sqlite',ROOT=root/'pdfs',catalog_updates=direct,curated_updates=store,
-                                fetch=fetch),patch.object(m.auth,'path',root/'auth.sqlite'),                  patch.object(m,'BUNDLED_HISTORICAL',{}),patch.object(m,'FIELD_STREAM_SOURCE',None),patch.object(m.archive_catalog,'ENTRIES',{}),patch.object(m.la84_soccer,'BATCH','2026-12-14T02:43:30Z'),patch.object(m.initial_scanner,'start'),patch.object(m.initial_scanner,'notify') as notify,                  patch.object(m.daily_scanner,'start'),patch.object(m,'schedule_download') as schedule,                  patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):
+                                fetch=fetch),patch.object(m.auth,'path',root/'auth.sqlite'),                  patch.object(m,'SOURCE_PACK_BY_KEY',{key:{k:v for k,v in x.items() if k not in {'added_on','catalog_batch'}} for key,x in m.SOURCE_PACK_BY_KEY.items()}),patch.object(m,'BUNDLED_HISTORICAL',{}),patch.object(m,'FIELD_STREAM_SOURCE',None),patch.object(m.archive_catalog,'ENTRIES',{}),patch.object(m.la84_soccer,'BATCH','2026-12-14T02:43:30Z'),patch.object(m.initial_scanner,'start'),patch.object(m.initial_scanner,'notify') as notify,                  patch.object(m.daily_scanner,'start'),patch.object(m,'schedule_download') as schedule,                  patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):
                 m.ROOT.mkdir()
                 m.init()
                 with TestClient(m.app,base_url=HOST,follow_redirects=False) as c:
                     self.assertEqual(c.post('/api/sources/catalog/check',headers=ORIGIN).status_code,401)
                     self.assertEqual(c.post('/login',headers=ORIGIN,data={'username':'admin','password':PASS}).status_code,303)
-                    self.assertEqual(len(c.get('/api/sources/catalog').json()['items']),199+len(m.archive_catalog.ENTRIES))
+                    self.assertEqual(len(c.get('/api/sources/catalog').json()['items']),len(m.SOURCE_PACK)+2+len(m.archive_catalog.ENTRIES))
                     checked=c.post('/api/sources/catalog/check',headers=ORIGIN).json()
                     self.assertEqual(checked['result'],'updated')
                     self.assertEqual([x[0] for x in links],[feed.URL_V2,feed.URL])
