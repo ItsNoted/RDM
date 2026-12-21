@@ -8,7 +8,7 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 
 [Browse the catalog](https://itsnoted.github.io/RDM/) | [Noted walkthrough](https://fossfeed.com/noted/rdm-magazine-comic-discovery) | [Submit a source](CONTRIBUTING.md)
 
-![HackSpace issue covers in Reading Discovery Manager’s grid view](docs/images/rdm-hackspace-grid.jpg)
+![Magazine covers in RDM’s Discover grid](docs/images/rdm-discover-grid.png)
 
 > [!NOTE]
 > **RDM is built for discovery, not as a reading app.** Use it to find reading material, browse available issues, and organize the PDFs you save. You can open a PDF in RDM, but it doesn’t replace your preferred reader.
