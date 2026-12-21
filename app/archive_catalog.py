@@ -250,13 +250,18 @@ def index(manifest):
                 if (not isinstance(title, str) or len(title) > 150 or not isinstance(stamp, str)
                         or (not stamp and item != CVG_ITEM) or (stamp and not STAMP.fullmatch(stamp))):
                     raise ValueError('Invalid external magazine issue')
-                key = external_pdf_key(item, title, stamp, page, pdf)
+                optional = title.startswith('Optional extra: ')
+                issue_title = title.removeprefix('Optional extra: ')
+                if optional and (item not in ('byte-magazine', 'vintageapple-pcworld')
+                                 or not re.search(r'[_-]special[_-]', urlsplit(pdf).path, re.I)):
+                    raise ValueError('External optional issue is not a verified special edition')
+                key = external_pdf_key(item, issue_title, stamp, page, pdf)
                 if key in existing or pdf in paths:
                     raise ValueError('Duplicate external magazine issue')
                 existing.add(key)
                 paths[pdf] = None
                 mirror_urls.append(pdf)
-                rows.append((title, stamp, pdf, page))
+                (special_rows if optional else rows).append((title, stamp, pdf, page))
         verified_pd = originals_public_domain_us(source)
         if not 5 <= len(rows) <= (6000 if verified_pd else MAX_ARCHIVE_ISSUES):
             raise ValueError('Invalid archive issue count')

@@ -27,6 +27,7 @@ import moss_motoring
 import catalog_counts
 import catalog_art
 import catalog_issue_expansions
+import catalog_publisher_extras
 import nintendo_power
 import verified_publishers
 import publisher_profiles
@@ -855,6 +856,12 @@ def store_archive_review(c, sid, name, review):
 def scan(sid):
     s=sql('SELECT * FROM sources WHERE id=?',(sid,),True)
     try:
+        publisher_extras = catalog_publisher_extras.INDEX.get(s['url'])
+        if s['kind'] == 'publisher' and publisher_extras and s['name'] == publisher_extras['name']:
+            for pdf, title, stamp in publisher_extras['issues']:
+                issue(sid, s['name'], title, stamp, pdf, page=s['url'])
+                sql("UPDATE issues SET title=? WHERE url=? AND source_id=? AND title NOT LIKE 'Optional extra:%'",
+                    (title,pdf,sid))
         expansion = catalog_issue_expansions.INDEX.get(s['url'])
         if expansion and s['kind'] == expansion['kind']:
             for title, stamp, pdf, page in expansion['rows']:
