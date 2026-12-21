@@ -1483,7 +1483,10 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     entries=tuple(catalog_entries().values()) if publication_id or scope=='source' else ()
     descriptions=publication_descriptions(entries)
     catalog_gap = discover_catalog_gap(publications[0], entries) if scope=='publication' and publications else None
+    public_art = public_catalog_art.get() if scope == 'publication' and publications else None
     for publication in publications:
+        if public_art is not None:
+            publication['public_cover'] = catalog_art.for_title(public_art, publication['name'])[0]
         key=publication.pop('name_key')
         description=publication.pop('import_description',None) or descriptions.get(key)
         if publication['id']==publication_id and description:

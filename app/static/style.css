@@ -129,6 +129,12 @@ nav .nav-icon{flex:0 0 20px;width:20px;height:20px;vertical-align:middle}
 .pub-back{display:inline-block;color:#a0afb4;font-size:.79rem;margin-bottom:.45rem;text-underline-offset:3px}
 .pub-back:hover{color:var(--accent)}
 .pub-heading{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding-bottom:.72rem;border-bottom:1px solid var(--line)}
+.pub-title-identity{display:flex;align-items:flex-start;gap:.85rem;min-width:0}
+.pub-title-copy{min-width:0}
+.pub-title-cover{flex:none}
+.pub-title-cover[hidden]{display:none}
+.pub-title-cover-image{display:block;width:clamp(64px,14vw,96px);height:auto;aspect-ratio:3/4;object-fit:contain;border-radius:6px;background:var(--panel)}
+@media(max-width:540px){.pub-title-identity{width:100%;gap:.65rem}}
 .pub-heading h1{font-size:clamp(1.65rem,3.5vw,2.3rem);letter-spacing:-.045em;line-height:1.13;margin:0;overflow-wrap:anywhere}
 .pub-heading p{margin:.27rem 0 0;color:#a0afb4;font-size:.83rem}
 .title-bulk-dialog{width:min(390px,calc(100% - 32px));max-height:calc(100% - 32px);padding:1.15rem 1.25rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:15px;box-shadow:0 20px 65px #0009}
