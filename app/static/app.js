@@ -5,6 +5,7 @@ const zipImportPage=root==='library'&&parts[1]==='import';
 const organizePage=root==='library'&&id&&parts[2]==='organize';
 const publicOverview=root==='public-domain'&&!id;
 const discoveryOverview=!id&&root==='discover';
+const libraryOverview=!id&&root==='library'&&!zipImportPage&&parts.length===1;
 const inlineIssuePage=root==='indexer'&&!parts[1]||Boolean(id&&['discover','public-domain'].includes(root)&&isGroup);
 const requestedTitleSort=new URLSearchParams(location.search).get('sort');
 const titleSorts=publicOverview?['issues','az','new','old']:['issues','added','new','old','year-new','year-old','az'];
@@ -84,10 +85,11 @@ function magazineCatalogArt(x){
  return '<figure class="source-catalog-art"><div>'+img+fallback+'</div>'+
   (credit&&creditLink?'<figcaption><a href="'+e(creditLink)+'" target="_blank" rel="noopener noreferrer">'+e(credit)+'</a></figcaption>':'')+'</figure>';
 }
+const titleCoverLink=url=>publicCatalogCover(url)||(typeof url==='string'&&/^\/api\/title-cover\/\d+$/.test(url)?url:'');
 function discoverArt(items,mini=false,summary=null){
  const title=summary?.name||items[0]?.publication||'Untitled';
  const tint=Math.abs(Array.from(title).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))|0,0))%4;
- const publicCover=publicCatalogCover(summary?.public_cover);
+ const publicCover=titleCoverLink(summary?.public_cover);
  const urls=[...new Set([publicCover,...(summary?.covers||issueCoverChoices(items))].filter(Boolean))];
  const img=tileImage(urls,title+(publicCover?' catalog cover':' issue cover'));
  return '<div class="discover-cover'+(mini?' discover-cover-mini':'')+'">'+img+'<div class="discover-cover-default tone-'+tint+'"'+(img?' hidden':'')+'><span class="rdm-cover-kicker">RDM / INDEX</span><b class="rdm-cover-mark" aria-hidden="true">'+e(coverInitials(title))+'</b><div class="rdm-cover-caption"><strong>'+e(title)+'</strong><small>No cover available</small></div></div></div>';
@@ -208,7 +210,7 @@ function discoverTitleOrder(groups,mode){
  }
  return rows.sort(byAdded);
 }
-function renderCards(){if(!$('#cards'))return;if(discoveryOverview){renderDiscoverSummaries();return;}if(root==='library'||recentOnly)libraryUpdates=MdmUpdates.find(data.issues);syncTitleBulk();const list=visibleIssues(),groups=new Map();for(const i of list){if(!groups.has(i.publication_id))groups.set(i.publication_id,[]);groups.get(i.publication_id).push(i)}if(root==='library'){
+function renderCards(){if(!$('#cards'))return;if(libraryOverview){renderLibrarySummaries();return;}if(discoveryOverview){renderDiscoverSummaries();return;}if(root==='library'||recentOnly)libraryUpdates=MdmUpdates.find(data.issues);syncTitleBulk();const list=visibleIssues(),groups=new Map();for(const i of list){if(!groups.has(i.publication_id))groups.set(i.publication_id,[]);groups.get(i.publication_id).push(i)}if(root==='library'){
  const n=id?list.length:groups.size;
  const all=data.issues.filter(x=>x.downloaded&&(!id||x.publication_id===id));
  $('#resultTitle').textContent=n+' '+(id?(n===1?'issue':'issues'):(n===1?'publication':'publications'));
@@ -219,6 +221,39 @@ function renderCards(){if(!$('#cards'))return;if(discoveryOverview){renderDiscov
  $('#stats').textContent=all.length?savedLabel+' · '+savedBytes:savedLabel;
  return;
  }if(id){renderPublicationIssues(list);return;}$('#resultTitle').textContent=id?`${list.length} issues`:`${groups.size} magazine titles`;const cards=$('#cards'), discoverList=(root==='discover'||publicOverview)&&discoverMode==='list';if(root==='discover'||publicOverview){cards.classList.toggle('grid',!discoverList);cards.classList.toggle('discover-title-list',discoverList);if(discoverList)cards.setAttribute('role','list');else cards.removeAttribute('role')}const categories=root==='discover'?discoverTitleCategories(data.issues,data.sources):new Map();cards.innerHTML=(id?list.map(issueCard):((root==='discover'||publicOverview)?discoverTitleOrder(groups,sort):[...groups.values()]).map(items=>(discoverList?discoverTitleRow:groupCard)(items,categories.get(items[0].publication_id)))).join('')||empty(query?'No matching magazines.':root==='library'?'No downloaded magazines yet.':'Scan a source to discover magazines.');const saved=list.filter(i=>i.downloaded);if(publicOverview){$('#resultTitle').textContent=groups.size+' '+(groups.size===1?'title':'titles');return}if($('#gaps'))$('#gaps').innerHTML=id&&root==='public-domain'?gapNotice(list):'';if(root==='discover'){$('#resultTitle').textContent=query.trim()?(groups.size+' matching '+(groups.size===1?'title':'titles')):'Magazines';$('#stats').innerHTML=discoverTotals();return}$('#stats').innerHTML=stat(id?'Issues':'Magazine titles',id?list.length:groups.size)+stat('Downloaded',saved.length)+stat('Library size',fmt(saved.reduce((n,i)=>n+i.size,0)))}
+
+const overviewPageSize=48;
+let titleLimit=overviewPageSize, libraryQueryResult=null;
+function setTitleMore(n){
+ const more=$('#overviewMore');
+ if(!more)return;
+ more.hidden=n<=titleLimit;
+ more.textContent='Show '+Math.min(overviewPageSize,Math.max(0,n-titleLimit))+' more · '+Math.min(n,titleLimit).toLocaleString()+' of '+n.toLocaleString()+' shown';
+}
+function showMoreTitles(){
+ const first=titleLimit;
+ titleLimit+=overviewPageSize;
+ renderCards();
+ $('#cards')?.children[first]?.querySelector('a:not([tabindex="-1"])')?.focus({preventScroll:true});
+}
+function renderLibrarySummaries(){
+ const snapshot=data.library_titles, cards=$('#cards');
+ if(!snapshot)return;
+ const results=query.trim()?libraryQueryResult:null;
+ const rows=[...(results?.titles??(query.trim()?snapshot.titles.filter(t=>t.name.toLowerCase().includes(query.trim().toLowerCase())):snapshot.titles))];
+ const byName=(a,b)=>a.name.localeCompare(b.name)||a.id-b.id;
+ rows.sort((a,b)=>sort==='az'?byName(a,b):sort==='old'?
+  a.oldest.localeCompare(b.oldest)||b.oldest_id-a.oldest_id: b.newest.localeCompare(a.newest)||b.newest_id-a.newest_id);
+ $('#stats').textContent=snapshot.saved.toLocaleString()+' indexed '+(snapshot.saved===1?'PDF':'PDFs')+(snapshot.saved?' · '+fmt(snapshot.saved_bytes):'');
+ $('#resultTitle').textContent=rows.length.toLocaleString()+' '+(rows.length===1?'publication':'publications');
+ cards.innerHTML=rows.slice(0,titleLimit).map(t=>{
+  const page='/library/'+Number(t.id), title=e(t.name);
+  const newer=t.newer?'<a class="newer-link" href="'+newerHref(t.id)+'">'+newerLabel(t.newer)+' <span aria-hidden="true">›</span></a>':'';
+  return '<li><a class="library-art" href="'+page+'" tabindex="-1" aria-hidden="true">'+libraryCover(t,t.name)+'</a><div class="library-row-text"><a class="library-title" href="'+page+'">'+title+'</a><span>'+t.count+' indexed '+(t.count===1?'PDF':'PDFs')+' · '+fmt(t.size)+'</span>'+newer+'</div><a class="library-open" href="'+page+'" aria-label="Browse issues of '+title+'">Browse issues <span aria-hidden="true">›</span></a></li>';
+ }).join('')||'<li class="library-empty">'+(query?'No matches in your library.':'No downloaded issues yet.')+'</li>';
+ setTitleMore(rows.length);
+}
+
 const libraryViewKey='mdm-library-view';
 let libraryMode='list';
 try{if(localStorage.getItem(libraryViewKey)==='grid')libraryMode='grid'}catch{}
@@ -233,7 +268,7 @@ function libraryModeButtons(){
  return '<div class="library-modes" role="group" aria-label="Library layout">'+['list','grid'].map(mode=>'<button type="button" data-library-mode="'+mode+'" aria-pressed="'+(libraryMode===mode)+'" onclick="setLibraryMode(this.dataset.libraryMode)">'+(mode==='list'?'List':'Grid')+'</button>').join('')+'</div>';
 }
 function libraryCover(i,name,scheduled=false){
- const image=i.image&&/^(https?:\/\/|\/api\/cover\/)/.test(i.image);
+ const image=i.image&&/^(https?:\/\/|\/api\/(?:cover|title-cover)\/)/.test(i.image);
  const fallback='<span aria-hidden="true">'+e((name.match(/[A-Za-z0-9]/g)||['?']).slice(0,2).join('').toUpperCase())+'</span>';
  const art=scheduled?'<img data-rdm-cover="'+e(i.image)+'"'+(/^\/api\/cover\/\d+$/.test(i.cover_backup||'')?' data-rdm-cover-fallback="'+e(i.cover_backup)+'"':'')+' alt="" decoding="async" referrerpolicy="no-referrer">':'<img src="'+e(i.image)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">';
  return '<span class="library-thumb" aria-hidden="true">'+fallback+(image?art:'')+'</span>';
@@ -270,9 +305,39 @@ function openPublicationDescription(button){
  });
  document.body.append(dialog);dialog.showModal();input.focus();
 }
+
+let libraryCoverScanTimer;
+function showLibraryCoverScanStatus(status){
+ const button=$('#scanLibraryCovers'), message=$('#libraryCoverScanStatus');
+ if(!button||!message)return;
+ clearTimeout(libraryCoverScanTimer);
+ const busy=status.state==='running', wasRunning=button.disabled;
+ button.disabled=busy;
+ if(busy){
+  message.textContent=status.total?'Scanning titles: '+status.checked+' of '+status.total+' · '+status.added+' covers added':'Finding imported titles…';
+  libraryCoverScanTimer=setTimeout(watchLibraryCoverScan,1600);
+ }else if(status.state==='done'){
+  message.textContent=status.added+' '+(status.added===1?'cover':'covers')+' added'+(status.existing?' · '+status.existing+' already had a cover':'')+(status.unavailable?' · '+status.unavailable+' had no readable PDF':'');
+  if(wasRunning&&status.added)refresh().catch(()=>{});
+ }else{
+  message.textContent=status.state==='failed'?'The cover scan stopped. You can try again.':'';
+ }
+}
+async function watchLibraryCoverScan(){
+ if(!$('#scanLibraryCovers'))return;
+ try{showLibraryCoverScanStatus(await api('/library/cover-scan'))}
+ catch(err){if(!signingIn)$('#libraryCoverScanStatus').textContent=err.message}
+}
+async function startLibraryCoverScan(){
+ const button=$('#scanLibraryCovers');if(!button||button.disabled)return;
+ button.disabled=true;
+ try{showLibraryCoverScanStatus(await api('/library/cover-scan','POST'))}
+ catch(err){button.disabled=false;if(!signingIn)toast(err.message)}
+}
+
 function libraryView(p){
  if(!id)return '<section class="library-page library-shared">'+RdmLibraryShell.header('magazines')+
-  '<div class="library-context"><div id="stats" class="library-stats"></div><div class="library-nav-links"><a class="library-file-link" href="/library/import">Import ZIP <span aria-hidden="true">›</span></a><a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div>'+
+  '<div class="library-context"><div><div id="stats" class="library-stats"></div><p id="libraryCoverScanStatus" class="small" role="status"></p></div><div class="library-nav-links"><button class="library-file-link" type="button" id="scanLibraryCovers" onclick="startLibraryCoverScan()">Scan for covers</button><a class="library-file-link" href="/library/import">Import ZIP <span aria-hidden="true">›</span></a><a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div></div>'+
   '<div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search saved magazines" placeholder="Search magazines…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div>'+
   '<div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></section>';
 
@@ -280,7 +345,7 @@ function libraryView(p){
  const settings='/admin/settings#auto-downloads';
  const desktopLinks='<div class="library-nav-links library-title-desktop-actions"><a class="library-file-link" href="'+addIssue+'">Add missing issue <span aria-hidden="true">›</span></a><a class="library-file-link" href="'+organize+'">Organize Files <span aria-hidden="true">›</span></a><a class="library-file-link" href="/whats-new">What’s New <span aria-hidden="true">›</span></a><a class="library-file-link" href="/files">View files <span aria-hidden="true">↗</span></a></div>';
  const mobileLinks='<div class="library-title-mobile-actions" aria-label="Magazine actions" role="group"><a class="library-title-add" href="'+addIssue+'">Add missing issue</a><details class="library-title-more"><summary>More actions <span aria-hidden="true">⌄</span></summary><nav aria-label="More magazine actions"><a href="/whats-new">What’s New</a><a href="/files">View files</a><a href="'+organize+'">Organize Files</a><a href="'+settings+'">Automatic download settings</a></nav></details></div>';
- return '<div class="library-page"><a class="library-back" href="/library">← My library</a><div class="library-head library-title-head"><div><h1>'+e(p.name)+'</h1>'+(p?.import_category?'<p class="small">'+e(p.import_category)+'</p>':'')+publicationDescription(p)+'<div id="stats" class="library-stats"></div><div id="library-title-updates"></div><a class="library-auto-link library-title-desktop-settings" href="'+settings+'">Automatic download settings</a></div>'+desktopLinks+mobileLinks+'</div>'+'<div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
+ return '<div class="library-page"><a class="library-back" href="/library">← My library</a><div class="library-head library-title-head"><div><div class="pub-title-identity">'+publicationTitleCover(p)+'<h1>'+e(p.name)+'</h1></div>'+(p?.import_category?'<p class="small">'+e(p.import_category)+'</p>':'')+publicationDescription(p)+'<div id="stats" class="library-stats"></div><div id="library-title-updates"></div><a class="library-auto-link library-title-desktop-settings" href="'+settings+'">Automatic download settings</a></div>'+desktopLinks+mobileLinks+'</div>'+'<div class="library-toolbar"><input class="search" id="search" type="search" aria-label="Search your library" placeholder="Search your library…" value="'+e(query)+'"><select id="sort" aria-label="Sort your library"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><div class="library-resultbar"><h2 id="resultTitle" class="library-result"></h2>'+libraryModeButtons()+'</div><ul id="cards" class="library-list'+(libraryMode==='grid'?' library-grid':'')+'"></ul></div>';
 }
 function pubIcon(kind){
  const paths={info:'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0m9 -4h.01M11 12h1v4m-1 0h2',check:'M5 12l4 4l10 -10',storage:'M4 6h16v12H4zM7 14h.01M10 14h7',download:'M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-2m-13 -6l5 5l5 -5m-5 5V4',read:'M3 5a10 10 0 0 1 9 2a10 10 0 0 1 9 -2v14a10 10 0 0 0 -9 2a10 10 0 0 0 -9 -2zM12 7v14',attach:'M15 7l-6 6a2 2 0 1 0 3 3l7 -7a4 4 0 0 0 -6 -6l-8 8a6 6 0 0 0 8 8l7 -7',queue:'M12 8v4l3 3m-12 -3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'};
@@ -300,11 +365,11 @@ function publicationCatalogNotice(gap){
  return count.toLocaleString()+' more '+(count===1?'issue':'issues')+' in the catalog. <a href="/admin/sources/'+gap.source_id+'">Scan source</a>';
 }
 function publicationTitleCover(p){
- const url=publicCatalogCover(p?.public_cover);
+ const url=titleCoverLink(p?.public_cover);
  return url?'<img class="pub-title-cover-image" src="'+e(url)+'" alt="'+e(p.name+' catalog cover')+'" width="96" height="128" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.hidden=true">':'';
 }
 function renderPublicationTitleCover(p){
- const slot=$('#publicationTitleCover'), url=publicCatalogCover(p?.public_cover);
+ const slot=$('#publicationTitleCover'), url=titleCoverLink(p?.public_cover);
  if(!slot||slot.dataset.coverUrl===url)return;
  slot.dataset.coverUrl=url;
  slot.innerHTML=publicationTitleCover(p);
@@ -425,10 +490,11 @@ function renderDiscoverSummaries(){
  $('#resultTitle').textContent=query.trim()?rows.length+' matching '+(rows.length===1?'title':'titles'):'Magazines';
  $('#stats').innerHTML=RdmDiscover.metrics(discoverSummaries.total,discoverSummaries.saved,fmt(discoverSummaries.saved_bytes));
  const pd='<span class="tag pd" title="Verified for the original issues in the United States">Public domain (U.S.)</span>';
- cards.innerHTML=rows.map(t=>RdmDiscover.card({url:'/discover/'+t.id,title:t.name,art:discoverArt([],list,t),
+ cards.innerHTML=rows.slice(0,titleLimit).map(t=>RdmDiscover.card({url:'/discover/'+t.id,title:t.name,art:discoverArt([],list,t),
   list,count:t.count,saved:t.saved,category:t.category||'General Collections',
   detail:list&&t.public_domain_verified?' · '+pd:'',extra:t.public_domain_verified?'<span class="tags">'+pd+'</span>':tags(t,true)
  })).join('')||empty(query?'No matching magazines.':'Scan a source to discover magazines.');
+ setTitleMore(rows.length);
 }
 function discoverTotals(){
  const titles=new Set(), saved=data.issues.filter(i=>i.downloaded);
@@ -954,9 +1020,10 @@ function accountSettings(){
  <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
  </div></section>`;
 }
-function render(){const c=$('#content'),navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;renderCards()};$('#search').oninput=ev=>{
+function render(){const c=$('#content'),navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;renderCards()};$('#search').oninput=ev=>{
  query=ev.target.value;matches=null;
  const token=++searchToken;
+ titleLimit=overviewPageSize;libraryQueryResult=null;
  clearTimeout(searchDelay);searchRequest?.abort();
  renderCards();
  if(discoveryOverview||query.trim())searchDelay=setTimeout(()=>lookupIssues(token),250);
@@ -1049,17 +1116,17 @@ async function addRemote(sid,n,button){const item=remoteResults?.items[n];if(!it
 function submit(sel,fn){$(sel).onsubmit=ev=>{ev.preventDefault();const x=Object.fromEntries(new FormData(ev.target));act(()=>fn(x))}}
 function queue(id){act(async()=>{const j=await api('/download/'+id,'POST');toast('Download queued');location.href='/downloads/'+j.id})}
 function removeSource(id){if(confirm('Remove this source? Existing issues and files are kept.'))act(async()=>{await api('/sources/'+id,'DELETE');location.href='/admin/sources'})}
-const scope=(zipImportPage||organizePage)?'meta':section==='sources'?(id?'source':parts[2]?'meta':'sources'):
+const scope=libraryOverview?'library-titles':(zipImportPage||organizePage)?'meta':section==='sources'?(id?'source':parts[2]?'meta':'sources'):
  root==='indexer'&&parts[1]==='find'?'meta':root==='indexer'||(root==='public-domain'&&!isGroup)?'index':
  root==='downloads'?'downloads':root==='whats-new'?'updates':
  root==='files'?'files':root==='issues'&&id?'issue':
  root==='library'?'library':discoveryOverview?'meta':isGroup?(id?'publication':publicOverview?'public':'discover'):'meta';
 const stateParams=new URLSearchParams({scope,item:id||0});
-const isLarge=discoveryOverview||['public','library','updates'].includes(scope);
+const isLarge=discoveryOverview||['public','library','library-titles','updates'].includes(scope);
 const dependencies={
  sources:['sources','issues'],source:['sources','issues','publications'],
  discover:['issues','sources','covers'],public:['issues','covers'],
- publication:['issues','covers','publications'],library:['issues','covers','publications'],
+ publication:['issues','covers','publications'],library:['issues','covers','publications'],'library-titles':['issues','covers','publications'],
  issue:['issues','covers'],files:['issues'],updates:['issues','jobs'],downloads:['jobs'],
  index:['issues','sources'],
 };
@@ -1072,6 +1139,11 @@ async function lookupIssues(token){
   if(discoveryOverview){
    const summary=await api('/discover-titles?'+new URLSearchParams({q:query.trim(),titles_only:discoverTitlesOnly,...(/^\d{1,12}$/.test(new URLSearchParams(location.search).get('source_id')||'')?{source_id:new URLSearchParams(location.search).get('source_id')}:{})}),'GET',undefined,controller.signal);
    if(token===searchToken){discoverSummaries=summary;renderCards()}
+   return;
+  }
+  if(libraryOverview){
+   const result=query.trim()?await api('/library-titles?'+new URLSearchParams({q:query.trim().slice(0,300)}),'GET',undefined,controller.signal):null;
+   if(token===searchToken){libraryQueryResult=result;renderCards()}
    return;
   }
   const ids=await api('/search?'+new URLSearchParams({...Object.fromEntries(stateParams),q:query.trim()}),
@@ -1089,10 +1161,11 @@ function refresh(){
  if(refreshing)return refreshing;
  refreshing=(async()=>{
   try{
+   if(!ready&&discoveryOverview)lookupIssues(++searchToken);
    const next=await api('/state?'+stateParams);
    data=next;lastSnapshot=Date.now();
    updateBadges(next);
-   if(!ready){ready=true;render();if(discoveryOverview)lookupIssues(++searchToken)}
+   if(!ready){ready=true;render()}
    else if(root==='indexer'){if(!parts[1])loadIndex()}
    else if(isGroup&&$('#cards')){
     // Keep filter controls and their focus; refresh the public-domain decade choices.

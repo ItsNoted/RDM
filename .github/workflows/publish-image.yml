@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: add Adventure and refresh two bundled publisher archives.
+# Release checkpoint: speed up large libraries, restore mobile navigation, and scan imported covers.
 
 on:
   workflow_dispatch:

@@ -2,6 +2,67 @@
   'use strict';
   const activity = document.getElementById('workspaceActivity');
   if (!activity) return;
+  const controls = activity.closest('.workspace-controls');
+  const header = controls?.parentElement;
+  const brand = document.querySelector('body > aside > .brand');
+  const aside = brand?.parentElement;
+  const nav = aside?.querySelector('#nav');
+  if (header && brand && nav && typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function') {
+    const mobile = window.matchMedia('(max-width: 720px)');
+    const icon = '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+    const menu = document.createElement('button');
+    menu.type = 'button';
+    menu.className = 'mobile-nav-trigger';
+    menu.setAttribute('aria-label','Open navigation');
+    menu.setAttribute('aria-controls','mobileNavDrawer');
+    menu.setAttribute('aria-expanded','false');
+    menu.innerHTML = icon;
+    const drawer = document.createElement('dialog');
+    drawer.id = 'mobileNavDrawer';
+    drawer.className = 'mobile-nav-drawer';
+    drawer.setAttribute('aria-labelledby','mobileNavHeading');
+    drawer.innerHTML = '<div class="mobile-nav-head"><h2 id="mobileNavHeading">Navigation</h2><button type="button" aria-label="Close navigation"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>';
+    const close = drawer.querySelector('button');
+    const navHome = document.createComment('desktop navigation position');
+    nav.before(navHome);
+    menu.addEventListener('click', () => {
+      for (const details of controls.querySelectorAll('details[open]')) details.open = false;
+      drawer.showModal();
+      menu.setAttribute('aria-expanded','true');
+      close.focus();
+    });
+    close.addEventListener('click', () => drawer.close());
+    drawer.addEventListener('click', event => { if (event.target === drawer) drawer.close(); });
+    drawer.addEventListener('close', () => {
+      menu.setAttribute('aria-expanded','false');
+      if (mobile.matches) menu.focus({preventScroll:true});
+    });
+    nav.addEventListener('click', event => {
+      if (drawer.open && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.target.closest('a[href]')) drawer.close();
+    });
+    const place = () => {
+      const focused = controls.contains(document.activeElement) || nav.contains(document.activeElement) ? document.activeElement : null;
+      if (mobile.matches && controls.parentElement !== brand) {
+        brand.prepend(menu);
+        brand.append(controls);
+        document.body.append(drawer);
+        drawer.append(nav);
+        document.body.classList.add('mobile-nav-ready');
+        if (focused && nav.contains(focused)) menu.focus({preventScroll:true});
+        else if (focused) focused.focus({preventScroll:true});
+      } else if (!mobile.matches && controls.parentElement !== header) {
+        if (drawer.open) drawer.close();
+        navHome.after(nav);
+        header.append(controls);
+        menu.remove();
+        drawer.remove();
+        document.body.classList.remove('mobile-nav-ready');
+        if (focused) focused.focus({preventScroll:true});
+      }
+    };
+    place();
+    mobile.addEventListener('change', place);
+  }
   const summary = activity.querySelector('summary');
   const count = document.getElementById('activityCount');
   const status = document.getElementById('activityStatus');

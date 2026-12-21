@@ -1,5 +1,7 @@
 import asyncio, tempfile, json, os, sqlite3, re, time, uuid, socket, ipaddress, threading, unicodedata
 from pathlib import Path
+from functools import lru_cache
+import stat
 from hashlib import sha256
 from urllib.parse import urlparse, urljoin, unquote, parse_qs
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +28,7 @@ import aviation_safety_letter
 import moss_motoring
 import catalog_counts
 import catalog_art
+import library_freshness
 import catalog_issue_expansions
 import catalog_publisher_extras
 import nintendo_power
@@ -1221,7 +1224,7 @@ ACTIVE_JOBS_SQL = "jobs.history_hidden=0 AND jobs.status IN ('queued','downloadi
 JOB_ROWS = "SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id"
 ISSUE_COLUMNS = "id,source_id,publication,publication_id,title,date,url,cover,page,description,local_path,size,pages,catalog_only,rights,free"
 LIST_COLUMNS = "id,source_id,publication,publication_id,title,date,cover,description,local_path,size,catalog_only,rights,free"
-SCOPES = {'full','meta','index','sources','source','discover','public','publication','library','files','issue','downloads','updates'}
+SCOPES = {'full','meta','index','sources','source','discover','public','publication','library','files','issue','downloads','updates','library-titles'}
 
 
 def issue_scope(scope, item):
@@ -1272,7 +1275,7 @@ def magazine_job_status(rows):
 def view_activity(scan=False):
     revisions={row['name']: row['revision'] for row in sql('SELECT name,revision FROM view_revisions')}
     # Cover generation writes files independently of the issue metadata.
-    revisions['covers']=str(COVERS.stat().st_mtime_ns)
+    revisions['covers']=str(cover_view_epoch())
     return dict(revisions=revisions,comic_library_count=saved_comic_count(),daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
                 folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],
                 library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
@@ -1457,6 +1460,71 @@ def discover_catalog_gap(publication, entries):
     return best
 
 
+
+def overview_revision():
+    rows=sql("SELECT name,revision FROM view_revisions WHERE name IN ('issues','sources','publications') ORDER BY name")
+    return (str(DB),str(COVERS),cover_view_epoch(),tuple((r['name'],r['revision']) for r in rows))
+
+
+@lru_cache(maxsize=4)
+def cached_library_overview(_revision):
+    return library_title_summaries()
+
+
+def library_title_summaries(query=''):
+    # Overview reports indexed saves. Detail/read routes still check actual files.
+    files = cover_files()
+    needle = query.strip()
+    match = ("instr(lower(i.publication || ' ' || i.title || ' ' || i.date || ' ' || "
+             "i.description || ' ' || i.body),lower(?))>0") if needle else '1'
+    rows = sql(f"""SELECT i.id,i.publication_id,i.publication,i.title,i.date,i.size,
+                              i.cover,{match} AS matched
+                       FROM issues i WHERE i.local_path<>'' ORDER BY i.date DESC,i.id DESC""",
+               (needle,) if needle else ())
+    groups, saved_rows = {}, {}
+    saved_bytes = 0
+    for row in rows:
+        pid = row['publication_id']
+        size = row['size'] or 0
+        saved_bytes += size
+        saved_rows.setdefault(pid, []).append(row)
+        if not row['matched']:
+            continue
+        title = groups.setdefault(pid, dict(id=pid, name=row['publication'], count=0, size=0,
+                                            newest=row['date'], oldest=row['date'], newest_id=row['id'],
+                                            oldest_id=row['id'], image=title_cover_url(pid, files), newer=0))
+        title['count'] += 1
+        title['size'] += size
+        if row['date'] < title['oldest']:
+            title['oldest'], title['oldest_id'] = row['date'], row['id']
+        if not title['image'] and (row['cover'] or f"{row['id']}.png" in files):
+            apply_cover(row, files)
+            if re.match(r'(?i)^(https?://|/api/cover/\d+$)', row['image']):
+                title['image'] = row['image']
+    seen = set()
+    parsed = {}
+    for row in sql("""SELECT i.publication_id,i.title,i.date FROM issues i
+                      WHERE i.local_path='' AND i.rights=''
+                      AND i.publication_id IN
+                      (SELECT DISTINCT publication_id FROM issues WHERE local_path<>'')
+                      ORDER BY i.date DESC,i.id DESC"""):
+        pid = row['publication_id']
+        if pid not in groups:
+            continue
+        if pid not in parsed:
+            parsed[pid] = [library_freshness.parts(r) for r in saved_rows[pid]]
+        key = (pid, row['date'], row['title'].strip().lower())
+        if key not in seen and library_freshness.is_newer(library_freshness.parts(row), parsed[pid]):
+            seen.add(key)
+            groups[pid]['newer'] += 1
+    return dict(titles=list(groups.values()), saved=len(rows), saved_bytes=saved_bytes)
+
+
+@app.get('/api/library-titles')
+def library_titles(q: str = Query(default='', max_length=300)):
+    return library_title_summaries(q)
+
+
 @app.get('/api/state')
 def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     if scope not in SCOPES:
@@ -1486,7 +1554,9 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     public_art = public_catalog_art.get() if scope == 'publication' and publications else None
     for publication in publications:
         if public_art is not None:
-            publication['public_cover'] = catalog_art.for_title(public_art, publication['name'])[0]
+            publication['public_cover'] = catalog_art.for_title(public_art, publication['name'])[0] or title_cover_url(publication['id'], cover_files())
+        elif scope=='library':
+            publication['public_cover'] = title_cover_url(publication['id'], cover_files())
         key=publication.pop('name_key')
         description=publication.pop('import_description',None) or descriptions.get(key)
         if publication['id']==publication_id and description:
@@ -1527,7 +1597,8 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
                  " ORDER BY coalesce(nullif(jobs.completed_at,''),jobs.created) DESC,jobs.id DESC LIMIT 30")
     else:
         jobs=header['active_jobs']
-    return dict(**header,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
+    library_overview = {'library_titles':cached_library_overview(overview_revision())} if scope=='library-titles' else {}
+    return dict(**header,**library_overview,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
                 download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
                 issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,source_description=source_description,
                 catalog_gap=catalog_gap,
@@ -1597,6 +1668,18 @@ def discover_catalog_source(sid: int):
 @app.get('/api/discover-titles')
 def discover_titles(q: str = Query(default='', max_length=300), titles_only: bool = False,
                     source_id: int | None = None):
+    if not q.strip() and source_id is None:
+        # Catalog art and onboarding also refresh even when issue data hasn't changed.
+        return cached_discover_overview(overview_revision(),discover_overview_window())
+    return build_discover_titles(q,titles_only,source_id)
+
+
+@lru_cache(maxsize=4)
+def cached_discover_overview(_revision,_time_window):
+    return build_discover_titles('',False,None)
+
+
+def build_discover_titles(q,titles_only,source_id):
     if source_id is not None and source_id < 1:
         raise HTTPException(422,'Invalid source ID.')
     # Fetch searchable issue IDs only for a search, and never export issue rows.
@@ -1618,7 +1701,8 @@ def discover_titles(q: str = Query(default='', max_length=300), titles_only: boo
     has_other_issues=set()
     saved, saved_bytes = 0, 0
     for row in sql(sql_query,(source_id,) if source_id is not None else ()):
-        downloaded=bool(row['local_path'] and Path(row['local_path']).is_file())
+        # Overview counts indexed saves; opening the title verifies its files.
+        downloaded=bool(row['local_path'])
         if downloaded:
             saved+=1
             saved_bytes+=row['size'] or 0
@@ -1650,14 +1734,14 @@ def discover_titles(q: str = Query(default='', max_length=300), titles_only: boo
             t['year']=max(t['year'],int(year[1]))
         t['free'] |= bool(row['free'])
         t['catalog_only'] &= bool(row['catalog_only'])
-        if len(t['covers'])<6:
+        if len(t['covers'])<6 and (row['cover'] or f"{row['id']}.png" in files):
             apply_cover(row,files)
             for url in (row['image'],row['cover_backup']):
                 if (url in STARTER_MAGAZINE_ART or re.match(r'(?i)^(https?://|/api/cover/\d+$)', url)) and url not in t['covers'] and len(t['covers'])<6:
                     t['covers'].append(url)
     public_art = public_catalog_art.get() if titles else {}
     for pid,t in titles.items():
-        t['public_cover'] = catalog_art.for_title(public_art, t['name'])[0]
+        t['public_cover'] = catalog_art.for_title(public_art, t['name'])[0] or title_cover_url(pid, files)
         t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
         t['public_domain_verified']=pid not in has_other_issues
     with connect(DB) as c:
@@ -2345,6 +2429,145 @@ def settings(x:FolderIn):
     try: p.mkdir(parents=True,exist_ok=True); probe=p/f'.mdm-{uuid.uuid4().hex}'; probe.touch(); probe.unlink()
     except OSError as e: raise HTTPException(400,str(e))
     sql('UPDATE settings SET value=? WHERE key="folder"',(str(p),)); return {'ok':True}
+
+cover_scan_guard = threading.Lock()
+# A bulk cover scan can write hundreds of files per minute. Keep a stable
+# overview revision until it finishes; issue/import revisions remain live.
+cover_scan_view_epoch = None
+
+
+def cover_view_epoch():
+    with cover_scan_guard:
+        epoch = cover_scan_view_epoch
+    return epoch[0] if epoch is not None else COVERS.stat().st_mtime_ns
+
+
+def discover_overview_window():
+    with cover_scan_guard:
+        epoch = cover_scan_view_epoch
+    return epoch[1] if epoch is not None else int(time.monotonic()//30)
+
+
+cover_scan_state = dict(state='idle', total=0, checked=0, added=0, existing=0, unavailable=0)
+
+
+def title_cover_url(pid, files):
+    return f'/api/title-cover/{pid}' if f'title-{pid}.png' in files else ''
+
+
+def render_local_title_cover(path, pid):
+    candidate = storage_layout.ensure_within(Path(path), ROOT)
+    if candidate.suffix.lower() != '.pdf':
+        return False
+    fd = os.open(candidate, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    temp = None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return False
+        fd_path = f'/proc/self/fd/{fd}'
+        if Path(os.readlink(fd_path)) != candidate:
+            return False
+        with fitz.open(fd_path, filetype='pdf') as doc:
+            if not doc.is_pdf or doc.needs_pass or not len(doc):
+                return False
+            page = doc[0]
+            span = max(page.rect.width, page.rect.height)
+            if not 0 < span < float('inf'):
+                return False
+            ratio = 520 / span
+            pix = page.get_pixmap(matrix=fitz.Matrix(ratio, ratio), alpha=False, annots=False)
+            with tempfile.NamedTemporaryFile(dir=COVERS, prefix='.rdm-title-', delete=False) as output:
+                temp = Path(output.name)
+                output.write(pix.tobytes('png'))
+        try:
+            os.link(temp, COVERS / f'title-{pid}.png', follow_symlinks=False)
+        except FileExistsError:
+            return False
+        return True
+    finally:
+        os.close(fd)
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+def scan_local_title_covers():
+    global cover_scan_view_epoch
+    try:
+        rows = sql("""SELECT i.id, i.publication_id, i.local_path, i.cover,
+                      (i.source_id IS NULL OR EXISTS(
+                         SELECT 1 FROM imported_pdfs p WHERE p.issue_id=i.id
+                      )) AS imported
+                      FROM issues i WHERE i.local_path<>'' AND i.publication_id IS NOT NULL
+                      ORDER BY i.publication_id,i.id""")
+        files = cover_files()
+        titles, existing = {}, set()
+        for row in rows:
+            pid = row['publication_id']
+            if row['imported']:
+                titles.setdefault(pid, []).append(row['local_path'])
+            if row['cover'] or f"{row['id']}.png" in files or title_cover_url(pid, files):
+                existing.add(pid)
+        with cover_scan_guard:
+            cover_scan_state['total'] = len(titles)
+        for pid,paths in titles.items():
+            outcome='existing' if pid in existing else 'unavailable'
+            if pid not in existing:
+                for path in paths:
+                    try:
+                        if pdf_pool.submit(render_local_title_cover, path, pid).result():
+                            outcome='added'
+                            break
+                        if (COVERS / f'title-{pid}.png').is_file():
+                            outcome='existing'
+                            break
+                    except (OSError, ValueError, RuntimeError, OverflowError):
+                        continue
+            with cover_scan_guard:
+                cover_scan_state['checked'] += 1
+                cover_scan_state[outcome] += 1
+            if pid not in existing:
+                time.sleep(.14)
+        with cover_scan_guard:
+            cover_scan_state['state'] = 'done'
+            cover_scan_view_epoch = None
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('Local magazine title cover scan failed')
+        with cover_scan_guard:
+            cover_scan_state['state']='failed'
+            cover_scan_view_epoch = None
+
+
+@app.get('/api/library/cover-scan')
+def library_cover_scan_status():
+    with cover_scan_guard:
+        return dict(cover_scan_state)
+
+
+@app.post('/api/library/cover-scan')
+def start_library_cover_scan():
+    global cover_scan_view_epoch
+    with cover_scan_guard:
+        if cover_scan_state['state']=='running':
+            return dict(cover_scan_state)
+        cover_scan_view_epoch = (COVERS.stat().st_mtime_ns,int(time.monotonic()//30))
+        cover_scan_state.update(state='running',total=0,checked=0,added=0,existing=0,unavailable=0)
+        try:
+            threading.Thread(target=scan_local_title_covers, name='rdm-title-cover-scan', daemon=True).start()
+        except RuntimeError:
+            cover_scan_state['state']='failed'
+            cover_scan_view_epoch = None
+        return dict(cover_scan_state)
+
+
+@app.get('/api/title-cover/{pid:int}')
+def read_title_cover(pid: int):
+    p=COVERS/f'title-{pid}.png'
+    if not p.is_file():
+        raise HTTPException(404)
+    return FileResponse(p,media_type='image/png',headers={'Cache-Control':'private, max-age=3600'})
+
+
 @app.get('/api/cover/{iid}')
 def cover(iid:int, request:Request, thumb:int=0):
     p=COVERS/f'{iid}.png'
