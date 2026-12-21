@@ -108,3 +108,19 @@ main>header .crumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spac
 @media(prefers-reduced-motion:reduce){.mobile-nav-drawer[open]{animation:none}}
 
 @media(max-width:720px){body.mobile-nav-ready>aside>.brand>.workspace-controls>.workspace-activity[open] #activityCount:not(:empty){display:none}}
+
+/* RDM sidebar imprint */
+body>aside>.brand:has(>.rdm-side-imprint){margin:0 3px 17px;padding:0 0 21px;border-bottom:1px solid var(--line);letter-spacing:normal}
+.rdm-side-imprint{width:100%;min-width:0;display:grid;justify-items:center;gap:9px;color:var(--text)}
+.rdm-side-lockup{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;line-height:1}
+.rdm-side-book{color:var(--accent);flex:none;width:42px;height:33px}
+.rdm-side-name{font:700 30px/1 Georgia,"Times New Roman",serif;letter-spacing:-.45px}
+.rdm-side-fullname{text-align:center;font:700 9px/1.3 system-ui,sans-serif;letter-spacing:.5px;color:#a0afb4}
+@media(max-width:720px){
+ body>aside>.brand:has(>.rdm-side-imprint){margin:0;padding:0;border-bottom:0}
+ .rdm-side-imprint{width:auto;justify-items:start;gap:3px;flex:1 1 auto}
+ .rdm-side-lockup{gap:5px}
+ .rdm-side-book{width:26px;height:20px}
+ .rdm-side-name{font-size:23px}
+ .rdm-side-fullname{text-align:left;font-size:8px;letter-spacing:.19px}
+}

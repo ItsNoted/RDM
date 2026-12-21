@@ -1471,9 +1471,9 @@ def cached_library_overview(_revision):
     return library_title_summaries()
 
 
-def library_title_summaries(query=''):
+def library_title_summaries(query='', include_covers=True):
     # Overview reports indexed saves. Detail/read routes still check actual files.
-    files = cover_files()
+    files = cover_files() if include_covers else set()
     needle = query.strip()
     match = ("instr(lower(i.publication || ' ' || i.title || ' ' || i.date || ' ' || "
              "i.description || ' ' || i.body),lower(?))>0") if needle else '1'
@@ -1492,12 +1492,12 @@ def library_title_summaries(query=''):
             continue
         title = groups.setdefault(pid, dict(id=pid, name=row['publication'], count=0, size=0,
                                             newest=row['date'], oldest=row['date'], newest_id=row['id'],
-                                            oldest_id=row['id'], image=title_cover_url(pid, files), newer=0))
+                                            oldest_id=row['id'], image=title_cover_url(pid, files) if include_covers else '', newer=0))
         title['count'] += 1
         title['size'] += size
         if row['date'] < title['oldest']:
             title['oldest'], title['oldest_id'] = row['date'], row['id']
-        if not title['image'] and (row['cover'] or f"{row['id']}.png" in files):
+        if include_covers and not title['image'] and (row['cover'] or f"{row['id']}.png" in files):
             apply_cover(row, files)
             if re.match(r'(?i)^(https?://|/api/cover/\d+$)', row['image']):
                 title['image'] = row['image']
@@ -1525,15 +1525,55 @@ def library_titles(q: str = Query(default='', max_length=300)):
     return library_title_summaries(q)
 
 
+def indexed_natural_key(value):
+    return tuple((1, int(part)) if index % 2 else (0, part.casefold())
+                 for index, part in enumerate(re.split(r'([0-9]+)', value)))
+
+
+@lru_cache(maxsize=4)
+def cached_newer_title_counts(_key):
+    return tuple(dict(pid=t['id'],name=t['name'],n=t['newer'])
+                 for t in library_title_summaries(include_covers=False)['titles'] if t['id'] and t['newer'])
+
+
+def indexed_files_page(folder, page):
+    if len(folder)>4096 or '\x00' in folder or (folder and any(x in ('','.','..') for x in folder.split('/'))):
+        raise HTTPException(400,'Invalid folder')
+    prefix=str(ROOT).rstrip('/')+'/'+(folder+'/' if folder else '')
+    dirs, direct, count = {}, [], 0
+    for row in sql("""SELECT id,size,substr(local_path,length(?)+1) AS relative FROM issues
+                      WHERE local_path<>'' AND substr(local_path,1,length(?))=?""", (prefix,prefix,prefix)):
+        name, sep, rest = (row['relative'] or '').partition('/')
+        if not name:
+            continue
+        count += 1
+        if sep:
+            dirs[name] = dirs.get(name,0)+1
+        else:
+            direct.append(dict(name=name,id=row['id'],size=row['size']))
+    total=len(dirs)+len(direct)
+    per=96
+    pages=max(1,(total+per-1)//per)
+    page=min(max(1,page),pages)
+    start=(page-1)*per
+    folders=sorted(dirs,key=indexed_natural_key)
+    direct.sort(key=lambda row: (indexed_natural_key(row['name']),row['id']))
+    return dict(count=count,page=page,pages=pages,
+                folders=[[name,dirs[name]] for name in folders[start:start+per]],
+                files=direct[max(0,start-len(folders)):max(0,start+per-len(folders))])
+
+
 @app.get('/api/state')
-def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
+def state(compact:bool=False, about:int=0, scope:str='full', item:int=0,
+          fast_overviews:bool=False, folder:str='', file_page:int=1):
     if scope not in SCOPES:
         raise HTTPException(400,'Unknown state scope')
     legacy=scope=='full'
     header=view_activity(legacy or scope=='meta')
     where,args=issue_scope(scope,item)
+    fast=fast_overviews and scope in ('files','updates')
     issues=[]
-    if not compact and where!='0':
+    if not compact and not fast and where!='0':
         columns=ISSUE_COLUMNS if scope in ('full','issue') else LIST_COLUMNS
         issues=sql('SELECT '+columns+' FROM issues WHERE '+where+' ORDER BY date DESC,id DESC',args)
         files=cover_files() if len(issues)>100 else None
@@ -1598,7 +1638,13 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0):
     else:
         jobs=header['active_jobs']
     library_overview = {'library_titles':cached_library_overview(overview_revision())} if scope=='library-titles' else {}
-    return dict(**header,**library_overview,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
+    quick = {}
+    if fast and scope=='files':
+        quick['file_page'] = indexed_files_page(folder,file_page)
+    if fast and scope=='updates':
+        revisions=header['revisions']
+        quick['newer_titles']=cached_newer_title_counts((str(DB),revisions.get('issues'),revisions.get('publications')))
+    return dict(**header,**library_overview,**quick,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
                 download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
                 issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,source_description=source_description,
                 catalog_gap=catalog_gap,
@@ -1667,11 +1713,51 @@ def discover_catalog_source(sid: int):
 
 @app.get('/api/discover-titles')
 def discover_titles(q: str = Query(default='', max_length=300), titles_only: bool = False,
-                    source_id: int | None = None):
+                    source_id: int | None = None, page: int = Query(default=0,ge=0,le=100000),
+                    order: str = Query(default='added',max_length=12)):
+    if page:
+        if not q.strip() and source_id is None:
+            result = cached_discover_fast_overview(overview_revision())
+        else:
+            result = build_discover_titles(q,titles_only,source_id,include_remote_art=False)
+        rows = ordered_discover_headers(result['titles'],order)
+        start=(page-1)*48
+        return dict(result,titles=rows[start:start+48],matches=len(rows),page=page)
     if not q.strip() and source_id is None:
-        # Catalog art and onboarding also refresh even when issue data hasn't changed.
+        # Legacy clients keep their existing payload and artwork behavior.
         return cached_discover_overview(overview_revision(),discover_overview_window())
     return build_discover_titles(q,titles_only,source_id)
+
+
+@lru_cache(maxsize=4)
+def cached_discover_fast_overview(_revision):
+    return build_discover_titles('',False,None,include_remote_art=False)
+
+
+def ordered_discover_headers(rows,order):
+    rows=sorted(rows,key=lambda row: -(row['id'] or 0))
+    if order in ('az','issues','year-new','year-old'):
+        rows.sort(key=lambda row: row['name'].casefold())
+    if order=='issues':
+        rows.sort(key=lambda row: -row['count'])
+    elif order in ('year-new','year-old'):
+        rows.sort(key=lambda row: (not row['year'],row['year']*(1 if order=='year-old' else -1)))
+    elif order in ('new','old'):
+        field='newest' if order=='new' else 'oldest'
+        present=[row for row in rows if row[field]]
+        missing=[row for row in rows if not row[field]]
+        rows=sorted(present,key=lambda row:row[field],reverse=order=='new')+missing
+    return rows
+
+
+@app.get('/api/discover-title-art')
+def discover_title_art(ids: str = Query(default='',max_length=700)):
+    if not re.fullmatch(r'[0-9]{1,12}(?:,[0-9]{1,12}){0,47}',ids):
+        return {}
+    ids=list(dict.fromkeys(int(x) for x in ids.split(',')))
+    rows=sql('SELECT id,name FROM publications WHERE id IN ('+','.join('?' for _ in ids)+')',ids)
+    art=public_catalog_art.get() if rows else {}
+    return {row['id']:url for row in rows if (url:=catalog_art.for_title(art,row['name'])[0])}
 
 
 @lru_cache(maxsize=4)
@@ -1679,7 +1765,7 @@ def cached_discover_overview(_revision,_time_window):
     return build_discover_titles('',False,None)
 
 
-def build_discover_titles(q,titles_only,source_id):
+def build_discover_titles(q,titles_only,source_id,include_remote_art=True):
     if source_id is not None and source_id < 1:
         raise HTTPException(422,'Invalid source ID.')
     # Fetch searchable issue IDs only for a search, and never export issue rows.
@@ -1739,7 +1825,7 @@ def build_discover_titles(q,titles_only,source_id):
             for url in (row['image'],row['cover_backup']):
                 if (url in STARTER_MAGAZINE_ART or re.match(r'(?i)^(https?://|/api/cover/\d+$)', url)) and url not in t['covers'] and len(t['covers'])<6:
                     t['covers'].append(url)
-    public_art = public_catalog_art.get() if titles else {}
+    public_art = public_catalog_art.get() if titles and include_remote_art else {}
     for pid,t in titles.items():
         t['public_cover'] = catalog_art.for_title(public_art, t['name'])[0] or title_cover_url(pid, files)
         t['category']=category_ranks.get(pid,(0,0,'General Collections'))[2]
@@ -1973,8 +2059,23 @@ public_catalog_counts = catalog_counts.Cache(fetch)
 public_catalog_art = catalog_art.Cache(fetch)
 
 
+@app.get('/api/sources/catalog/enrichment')
+async def source_catalog_enrichment():
+    art, counts = await asyncio.gather(
+        asyncio.to_thread(public_catalog_art.get),
+        asyncio.to_thread(public_catalog_counts.get),
+    )
+    covers={}
+    if art:
+        for key,row in catalog_entries().items():
+            url,credit,link=catalog_art.for_title(art,row['name'])
+            if url:
+                covers[key]=dict(public_cover=url,public_cover_credit=credit,public_cover_link=link)
+    return dict(covers=covers,listed_counts=counts)
+
+
 @app.get('/api/sources/catalog')
-def source_catalog():
+def source_catalog(defer_remote:bool=False):
     configured = {row['url']:row['id'] for row in sql('SELECT id,url FROM sources')}
     current_year=datetime.now(timezone.utc).year
     known_years={row['source_id']:row['year'] for row in sql(
@@ -1984,7 +2085,7 @@ def source_catalog():
     items = []
     entries=catalog_entries()
     covers=source_cover_choices()
-    public_art = public_catalog_art.get()
+    public_art = {} if defer_remote else public_catalog_art.get()
     normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
     for key,x in entries.items():
         titles = [dict(**t, description=PUBLICATION_DESCRIPTIONS.get(unicodedata.normalize('NFKC',' '.join(t['name'].split())).casefold(),''))
@@ -2029,13 +2130,13 @@ def source_catalog():
                           public_cover=public_cover,public_cover_credit=public_cover_credit,public_cover_link=public_cover_link,
                           cover_credit=x.get('cover_credit') if cover_url and cover_link else None,cover_link=cover_link,
                           preview_url=f'/api/sources/catalog/{key}/cover' if preview else ''))
-    listed_counts = public_catalog_counts.get()
+    listed_counts = None if defer_remote else public_catalog_counts.get()
     comic_titles = None
     try:
         comic_titles = comics.catalog_title_count(DATA)
     except (OSError, ValueError, TypeError, KeyError):
         pass
-    return {'items':items,'feed':catalog_status(),'listed_counts':listed_counts,'comic_titles':comic_titles,
+    return {'items':items,'feed':catalog_status(),'listed_counts':listed_counts,'comic_titles':comic_titles,'deferred_remote':defer_remote,
             'latest_batch':max((catalog_recency(x) for x in entries.values()),default='')}
 
 @app.post('/api/sources/catalog/check')

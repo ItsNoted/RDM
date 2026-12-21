@@ -139,7 +139,7 @@ function transferAttribution(job){
 function whatsNew(c){
  libraryUpdates=MdmUpdates.find(data.issues);
  const byName=new Map(data.publications.map(p=>[p.id,p.name]));
- const titles=Array.from(libraryUpdates,([pid,list])=>({pid,name:byName.get(pid)||list[0].publication,n:list.length})).sort((a,b)=>a.name.localeCompare(b.name));
+ const titles=(data.newer_titles||Array.from(libraryUpdates,([pid,list])=>({pid,name:byName.get(pid)||list[0].publication,n:list.length}))).sort((a,b)=>a.name.localeCompare(b.name));
  const recent=data.jobs.filter(j=>j.status==='complete').slice().sort((a,b)=>timestamp(b.completed_at||b.created)-timestamp(a.completed_at||a.created)||b.id-a.id).slice(0,30);
  const newRows=titles.map(({pid,name,n})=>'<li><a class="update-title" href="'+newerHref(pid)+'">'+e(name)+'</a><span>'+newerLabel(n)+'</span><a href="'+newerHref(pid)+'">Browse <span aria-hidden="true">›</span></a></li>').join('');
  const downloadRows=recent.map(j=>'<li><a class="update-title" href="/downloads/'+Number(j.id)+'">'+e(j.publication+' · '+j.title)+'</a><span>'+transferAttribution(j)+'</span></li>').join('');
@@ -224,13 +224,24 @@ function renderCards(){if(!$('#cards'))return;if(libraryOverview){renderLibraryS
 
 const overviewPageSize=48;
 let titleLimit=overviewPageSize, libraryQueryResult=null;
-function setTitleMore(n){
+function setTitleMore(n,shown=titleLimit){
  const more=$('#overviewMore');
  if(!more)return;
- more.hidden=n<=titleLimit;
- more.textContent='Show '+Math.min(overviewPageSize,Math.max(0,n-titleLimit))+' more · '+Math.min(n,titleLimit).toLocaleString()+' of '+n.toLocaleString()+' shown';
+ more.hidden=n<=shown;
+ more.textContent='Show '+Math.min(overviewPageSize,Math.max(0,n-shown))+' more · '+Math.min(n,shown).toLocaleString()+' of '+n.toLocaleString()+' shown';
 }
-function showMoreTitles(){
+async function showMoreTitles(){
+ if(discoveryOverview&&discoverSummaries?.page){
+  const more=$('#overviewMore');
+  if(!more||more.disabled)return;
+  const first=discoverSummaries.titles.length;
+  more.disabled=true;
+  try{
+   await lookupIssues(searchToken,discoverSummaries.page+1);
+   $('#cards')?.children[first]?.querySelector('a:not([tabindex="-1"])')?.focus({preventScroll:true});
+  }finally{more.disabled=false}
+  return;
+ }
  const first=titleLimit;
  titleLimit+=overviewPageSize;
  renderCards();
@@ -477,7 +488,7 @@ function renderDiscoverSummaries(){
  if(!discoverSummaries){cards.innerHTML=empty('Loading magazines…');return}
  const rows=[...discoverSummaries.titles], added=(a,b)=>b.id-a.id;
  const title=(a,b)=>a.name.localeCompare(b.name)||added(a,b);
- rows.sort((a,b)=>{
+ if(!discoverSummaries.page)rows.sort((a,b)=>{
   if(sort==='issues')return b.count-a.count||title(a,b);
   if(sort==='az')return title(a,b);
   if(sort.startsWith('year-'))return compareYears(a.year,b.year,sort)||title(a,b);
@@ -487,14 +498,15 @@ function renderDiscoverSummaries(){
   }
   return added(a,b);
  });
- $('#resultTitle').textContent=query.trim()?rows.length+' matching '+(rows.length===1?'title':'titles'):'Magazines';
+ const found=discoverSummaries.matches??rows.length;
+ $('#resultTitle').textContent=query.trim()?found+' matching '+(found===1?'title':'titles'):'Magazines';
  $('#stats').innerHTML=RdmDiscover.metrics(discoverSummaries.total,discoverSummaries.saved,fmt(discoverSummaries.saved_bytes));
  const pd='<span class="tag pd" title="Verified for the original issues in the United States">Public domain (U.S.)</span>';
- cards.innerHTML=rows.slice(0,titleLimit).map(t=>RdmDiscover.card({url:'/discover/'+t.id,title:t.name,art:discoverArt([],list,t),
+ cards.innerHTML=(discoverSummaries.page?rows:rows.slice(0,titleLimit)).map(t=>RdmDiscover.card({url:'/discover/'+t.id,title:t.name,art:discoverArt([],list,t),
   list,count:t.count,saved:t.saved,category:t.category||'General Collections',
   detail:list&&t.public_domain_verified?' · '+pd:'',extra:t.public_domain_verified?'<span class="tags">'+pd+'</span>':tags(t,true)
  })).join('')||empty(query?'No matching magazines.':'Scan a source to discover magazines.');
- setTitleMore(rows.length);
+ setTitleMore(found,discoverSummaries.page?rows.length:Math.min(titleLimit,rows.length));
 }
 function discoverTotals(){
  const titles=new Set(), saved=data.issues.filter(i=>i.downloaded);
@@ -795,7 +807,8 @@ async function renderSourceCatalog(c,restore={}){
   try{localStorage.setItem('rdm-source-catalog-layout',layout)}catch{}
  });
  try{
-  const {items,feed,latest_batch,comic_titles,listed_counts}=await api('/sources/catalog');
+  const {items,feed,latest_batch,comic_titles,listed_counts,deferred_remote}=await api('/sources/catalog?defer_remote=true');
+  if(!page.isConnected)return;
   showUpdate(feed);
   const summary=page.querySelector('#source-catalog-insight');
   summary.innerHTML=catalogOverviewSummary(items,comic_titles,listed_counts);
@@ -814,7 +827,7 @@ async function renderSourceCatalog(c,restore={}){
    const isNew=latest!==''&&recency(x)===latest, titles=x.titles||[];
    const issueCount=Number.isSafeInteger(x.issue_count)&&x.issue_count>=0?shownCount(x.issue_count):'Issue count not yet checked';
    let host='';try{host=new URL(x.url).hostname}catch{}
-   return `<li data-index="${index}" data-public-domain="${x.public_domain_verified===true?'yes':''}" data-name="${e(x.name)}" data-year="${x.latest_issue_year||0}" data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
+   return `<li data-catalog-key="${e(x.key)}" data-index="${index}" data-public-domain="${x.public_domain_verified===true?'yes':''}" data-name="${e(x.name)}" data-year="${x.latest_issue_year||0}" data-match="${e([x.name,x.category,host,x.description,...titles.map(t=>t.name)].join(' ').toLowerCase())}" data-category="${e(x.category)}" data-new="${isNew?'yes':''}" data-tone="${['mint','blue','amber','violet'][Array.from(x.category||'').reduce((n,c)=>n+c.codePointAt(0),0)%4]}" data-added="${x.configured_id?'yes':''}">
     <div class="source-catalog-content">
      ${magazineCatalogArt(x)}
      <div class="source-catalog-kicker"><span>${e(x.category||kinds[x.kind]||'Archive')}</span>${['nintendo_power_archive','unverified_archive_index'].includes(x.kind)?'<span class="tag unknown">Unverified</span>':''}${isNew?'<span class="source-catalog-new">New</span>':''}</div>
@@ -827,6 +840,24 @@ async function renderSourceCatalog(c,restore={}){
    </li>`;
   }).join('');
   filters.hidden=false;order.hidden=false;
+  if(deferred_remote){
+   // Keep keyboard focus, scroll position, filters, and selection intact.
+   const catalogItems=new Map(items.map(item=>[item.key,item]));
+   void api('/sources/catalog/enrichment').then(result=>{
+    if(!page.isConnected)return;
+    if(result.listed_counts)summary.innerHTML=catalogOverviewSummary(items,comic_titles,result.listed_counts);
+    for(const row of list.children){
+     const key=row.dataset.catalogKey,item=catalogItems.get(key),extra=result.covers?.[key];
+     if(!item||!extra)continue;
+     const art=row.querySelector('.source-catalog-art');
+     if(art&&!art.contains(document.activeElement)){
+      const hydrated={...item,...extra};
+      const markup=magazineCatalogArt(hydrated);
+      if(markup!==magazineCatalogArt(item))art.outerHTML=markup;
+     }
+    }
+   }).catch(()=>{});
+  }
   const sortCatalog=()=>RdmLibraryShell.catalogOrder(list,order.value);
   order.addEventListener('change',()=>{sortCatalog();filter();});
   const updateButtons=()=>{
@@ -998,14 +1029,20 @@ function filesView(){
   const icon=(path)=>'<svg class="storage-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
   const folderIcon=icon('M5 4h4l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V6a2 2 0 0 1 2 -2z');
   const pdfIcon=icon('M14 3v4a1 1 0 0 0 1 1h4m-5 -5H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8zM9 13h6m-6 4h6');
-  const dirs=[...folders].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([name,n])=>'<li><a class="storage-folder" href="'+e(browse(prefix+name))+'">'+folderIcon+'<span>'+e(name)+'</span></a><small>'+n+' '+(n===1?'PDF':'PDFs')+'</small></li>').join('');
-  const rows=files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(({name,issue:i})=>
+  const listed=data.file_page;
+  const dirs=(listed?.folders||[...folders].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true}))).map(([name,n])=>'<li><a class="storage-folder" href="'+e(browse(prefix+name))+'">'+folderIcon+'<span>'+e(name)+'</span></a><small>'+n+' '+(n===1?'PDF':'PDFs')+'</small></li>').join('');
+  const rows=(listed?.files?.map(i=>({name:i.name,issue:i}))||files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))).map(({name,issue:i})=>
     '<li><div class="storage-name">'+pdfIcon+'<div><a href="/issues/'+i.id+'/read">'+e(name)+'</a><small>'+fmt(i.size)+'</small></div></div><div class="storage-actions"><a class="storage-open" href="/api/read/'+i.id+'" target="_blank" rel="noopener noreferrer">Open PDF ↗</a><button class="storage-delete" type="button" onclick="confirmDeletePDF('+Number(i.id)+')">Delete PDF</button></div></li>').join('');
-  const count=pdfs.filter(x=>x.relative.startsWith(prefix)).length;
+  const count=listed?.count??pdfs.filter(x=>x.relative.startsWith(prefix)).length;
+  const pageLink=n=>'/files?'+new URLSearchParams({...(folder?{folder}:{}),page:String(n)});
+  const pager=listed?.pages>1?'<nav class="formactions" aria-label="Files pagination">'+
+    (listed.page>1?'<a class="btn" href="'+e(pageLink(listed.page-1))+'">Previous</a>':'')+
+    '<span>Page '+Number(listed.page)+' of '+Number(listed.pages)+'</span>'+
+    (listed.page<listed.pages?'<a class="btn" href="'+e(pageLink(listed.page+1))+'">Next</a>':'')+'</nav>':'';
   return '<div class="storage-page"><div class="storage-header"><div><h1>'+e(pieces.at(-1)||'Files')+'</h1><p>'+count+' saved '+(count===1?'PDF':'PDFs')+'</p></div><a href="/library">My library ↗</a></div>'+
      '<nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files" aria-current="page">Magazines</a><a href="/files/comics">Comics</a></nav>'+
      '<nav class="storage-crumb" aria-label="File folders"><ol>'+pathLinks+'</ol></nav>'+
-     (dirs||rows?'<ul class="storage-list">'+dirs+rows+'</ul>':'<p class="storage-empty">'+(folder?'No downloaded PDFs in this folder.':'No PDFs downloaded yet.')+'</p>')+'</div>';
+     (dirs||rows?'<ul class="storage-list">'+dirs+rows+'</ul>':'<p class="storage-empty">'+(folder?'No downloaded PDFs in this folder.':'No PDFs downloaded yet.')+'</p>')+pager+'</div>';
 }
 function downloadSettings(){
  const limit=data.download_parallelism||1;
@@ -1020,17 +1057,17 @@ function accountSettings(){
  <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
  </div></section>`;
 }
-function render(){const c=$('#content'),navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;renderCards()};$('#search').oninput=ev=>{
+function render(){const c=$('#content'),navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){c.innerHTML=filesView();return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;if(discoveryOverview){discoverSummaries=null;searchRequest?.abort();void lookupIssues(++searchToken)}renderCards()};$('#search').oninput=ev=>{
  query=ev.target.value;matches=null;
  const token=++searchToken;
- titleLimit=overviewPageSize;libraryQueryResult=null;
+ titleLimit=overviewPageSize;libraryQueryResult=null;if(discoveryOverview)discoverSummaries=null;
  clearTimeout(searchDelay);searchRequest?.abort();
  renderCards();
  if(discoveryOverview||query.trim())searchDelay=setTimeout(()=>lookupIssues(token),250);
 };
  if(discoveryOverview)$('#discoverTitlesOnly').onchange=ev=>{
   discoverTitlesOnly=ev.target.checked;RdmDiscover.saveTitlesOnly(discoverTitlesOnly);
-  clearTimeout(searchDelay);searchRequest?.abort();lookupIssues(++searchToken);
+  clearTimeout(searchDelay);searchRequest?.abort();discoverSummaries=null;renderCards();lookupIssues(++searchToken);
  };
  renderCards()}return}
 if(section==='downloads'){downloadsView(c);return}
@@ -1122,6 +1159,13 @@ const scope=libraryOverview?'library-titles':(zipImportPage||organizePage)?'meta
  root==='files'?'files':root==='issues'&&id?'issue':
  root==='library'?'library':discoveryOverview?'meta':isGroup?(id?'publication':publicOverview?'public':'discover'):'meta';
 const stateParams=new URLSearchParams({scope,item:id||0});
+if(scope==='files'||scope==='updates')stateParams.set('fast_overviews','true');
+if(scope==='files'){
+ const fileParams=new URLSearchParams(location.search);
+ stateParams.set('folder',fileParams.get('folder')||'');
+ const page=fileParams.get('page')||'1';
+ if(/^\d{1,8}$/.test(page))stateParams.set('file_page',page);
+}
 const isLarge=discoveryOverview||['public','library','library-titles','updates'].includes(scope);
 const dependencies={
  sources:['sources','issues'],source:['sources','issues','publications'],
@@ -1132,13 +1176,39 @@ const dependencies={
 };
 let searchDelay,searchRequest;
 let discoverTitlesOnly=discoveryOverview&&RdmDiscover.titlesOnly();
-async function lookupIssues(token){
+async function enrichDiscoverArt(rows,token,signal){
+ const ids=rows.map(row=>Number(row.id)).filter(id=>Number.isSafeInteger(id)&&id>0);
+ if(!ids.length||ids.length>48)return;
+ try{
+  const art=await api('/discover-title-art?'+new URLSearchParams({ids:ids.join(',')}),'GET',undefined,signal);
+  if(token!==searchToken||!discoverSummaries)return;
+  const list=discoverMode==='list';
+  for(const incoming of rows){
+   const t=discoverSummaries.titles.find(x=>x.id===incoming.id);
+   const cover=publicCatalogCover(art[incoming.id]);
+   if(!t||!cover||cover===t.public_cover)continue;
+   t.public_cover=cover;
+   const link=$('#cards a[href="/discover/'+Number(t.id)+'"]');
+   const view=link?.querySelector('.discover-cover');
+   if(view)view.outerHTML=discoverArt([],list,t);
+  }
+ }catch{}
+}
+async function lookupIssues(token,page=1){
  const controller=new AbortController();
  searchRequest=controller;
  try{
   if(discoveryOverview){
-   const summary=await api('/discover-titles?'+new URLSearchParams({q:query.trim(),titles_only:discoverTitlesOnly,...(/^\d{1,12}$/.test(new URLSearchParams(location.search).get('source_id')||'')?{source_id:new URLSearchParams(location.search).get('source_id')}:{})}),'GET',undefined,controller.signal);
-   if(token===searchToken){discoverSummaries=summary;renderCards()}
+   const summary=await api('/discover-titles?'+new URLSearchParams({q:query.trim(),titles_only:discoverTitlesOnly,page,order:sort,...(/^\d{1,12}$/.test(new URLSearchParams(location.search).get('source_id')||'')?{source_id:new URLSearchParams(location.search).get('source_id')}:{})}),'GET',undefined,controller.signal);
+   if(token===searchToken){
+    const fresh=summary.titles;
+    if(page>1&&summary.page&&discoverSummaries){
+     const seen=new Set(discoverSummaries.titles.map(row=>row.id));
+     summary.titles=[...discoverSummaries.titles,...fresh.filter(row=>!seen.has(row.id))];
+    }
+    discoverSummaries=summary;renderCards();
+    if(summary.page)void enrichDiscoverArt(fresh,token,controller.signal);
+   }
    return;
   }
   if(libraryOverview){
@@ -1153,7 +1223,9 @@ async function lookupIssues(token){
 }
 let refreshing=null,pollTimer,polling=false,lastSnapshot=0,failures=0;
 function updateBadges(snapshot){
- $('#libCount').textContent=Number(snapshot.library_count||0)+Number(snapshot.comic_library_count||0);
+ const count=Number(snapshot.library_count||0)+Number(snapshot.comic_library_count||0);
+ $('#libCount').textContent=count;
+ try{sessionStorage.setItem('rdm.libraryCount',String(count))}catch{}
  $('#jobCount').textContent=snapshot.active_jobs.length+comicJobs.filter(active).length;
  $('#sideFolder').textContent=snapshot.folder;
 }
@@ -1161,11 +1233,11 @@ function refresh(){
  if(refreshing)return refreshing;
  refreshing=(async()=>{
   try{
-   if(!ready&&discoveryOverview)lookupIssues(++searchToken);
+   if(!ready&&discoveryOverview){if(!$('#cards'))render();void lookupIssues(++searchToken)}
    const next=await api('/state?'+stateParams);
    data=next;lastSnapshot=Date.now();
    updateBadges(next);
-   if(!ready){ready=true;render()}
+   if(!ready){ready=true;if(!discoveryOverview||!$('#cards'))render()}
    else if(root==='indexer'){if(!parts[1])loadIndex()}
    else if(isGroup&&$('#cards')){
     // Keep filter controls and their focus; refresh the public-domain decade choices.
@@ -1178,12 +1250,12 @@ function refresh(){
      if(!filter.value)decade='';
     }
     renderCards();
-    if(discoveryOverview||query.trim()){clearTimeout(searchDelay);searchRequest?.abort();lookupIssues(++searchToken)}
+    if(discoveryOverview?(discoverSummaries?.page||1)===1:query.trim()){clearTimeout(searchDelay);searchRequest?.abort();lookupIssues(++searchToken)}
    }
    else if(section==='settings')scanStatus();
    else if(['sources','source','downloads','updates','files'].includes(scope)||(scope==='issue'&&!mode)||(isGroup&&!$('#cards')))render();
   }catch(err){
-   if(!ready&&!signingIn)$('#content').textContent='Could not load RDM: '+err.message;
+   if(!ready&&!signingIn&&(!discoveryOverview||!discoverSummaries))$('#content').textContent='Could not load RDM: '+err.message;
    throw err;
   }finally{refreshing=null}
  })();
@@ -1241,6 +1313,7 @@ if(root==='about'){
  document.title='About RDM · Reading Discovery Manager';render();
  api('/activity').then(updateBadges).catch(()=>{});
 }else{
+ try{const n=sessionStorage.getItem('rdm.libraryCount');if(n!==null&&/^\d+$/.test(n))$('#libCount').textContent=n}catch{}
  refresh().catch(()=>{}).finally(planPoll);
  document.addEventListener('visibilitychange',()=>{
   clearTimeout(pollTimer);

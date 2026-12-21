@@ -317,3 +317,17 @@
   document.addEventListener('visibilitychange', refresh);
   refresh();
 })();
+
+/* RDM sidebar imprint: book mark and full name, independent of navigation controls. */
+(() => {
+  'use strict';
+  const brand = document.querySelector('body > aside > .brand');
+  const oldMark = brand?.querySelector(':scope > .mark');
+  const oldWordmark = oldMark?.nextElementSibling;
+  if (!oldWordmark?.querySelector('small')) return;
+  const imprint = document.createElement('div');
+  imprint.className = 'rdm-side-imprint';
+  imprint.innerHTML = '<span class="rdm-side-lockup"><svg class="rdm-side-book" aria-hidden="true" viewBox="0 0 44 34" width="44" height="34" fill="currentColor"><path d="M2 11c7 0 13 3 18 8v13c-5-4-11-6-18-7zM42 11c-7 0-13 3-18 8v13c5-4 11-6 18-7z"/><path fill="#b1eedb" d="M9 3c6 2 10 6 12 13-4-4-8-6-12-7zm26 0c-6 2-10 6-12 13 4-4 8-6 12-7z"/></svg><span class="rdm-side-name">RDM</span></span><span class="rdm-side-fullname">READING DISCOVERY MANAGER</span>';
+  oldMark.replaceWith(imprint);
+  oldWordmark.remove();
+})();
