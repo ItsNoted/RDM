@@ -66,10 +66,13 @@ function coverInitials(title){
  const words=title.match(/[\p{L}\p{N}]+/gu)||[];
  return (words.length>1?words.slice(0,2).map(w=>Array.from(w)[0]).join(''):Array.from(words[0]||'R').slice(0,2).join('')).toUpperCase();
 }
+function publicCatalogCover(url){
+ return typeof url==='string'&&/^https:\/\/itsnoted\.github\.io\/RDM\/covers\/[a-z0-9-]+\.webp\?v=[a-f0-9]{12}$/.test(url)?url:'';
+}
 function magazineCatalogArt(x){
  const urls=[...new Set([x.curated_cover,...(x.issue_covers||[])].filter(Boolean))];
  if(x.cover_url&&!urls.includes(x.cover_url))urls.push(x.cover_url);
- const publicCover=typeof x.public_cover==='string'&&/^https:\/\/itsnoted\.github\.io\/RDM\/covers\/[a-z0-9-]+\.webp\?v=[a-f0-9]{12}$/.test(x.public_cover)?x.public_cover:'';
+ const publicCover=publicCatalogCover(x.public_cover);
  if(publicCover&&!urls.includes(publicCover))urls.push(publicCover);
  if(x.preview_url&&!urls.includes(x.preview_url))urls.push(x.preview_url);
  const usePublic=Boolean(publicCover&&urls[0]===publicCover);
@@ -84,7 +87,9 @@ function magazineCatalogArt(x){
 function discoverArt(items,mini=false,summary=null){
  const title=summary?.name||items[0]?.publication||'Untitled';
  const tint=Math.abs(Array.from(title).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))|0,0))%4;
- const img=tileImage(summary?.covers||issueCoverChoices(items),title+' issue cover');
+ const publicCover=publicCatalogCover(summary?.public_cover);
+ const urls=[...new Set([publicCover,...(summary?.covers||issueCoverChoices(items))].filter(Boolean))];
+ const img=tileImage(urls,title+(publicCover?' catalog cover':' issue cover'));
  return '<div class="discover-cover'+(mini?' discover-cover-mini':'')+'">'+img+'<div class="discover-cover-default tone-'+tint+'"'+(img?' hidden':'')+'><span class="rdm-cover-kicker">RDM / INDEX</span><b class="rdm-cover-mark" aria-hidden="true">'+e(coverInitials(title))+'</b><div class="rdm-cover-caption"><strong>'+e(title)+'</strong><small>No cover available</small></div></div></div>';
 }
 function discoverTitleCategories(issues,sources){
