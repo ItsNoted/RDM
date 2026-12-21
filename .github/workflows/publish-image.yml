@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: speed up large libraries, restore mobile navigation, and scan imported covers.
+# Release checkpoint: catalog bulk-add, Missing downloads, library navigation, and source error controls.
 
 on:
   workflow_dispatch:

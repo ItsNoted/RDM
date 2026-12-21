@@ -197,11 +197,35 @@ FRESH_STARTER_COMICS = frozenset({'astrobiology-graphic-histories', 'moose-kid-c
 def start_fresh(data):
     atomic(data/'comic-starter-shelf-v1.txt', b'1')
 
+_bulk_lock = threading.Lock()
+
+def bulk_enabled(data):
+    try:
+        raw=(data/'comic-catalog-enabled-bulk.json').read_bytes()
+        if len(raw)>65536:
+            return frozenset()
+        items=json.loads(raw)
+        if isinstance(items,list):
+            return frozenset(x for x in items if isinstance(x,str) and len(x)<=80 and SLUG.fullmatch(x))
+    except (OSError,ValueError,TypeError):
+        pass
+    return frozenset()
+
+def enable_bulk(data,slugs):
+    with _bulk_lock:
+        before=bulk_enabled(data)
+        added=set(slugs)-before
+        if added:
+            atomic(data/'comic-catalog-enabled-bulk.json',json.dumps(sorted(before|added)).encode())
+        return len(added)
+
 def enabled(data, series):
     fresh=(data/'comic-starter-shelf-v1.txt').is_file()
     if fresh and series['slug'] in FRESH_STARTER_COMICS:
         return True
     if not fresh and not series.get('optional'):
+        return True
+    if series['slug'] in bulk_enabled(data):
         return True
     path=data/f"comic-catalog-enabled-{series.get('catalog_id', series['slug'])}.txt"
     try:return path.read_text()==series['slug']

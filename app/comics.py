@@ -123,7 +123,7 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
     def series(with_issues=False):
         rows = index()
         result = dict(slug=SLUG,free=True,verified=True,title=TITLE,run_year=RUN_YEAR,description=DESC,license=LICENSE,source=SOURCE,
-                      count=len(rows),added=bool(rows),cover=comic_catalog.starter_cover(SLUG),
+                      count=len(rows),added=bool(rows) or SLUG in comic_catalog.bulk_enabled(data),cover=comic_catalog.starter_cover(SLUG),
                       saved=sum(path_for(row['number']).is_file() for row in rows))
         if with_issues:
             result['issues']=[]
@@ -188,6 +188,20 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
             for s in pdf_series()
         ]
         return result
+
+    @app.post('/api/comics/catalog/add-all')
+    def add_all_comic_sources(x:dict):
+        keys=x.get('keys')
+        if not isinstance(keys,list) or not 1<=len(keys)<=350 or any(not isinstance(k,str) for k in keys):
+            raise HTTPException(422,'Choose the comic catalog sources to add.')
+        available={s['slug'] for s in (*comic_catalog.rows(data),*comic_pdf.rows(data))
+                   if not comic_catalog.enabled(data,s)}
+        if not index():
+            available.add(SLUG)
+        known={s['slug'] for s in (*comic_catalog.rows(data),*comic_pdf.rows(data))}|{SLUG}
+        if not set(keys)<=known:
+            raise HTTPException(409,'The comic catalog changed. Refresh it before adding sources.')
+        return {'added':comic_catalog.enable_bulk(data,available.intersection(keys))}
 
     @app.post('/api/comics/catalog/{slug}/add')
     def add_comic_source(slug: str):

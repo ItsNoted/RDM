@@ -75,6 +75,50 @@ window.RdmLibraryShell = (() => {
   return {sync,get active(){return active},get running(){return running}};
  }
  const catalogRows=list=>Array.from(list.children).filter(row=>row.hasAttribute('data-index'));
+ const addAllToolbar='<div class="source-multiple-tools" role="group" aria-label="Add all catalog sources"><button type="button" data-add-all-start disabled>Add all</button><div data-add-all-confirmation hidden><p data-add-all-copy></p><button type="button" data-add-all-cancel>Cancel</button> <button type="button" class="primary" data-add-all-commit>Confirm</button></div><span data-add-all-status role="status"></span></div>';
+ function addAllSources(root,{keys,blocked,changed,add}){
+  let approved=null,running=false,bound=null;
+  function sync(){
+   const group=root.querySelector('[data-add-all-start]')?.parentElement;
+   if(!group)return;
+   const button=group.querySelector('[data-add-all-start]'), panel=group.querySelector('[data-add-all-confirmation]');
+   const text=group.querySelector('[data-add-all-copy]'), cancel=group.querySelector('[data-add-all-cancel]');
+   const commit=group.querySelector('[data-add-all-commit]'), status=group.querySelector('[data-add-all-status]');
+   button.disabled=running||!!approved||blocked()||!keys().length;
+   panel.hidden=!approved;
+   button.setAttribute('aria-expanded',String(!!approved));
+   cancel.disabled=commit.disabled=running;
+   if(approved)text.textContent='Add '+approved.length.toLocaleString()+' '+(approved.length===1?'source':'sources')+' to My Sources? This includes entries outside your current filters. Nothing will scan or download.';
+   if(bound===group)return;
+   bound=group;
+   button.onclick=()=>{
+    if(button.disabled)return;
+    approved=keys();
+    status.textContent='';
+    changed();
+    cancel.focus();
+   };
+   cancel.onclick=()=>{approved=null;changed();button.focus();};
+   commit.onclick=async ()=>{
+    if(!approved||running||blocked())return;
+    running=true;status.textContent='Adding sources…';changed();
+    let message='';
+    try{
+     const result=await add(approved);
+     message=result.added?result.added.toLocaleString()+' '+(result.added===1?'source added.':'sources added.'):'These sources are already added.';
+     if(result.note)message+=' '+result.note;
+    }catch(error){message=error.message;}
+    finally{
+     running=false;approved=null;changed();
+     const target=root.querySelector('[data-add-all-status]');
+     if(target)target.textContent=message;
+     const control=root.querySelector('[data-add-all-start]');
+     if(control&&!control.disabled)control.focus({preventScroll:true});
+    }
+   };
+  }
+  return {sync,get active(){return !!approved||running;},get running(){return running;}};
+ }
  const catalogLabel=state=>state==='queued'?'Added · Scan queued':state==='ready'?'Added · Ready':'Added';
  const catalogResult=result=>result.queued?'queued':result.ready?'ready':'added';
  const catalogGroupNames={available:'Not added',added:'Added'};
@@ -182,7 +226,7 @@ window.RdmLibraryShell = (() => {
  }
  return {
   multipleToolbar,multipleCheckbox,multipleSources,watchDisplayCovers,
-  catalogRows,catalogLabel,catalogResult,catalogOrder,catalogVisibility,placeCatalogStatus,keepCatalogPosition,catalogNotice,
+  addAllToolbar,addAllSources,catalogRows,catalogLabel,catalogResult,catalogOrder,catalogVisibility,placeCatalogStatus,keepCatalogPosition,catalogNotice,
   setWorkspaceNav(view){
    document.querySelectorAll('#nav [data-view]').forEach(link=>{
     const current=link.dataset.view===view;

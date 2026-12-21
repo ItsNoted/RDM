@@ -48,8 +48,8 @@
  const comicCatalogArt = (url,title,key) => '<figure class="source-catalog-art"><div>'+comicCoverImage(url,title)+comicDefaultCover(title,key,!!url)+'</div></figure>';
  const image = (url,title) => !url?'<div class="comics-art" style="position:relative">'+comicDefaultCover(title,title,false)+'</div>': '<div class="comics-art"><img src="'+esc(url)+'" alt="'+esc(title)+' cover" loading="lazy" decoding="async"></div>';
  const tabs = (a,b) => '<nav class="comic-tabs" aria-label="'+(inLibrary?'Library type':inCatalog?'Source catalog type':'Discovery type')+'"><a href="'+a+'">Magazines</a><a href="'+b+'" aria-current="page">Comics</a></nav>';
- const request = async (path, method='GET') => {
-  const response = await fetch(path,{method,headers:{'Accept':'application/json'}});
+ const request = async (path, method='GET', body) => {
+  const response = await fetch(path,{method,headers:{'Accept':'application/json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
   if(response.redirected){location.assign(response.url);throw new Error('Please sign in again.');}
   const data = await response.json();
   if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'The request did not complete.');
@@ -123,7 +123,7 @@
   const sources=sourcesNewestFirst().filter(s=>s.added);
   const count=sources.length, issues=sources.reduce((n,s)=>n+Number(s.count),0);
   const summary='<strong>'+issues+'</strong> cataloged '+(issues===1?'issue':'issues')+' across <strong>'+count+'</strong> configured comic '+(count===1?'source':'sources');
-  const rows=sources.map(s=>'<li><div class="source-list-name"><a href="'+titleURL(s)+'">'+esc(s.title)+'</a><small>'+(s.format==='PDF'?'Curated PDF archive':s.format==='Mixed'?'PDF and CBZ archive':'Publisher archive')+' · '+esc(s.license)+' '+freeComicTag(s)+'</small></div><div class="source-list-count">'+plural(Number(s.count),'issue')+'</div><div class="source-list-status">'+plural(Number(s.saved),'saved comic')+'</div><div class="source-list-actions">'+(s.slug===live.slug?'<button class="source-text" type="button" data-comic-scan aria-label="Rescan '+esc(s.title)+'"><span>Rescan</span></button>':'')+'<a class="source-text" href="'+titleURL(s)+'">View issues</a></div></li>').join('');
+  const rows=sources.map(s=>'<li><div class="source-list-name"><a href="'+titleURL(s)+'">'+esc(s.title)+'</a><small>'+(s.format==='PDF'?'Curated PDF archive':s.format==='Mixed'?'PDF and CBZ archive':'Publisher archive')+' · '+esc(s.license)+' '+freeComicTag(s)+'</small></div><div class="source-list-count">'+plural(Number(s.count),'issue')+'</div><div class="source-list-status">'+(s.slug===live.slug&&!s.count?'Not scanned':plural(Number(s.saved),'saved comic'))+'</div><div class="source-list-actions">'+(s.slug===live.slug?'<button class="source-text" type="button" data-comic-scan aria-label="Rescan '+esc(s.title)+'"><span>Rescan</span></button>':'')+'<a class="source-text" href="'+titleURL(s)+'">View issues</a></div></li>').join('');
   const row=rows?'<ul class="source-list comic-source-list" aria-label="Configured comic sources">'+rows+'</ul>':'<p class="source-list-note comic-sources-empty">No comic sources configured. <a href="'+catalog+'">Browse the comic catalog</a> to add one.</p>';
   content.innerHTML='<div class="source-list-page">'+RdmLibraryShell.header('comics','sources')+
     '<div class="source-list-header sources-shared-tools"><div><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><a class="source-text" href="'+catalog+'">Browse Catalog</a></div></div>'+
@@ -198,12 +198,11 @@
    const action=s.added?comicAddedLink(s,catalogConfirmations.get(s.slug)):
     s.slug===live.slug?'<button type="button" class="source-catalog-action" data-comic-scan aria-label="'+esc('Add '+s.title)+'"><span>Add</span></button>':
     '<button type="button" class="source-catalog-action" data-comic-add="'+esc(s.slug)+'" aria-label="'+esc('Add '+s.title)+'"><span>Add</span></button>';
-   const checkbox=s.added?'':RdmLibraryShell.multipleCheckbox(s.slug,s.title,esc);
    const cover=comicCatalogArt(s.cover,s.title,s.slug);
    const count=s.count?plural(Number(s.count),'issue'):'Issue count not yet checked';
-   return '<li data-index="'+index+'" data-name="'+esc(s.title)+'" data-source-key="'+esc(s.slug)+'" data-year="'+Number(s.run_year||0)+'" data-added="'+(s.added?'yes':'')+'" data-tone="'+(s.format==='PDF'?'violet':'mint')+'" data-match="'+esc([s.title,host,s.description,s.license,s.run_year].join(' ').toLowerCase())+'"><div class="source-catalog-content">'+cover+'<div class="source-catalog-kicker"><span>'+kind+'</span>'+freeComicTag(s)+'</div><strong class="source-catalog-name">'+(s.added?comicTitleLink(s):esc(s.title))+'</strong>'+downloadIssueTag(s,true)+'<small class="source-catalog-host">'+esc(host)+'</small><p class="source-catalog-description">'+esc(s.description)+'</p>'+catalogIssueNotices(s)+'</div><div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>'+count+'</b><span class="source-catalog-year" title="Series start year">· '+(s.run_year?'Started '+esc(s.run_year):'Year unknown')+ongoingComicText(s.slug)+'</span></div></div>'+checkbox+action+'</div></li>';
+   return '<li data-index="'+index+'" data-name="'+esc(s.title)+'" data-source-key="'+esc(s.slug)+'" data-year="'+Number(s.run_year||0)+'" data-added="'+(s.added?'yes':'')+'" data-tone="'+(s.format==='PDF'?'violet':'mint')+'" data-match="'+esc([s.title,host,s.description,s.license,s.run_year].join(' ').toLowerCase())+'"><div class="source-catalog-content">'+cover+'<div class="source-catalog-kicker"><span>'+kind+'</span>'+freeComicTag(s)+'</div><strong class="source-catalog-name">'+(s.added?comicTitleLink(s):esc(s.title))+'</strong>'+downloadIssueTag(s,true)+'<small class="source-catalog-host">'+esc(host)+'</small><p class="source-catalog-description">'+esc(s.description)+'</p>'+catalogIssueNotices(s)+'</div><div class="source-catalog-footer"><div class="source-catalog-count"><div class="source-catalog-issue-line"><b>'+count+'</b><span class="source-catalog-year" title="Series start year">· '+(s.run_year?'Started '+esc(s.run_year):'Year unknown')+ongoingComicText(s.slug)+'</span></div></div>'+action+'</div></li>';
   }).join('');
-  content.innerHTML='<section class="source-pack-page" aria-labelledby="source-pack-title"><a class="source-detail-back" href="/admin/sources/comics">← All sources</a><div class="source-list-header"><div><h1 id="source-pack-title">Catalog</h1><p class="source-catalog-intro">Browse sources curated by the community. Add a source to find its issues in Discover.</p><p><strong data-comic-catalog-total>'+total+'</strong> issues across <strong>'+sources.length+'</strong> comic sources</p></div><div class="source-catalog-layout" role="group" aria-label="Catalog layout">'+control('grid',grid,'Grid')+control('list',list,'List')+'</div></div>'+tabs('/admin/sources/catalog',catalog)+'<div class="source-filter-row"><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…" value="'+esc(catalogQuery)+'"><select data-comic-filter aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="configured">Added</option></select><select data-comic-order aria-label="Sort source catalog"><option value="added">Recently added</option><option value="az">Title A–Z</option><option value="year-new">Start year: newest first</option><option value="year-old">Start year: oldest first</option></select>'+RdmLibraryShell.multipleToolbar+'</div><div class="source-catalog-results-status"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite"></p></div><p role="status" data-comic-status></p><ul class="source-pack-results" data-layout="'+layout+'">'+rows+'</ul></section>';
+  content.innerHTML='<section class="source-pack-page" aria-labelledby="source-pack-title"><a class="source-detail-back" href="/admin/sources/comics">← All sources</a><div class="source-list-header"><div><h1 id="source-pack-title">Catalog</h1><p class="source-catalog-intro">Browse sources curated by the community. Add a source to find its issues in Discover.</p><p><strong data-comic-catalog-total>'+total+'</strong> issues across <strong>'+sources.length+'</strong> comic sources</p></div><div class="source-catalog-layout" role="group" aria-label="Catalog layout">'+control('grid',grid,'Grid')+control('list',list,'List')+'</div></div>'+tabs('/admin/sources/catalog',catalog)+'<div class="source-filter-row"><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…" value="'+esc(catalogQuery)+'"><select data-comic-filter aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="configured">Added</option></select><select data-comic-order aria-label="Sort source catalog"><option value="added">Recently added</option><option value="az">Title A–Z</option><option value="year-new">Start year: newest first</option><option value="year-old">Start year: oldest first</option></select>'+RdmLibraryShell.addAllToolbar+'</div><div class="source-catalog-results-status"><p class="source-list-note source-catalog-match-status" role="status" aria-live="polite"></p></div><p role="status" data-comic-status></p><ul class="source-pack-results" data-layout="'+layout+'">'+rows+'</ul></section>';
   content.querySelector('[data-comic-filter]').value=catalogFilter;
   content.querySelector('[data-comic-order]').value=catalogSort;
   sortComicCatalog();
@@ -344,17 +343,14 @@
   if(inLibrary&&!readMatch&&event.target.id==='search'){libraryQuery=event.target.value;renderLibraryMatches();}
  });
  let busy=false;
- if(inCatalog)multiple=RdmLibraryShell.multipleSources(content,{
-  blocked:()=>busy,
-  add:async key=>{
-   const list=content.querySelector('.source-pack-results');
-   const row=RdmLibraryShell.catalogRows(list).find(x=>x.dataset.sourceKey===key);
-   if(!row||row.dataset.added==='yes')return false;
-   return addComicCatalogSource(key,row);
-  },
-  finished:()=>{
-   const list=content.querySelector('.source-pack-results');
-   RdmLibraryShell.keepCatalogPosition(list,sortComicCatalog);updateBadges();
+ if(inCatalog)multiple=RdmLibraryShell.addAllSources(content,{
+  keys:()=>allSeries().filter(s=>!s.added).map(s=>s.slug),
+  blocked:()=>busy,changed:()=>multiple?.sync(),
+  add:async keys=>{
+   const result=await request(api+'/catalog/add-all','POST',{keys});
+   live=await request(api);
+   render();updateBadges();
+   return {...result,note:'Curated issues are listed without downloads. Use Rescan in My Sources for the live publisher index.'};
   },
  });
  content.addEventListener('click',async event=>{

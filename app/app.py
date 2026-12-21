@@ -125,24 +125,24 @@ def issue(sid,publication,title,date,url,cover='',page='',description='',catalog
         if rights: c.execute('UPDATE issues SET rights=?,free=1 WHERE url=?',(rights,url))
         return c.execute('SELECT id FROM issues WHERE url=?',(url,)).fetchone()[0]
 
-def add_pack_entries(c, starter_only=False, queue_initial=False, entries=None):
+def add_pack_entries(c, starter_only=False, queue_initial=False, entries=None, bulk_catalog=False):
     added = queued = 0
     entries = SOURCE_PACK if entries is None else tuple(entries)
     seen = ({catalog_feed.url_key(u) for (u,) in c.execute('SELECT url FROM sources')}
-            if any(x['kind'] in catalog_feed.KINDS for x in entries) else None)
+            if bulk_catalog or any(x['kind'] in catalog_feed.KINDS for x in entries) else None)
     for x in entries:
         if starter_only and not x['starter']:
             continue
-        if x['kind'] in catalog_feed.KINDS:
+        if seen is not None:
             normalized=catalog_feed.url_key(x['url'])
             if normalized in seen:
                 continue
             seen.add(normalized)
         pending = queue_initial and x['enabled'] and x['kind'] not in initial_scan.SKIP_KINDS
         row = c.execute(
-            '''INSERT INTO sources(name,url,kind,category,enabled,status,initial_scan_pending) VALUES(?,?,?,?,?,?,?)
+            '''INSERT INTO sources(name,url,kind,category,enabled,status,initial_scan_pending,bulk_catalog_added) VALUES(?,?,?,?,?,?,?,?)
                ON CONFLICT(url) DO NOTHING''',
-            (x['name'],x['url'],x['kind'],source_categories.for_catalog(x['name'],x['category']),int(x['enabled']),'Queued' if pending else 'Ready',int(pending)),
+            (x['name'],x['url'],x['kind'],source_categories.for_catalog(x['name'],x['category']),int(x['enabled']),'Queued' if pending else 'Ready',int(pending),int(bulk_catalog)),
         )
         added += row.rowcount
         queued += row.rowcount * int(pending)
@@ -156,6 +156,9 @@ def init():
             c.execute("ALTER TABLE sources ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1))")
         if 'initial_scan_pending' not in {col[1] for col in c.execute('PRAGMA table_info(sources)')}:
             c.execute('ALTER TABLE sources ADD COLUMN initial_scan_pending INTEGER NOT NULL DEFAULT 0')
+        for column in ('bulk_catalog_added','manual_scan_batch','scan_retry_at','scan_retry_count'):
+            if column not in {col[1] for col in c.execute('PRAGMA table_info(sources)')}:
+                c.execute(f'ALTER TABLE sources ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0')
         auto_downloads.migrate(c)
         if 'retry_state' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
             c.execute('ALTER TABLE jobs ADD COLUMN retry_state INTEGER NOT NULL DEFAULT 0')
@@ -1078,7 +1081,7 @@ def catalog_status():
 def configured_catalog_id(entry, configured, normalized):
     if entry['kind'] in catalog_feed.KINDS:
         return normalized.get(catalog_feed.url_key(entry['url']))
-    return configured.get(entry['url'])
+    return configured.get(entry['url']) or normalized.get(catalog_feed.url_key(entry['url']))
 
 push_notices = catalog_push.CatalogPush(DATA / 'catalog-push.sqlite3')
 
@@ -1103,7 +1106,8 @@ def observe_catalog_push():
 
 
 auth = Auth(DATA / "auth.sqlite3")
-daily_scanner=daily_scan.DailyScan(sql,lock,scan, ready=lambda: scheduled_discovery_ready())
+daily_scanner=daily_scan.DailyScan(sql,lock,scan, ready=lambda: scheduled_discovery_ready(),
+    blocked_ids=lambda: (r['id'] for r in sql("SELECT id FROM sources WHERE bulk_catalog_added=1 AND coalesce(last_scan,'')=''")))
 initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: daily_scanner.running)
 @asynccontextmanager
 async def mdm_lifespan(_app):
@@ -1193,6 +1197,7 @@ def workspace_shell(path):
 @app.get('/files')
 @app.get('/library/{pid:int}/organize')
 @app.get('/library/import')
+@app.get('/library/missing')
 @app.get('/library/comics/series/{comic_slug}')
 @app.get('/library/comics/{number:int}/read')
 @app.get('/library/comics')
@@ -1525,6 +1530,144 @@ def library_titles(q: str = Query(default='', max_length=300)):
     return library_title_summaries(q)
 
 
+def missing_issue_key(row):
+    label=unicodedata.normalize('NFKC',' '.join((row['title'] or '').split())).casefold()
+    date,serial=library_freshness.parts(row)
+    return label,date,serial,storage_layout.is_optional_extra(row)
+
+
+def missing_issue_seen(key, labels, numbers):
+    label,date,serial,extra=key
+    for other_date in labels.get((extra,label),()):
+        if date==other_date:
+            return True
+    if serial:
+        for other_date in numbers.get((extra,serial),()):
+            if date and other_date:
+                if max(date[0],other_date[0])<=min(date[1],other_date[1]):
+                    return True
+            elif serial[0] is not None:
+                return True
+    return False
+
+
+@lru_cache(maxsize=2)
+def missing_catalog_snapshot(_revision, catalog_keys):
+    wanted=set(catalog_keys)
+    source_ids=[r['id'] for r in sql('SELECT id,url FROM sources') if catalog_feed.url_key(r['url']) in wanted]
+    if not source_ids:
+        return {}
+    # Compare catalog issue metadata to indexed file rows. No disk walk, issue text, or external requests.
+    with connect(DB) as c:
+        c.row_factory=sqlite3.Row
+        c.execute('BEGIN')
+        rows=c.execute("""WITH selected AS (SELECT value AS id FROM json_each(?)),
+            known AS (SELECT DISTINCT publication_id FROM issues WHERE source_id IN selected AND publication_id IS NOT NULL)
+            SELECT i.id,i.publication_id,i.publication,i.title,i.date,i.catalog_only,
+                   i.source_id IN selected AS listed, coalesce(i.local_path,'')<>'' AS saved
+            FROM issues i WHERE i.publication_id IN known
+              AND (i.source_id IN selected OR coalesce(i.local_path,'')<>'')
+            ORDER BY saved DESC,i.catalog_only ASC,i.date DESC,i.id DESC""",(json.dumps(source_ids),)).fetchall()
+    groups={}
+    for row in rows:
+        pid=row['publication_id']
+        if pid not in groups:
+            groups[pid]=dict(id=pid,name=row['publication'],saved=0,known=0,missing=[],extras=[],labels={},numbers={})
+        g=groups[pid]
+        key=missing_issue_key(row)
+        label,date,serial,extra=key
+        duplicate=missing_issue_seen(key,g['labels'],g['numbers'])
+        if not duplicate:
+            g['labels'].setdefault((extra,label),set()).add(date)
+            if serial:g['numbers'].setdefault((extra,serial),set()).add(date)
+        if row['saved']:
+            if not duplicate and not extra:g['saved']+=1
+            if row['listed'] and not extra:g['known']+=1
+        elif row['listed']:
+            if not extra:g['known']+=1
+            if not duplicate:
+                g['extras' if extra else 'missing'].append(dict(id=row['id'],title=row['title'],date=row['date'],
+                                                               catalog_only=bool(row['catalog_only'])))
+    for g in groups.values():
+        del g['labels'],g['numbers']
+        for k in ('missing','extras'):
+            g[k].sort(key=lambda item:(item['date'] or '',item['id']),reverse=True)
+    return groups
+
+
+@app.get('/api/library/missing-counts')
+def library_missing_counts():
+    keys=tuple(sorted({catalog_feed.url_key(entry['url']) for entry in catalog_entries().values()}))
+    groups=missing_catalog_snapshot(overview_revision(),keys)
+    return {'counts':[[pid,len(group['missing'])] for pid,group in groups.items()]}
+
+
+def missing_title_rows(pid, issues):
+    if issues not in ('regular','extras'):
+        raise HTTPException(400,'Invalid issue type')
+    keys=tuple(sorted({catalog_feed.url_key(entry['url']) for entry in catalog_entries().values()}))
+    g=missing_catalog_snapshot(overview_revision(),keys).get(pid)
+    if not g:
+        raise HTTPException(404,'This title has no indexed catalog source.')
+    return g,g['extras' if issues=='extras' else 'missing']
+
+
+@app.post('/api/library/missing/{pid:int}/download-all')
+def queue_missing_title(pid:int, issues:str=Query('regular'), expected:int=Query(...,ge=1)):
+    with lock:
+        _, rows=missing_title_rows(pid,issues)
+        candidates=json.dumps([r['id'] for r in rows if not r['catalog_only']])
+        with connect(DB,timeout=30) as db:
+            db.execute('BEGIN IMMEDIATE')
+            available=db.execute("""SELECT i.id FROM json_each(?) AS wanted
+                JOIN issues i ON i.id=wanted.value
+                WHERE i.publication_id=? AND NOT i.catalog_only AND coalesce(i.local_path,'')=''
+                  AND NOT EXISTS(SELECT 1 FROM jobs j WHERE j.issue_id=i.id
+                    AND j.status IN ('queued','downloading','processing','paused'))
+                ORDER BY CAST(wanted.key AS INTEGER)""",(candidates,pid)).fetchall()
+            if len(available)>expected:
+                raise HTTPException(409,'More issues are now available. Review the new count and try again.')
+            dest=db.execute("SELECT value FROM settings WHERE key='folder'").fetchone()[0]
+            queued=[(db.execute("INSERT INTO jobs(issue_id,status,destination,retry_state) VALUES(?,?,?,1)",
+                     (iid,'queued',dest)).lastrowid,iid) for (iid,) in available]
+        for jid,iid in queued:
+            schedule_download(jid,iid,dest)
+    return {'queued':len(queued)}
+
+
+@app.get('/api/library/missing')
+def library_missing(pid:int=Query(0,ge=0),page:int=Query(1,ge=1,le=100000),
+                    q:str=Query('',max_length=100),show:str='missing',issues:str='regular'):
+    if show not in ('missing','all') or issues not in ('regular','extras'):
+        raise HTTPException(400,'Invalid Missing filters')
+    keys=tuple(sorted({catalog_feed.url_key(entry['url']) for entry in catalog_entries().values()}))
+    snapshot=missing_catalog_snapshot(overview_revision(),keys)
+    def summary(g):
+        return {k:g[k] for k in ('id','name','saved','known')}|{'missing':len(g['missing']),'extras':len(g['extras'])}
+    if pid:
+        g=snapshot.get(pid)
+        if not g:
+            raise HTTPException(404,'This title has no indexed catalog source.')
+        rows=g['extras' if issues=='extras' else 'missing']
+        limit=40
+        pages=max(1,(len(rows)+limit-1)//limit)
+        page=min(pages,page)
+        window=rows[(page-1)*limit:page*limit]
+        ids=[r['id'] for r in rows]
+        active={r['issue_id'] for r in sql("""SELECT DISTINCT issue_id FROM jobs WHERE
+            status IN ('queued','downloading','processing','paused') AND issue_id IN (SELECT value FROM json_each(?))""",
+            (json.dumps(ids),))} if ids else set()
+        return dict(title=summary(g),items=[dict(r,queued=r['id'] in active) for r in window],page=page,pages=pages,
+                    downloadable=sum(not r['catalog_only'] and r['id'] not in active for r in rows))
+    needle=unicodedata.normalize('NFKC',' '.join(q.split())).casefold()
+    results=[summary(g) for g in snapshot.values() if (show=='all' or g['missing'] or g['extras'])
+             and needle in unicodedata.normalize('NFKC',g['name']).casefold()]
+    results.sort(key=lambda g:(-g['missing'],g['name'].casefold(),g['id']))
+    limit=36
+    pages=max(1,(len(results)+limit-1)//limit);page=min(pages,page)
+    return dict(titles=results[(page-1)*limit:page*limit],total=len(results),page=page,pages=pages)
+
+
 def indexed_natural_key(value):
     return tuple((1, int(part)) if index % 2 else (0, part.casefold())
                  for index, part in enumerate(re.split(r'([0-9]+)', value)))
@@ -1647,7 +1790,7 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0,
     return dict(**header,**library_overview,**quick,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
                 download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
                 issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,source_description=source_description,
-                catalog_gap=catalog_gap,
+                catalog_gap=catalog_gap,source_scan_batch=scan_all_status() if scope=='sources' else None,
                 source_categories=source_categories.LABELS,jobs=jobs,root=str(ROOT),public_domain_cutoff=archives.cutoff())
 
 
@@ -2168,6 +2311,23 @@ def add_all_new_catalog_sources(x:CatalogBatchIn):
     if queued: initial_scanner.notify()
     return {'added':added,'queued':queued,'source_ids':source_ids}
 
+class CatalogAddAllIn(BaseModel):
+    keys:list[str]=Field(min_length=1,max_length=5000)
+
+@app.post('/api/sources/catalog/add-all')
+def add_all_catalog_sources(x:CatalogAddAllIn):
+    entries=catalog_entries()
+    keys=tuple(dict.fromkeys(x.keys))
+    if any(key not in entries for key in keys):
+        raise HTTPException(409,'The catalog changed. Refresh it before adding sources.')
+    with connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        added,_=add_pack_entries(c,entries=(entries[key] for key in keys),bulk_catalog=True)
+        configured=dict(c.execute('SELECT url,id FROM sources'))
+        normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
+        source_ids={key:configured_catalog_id(entries[key],configured,normalized) for key in keys}
+    return {'added':added,'source_ids':source_ids}
+
 @app.post('/api/sources/catalog/{key}')
 def add_catalog_source(key:str):
     entry = catalog_entries().get(key)
@@ -2180,7 +2340,8 @@ def add_catalog_source(key:str):
             key=catalog_feed.url_key(entry['url'])
             sid=next(i for u,i in c.execute('SELECT url,id FROM sources') if catalog_feed.url_key(u)==key)
         else:
-            sid=c.execute('SELECT id FROM sources WHERE url=?',(entry['url'],)).fetchone()[0]
+            existing=c.execute('SELECT id FROM sources WHERE url=?',(entry['url'],)).fetchone()
+            sid=existing[0] if existing else next(i for u,i in c.execute('SELECT url,id FROM sources') if catalog_feed.url_key(u)==catalog_feed.url_key(entry['url']))
         ready=not queued and bool(c.execute(
             """SELECT 1 FROM sources s WHERE s.id=? AND s.enabled=1 AND s.initial_scan_pending=0
                   AND s.status NOT IN ('Queued','Scanning') AND s.status NOT LIKE 'Error:%'
@@ -2197,23 +2358,33 @@ def add_source_pack():
     if queued: initial_scanner.notify()
     return {'added': added, 'queued': queued, 'total': len(SOURCE_PACK)}
 
+@app.get('/api/sources/scan-all/status')
+def scan_all_status():
+    row=sql("""SELECT count(*) AS total,
+        coalesce(sum(enabled=1 AND status IN ('Queued','Scanning')),0) AS pending,
+        coalesce(sum(enabled=1 AND status LIKE 'Error:%'),0) AS failed,
+        coalesce(sum(enabled=0),0) AS disabled
+        FROM sources WHERE manual_scan_batch=1""",one=True)
+    return dict(row,finished=row['total']-row['pending'])
+
+
 @app.post('/api/sources/scan-all')
 def scan_all():
-    with lock:
-        if daily_scanner.running: raise HTTPException(409,'The daily source scan is running. Try again when it finishes.')
-        if sql("SELECT 1 FROM sources WHERE initial_scan_pending=1 AND status='Scanning' LIMIT 1",one=True):
-            raise HTTPException(409,'An initial source scan is running. Try again after it finishes.')
-        rows=sql('SELECT id FROM sources WHERE enabled=1 AND kind NOT IN ("direct","pdfmagaz","freemagazinespdf","archive_metadata_only") AND status NOT IN ("Scanning","Queued") ORDER BY id DESC')
-        for row in rows: sql('UPDATE sources SET status="Queued" WHERE id=?',(row['id'],))
-        def run():
-            for row in rows:
-                sid=row['id']
-                with lock:
-                    if not sql('SELECT id FROM sources WHERE id=? AND enabled=1 AND status="Queued"',(sid,),True): continue
-                    sql('UPDATE sources SET status="Scanning" WHERE id=?',(sid,))
-                scan(sid)
-        threading.Thread(target=run,daemon=True).start()
-    return {'count':len(rows)}
+    with lock, connect(DB) as c:
+        c.execute('BEGIN IMMEDIATE')
+        if daily_scanner.running:
+            raise HTTPException(409,'The scheduled scan is running. Try again when it finishes.')
+        if c.execute("SELECT 1 FROM sources WHERE enabled=1 AND manual_scan_batch=1 AND status IN ('Queued','Scanning') LIMIT 1").fetchone():
+            return {'count':0,'running':True}
+        c.execute('UPDATE sources SET manual_scan_batch=0 WHERE manual_scan_batch=1')
+        row=c.execute("""UPDATE sources SET status='Queued',initial_scan_pending=1,manual_scan_batch=1,
+               scan_retry_at=0,scan_retry_count=0 WHERE enabled=1
+               AND kind NOT IN ('direct','pdfmagaz','freemagazinespdf','archive_metadata_only')
+               AND status NOT IN ('Scanning','Queued')""")
+        count=row.rowcount
+    if count: initial_scanner.notify()
+    return {'count':count}
+
 @app.post('/api/sources/{sid}/scan')
 def scan_source(sid:int):
     with lock:
@@ -2355,7 +2526,7 @@ def enqueue(iid:int):
     return {'id':jid}
 def _auto_source_ids():
     scanner=globals().get('daily_scanner')
-    return scanner.eligible_source_ids(include_local=False) if scanner else frozenset()
+    return scanner.eligible_source_ids(include_local=False)-frozenset(r['id'] for r in sql('SELECT id FROM sources WHERE bulk_catalog_added=1')) if scanner else frozenset()
 
 def _reserve_auto_job(conn,row):
     if storage_layout.is_optional_extra(row):
