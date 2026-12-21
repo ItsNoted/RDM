@@ -655,7 +655,8 @@ function sourceIcon(kind){
  const paths={add:'M12 5v14m-7 -7h14',scan:'M20 11a8 8 0 1 0 -2 6m2 -12v6h-6',link:'M13 5h6v6m0 -6l-9 9M10 5H5v14h14v-5',details:'M9 6l6 6l-6 6',disable:'M9 5v14m6-14v14',enable:'M8 5v14l11-7z'};
  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[kind]+'"/></svg>';
 }
-let sourceFilter='', sourceCategory='';
+let sourceFilter='', sourceCategory='', sourceStatusMode='';
+function sourceHasError(source){return source.enabled!==0&&/^(?:Error:|No matching|Scan interrupted)/i.test(source.status||'')}
 function sourceCategoryOptions(){return (data.source_categories||[]).map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join('')}
 function applySourceFilter(){
  const input=$('#source-filter');if(!input)return;
@@ -663,7 +664,7 @@ function applySourceFilter(){
  const tokens=sourceFilter.normalize('NFKD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim().split(/\s+/).filter(Boolean);
  let n=0;
  for(const row of document.querySelectorAll('.source-list [data-source-search]')){
-  const found=(!sourceCategory||sourceCategory===row.dataset.sourceCategory)&&tokens.every(t=>row.dataset.sourceSearch.includes(t));
+  const found=(sourceStatusMode!=='errors-only'||row.dataset.sourceError==='true')&&(!sourceCategory||sourceCategory===row.dataset.sourceCategory)&&tokens.every(t=>row.dataset.sourceSearch.includes(t));
   row.hidden=!found;if(found)n++;
  }
  const status=$('#source-filter-count'), note=n+' of '+data.sources.length+' '+(data.sources.length===1?'source':'sources');
@@ -671,12 +672,14 @@ function applySourceFilter(){
  $('#source-filter-empty').hidden=n!==0||data.sources.length===0;
 }
 function renderSourceList(c){
- const focused=['source-filter','source-category-filter'].includes(document.activeElement?.id)?document.activeElement.id:'';
+ const focused=['source-filter','source-category-filter','source-status-mode'].includes(document.activeElement?.id)?document.activeElement.id:'';
  c.innerHTML=sourcesList();
  const input=$('#source-filter');
  input.addEventListener('input',applySourceFilter);
  const category=$('#source-category-filter');
  category.value=sourceCategory;category.addEventListener('change',()=>{sourceCategory=category.value;applySourceFilter()});
+ const mode=$('#source-status-mode');
+ mode.value=sourceStatusMode;mode.addEventListener('change',()=>{sourceStatusMode=mode.value;renderSourceList(c)});
  if(focused)document.getElementById(focused)?.focus({preventScroll:true});
  applySourceFilter();
 }
@@ -692,15 +695,15 @@ function sourcesList(){
  const summary='<strong>'+issueCount.toLocaleString()+'</strong> cataloged '+(issueCount===1?'issue':'issues')+' across <strong>'+sourceCount.toLocaleString()+'</strong> configured '+(sourceCount===1?'source':'sources');
  const enabled=data.sources.some(s=>s.enabled!==0&&!['direct','freemagazinespdf','pdfmagaz','archive_metadata_only'].includes(s.kind)&&!['Queued','Scanning'].includes(s.status));
  const scanRank=s=>s.status==='Scanning'?0:s.status==='Queued'?1:2;
- const rows=[...data.sources].sort((a,b)=>scanRank(a)-scanRank(b)||b.id-a.id).map(s=>{
-  const busy=['Queued','Scanning'].includes(s.status), failed=/^(?:Error:|No matching|Scan interrupted)/i.test(s.status);
+ const rows=[...data.sources].sort((a,b)=>(sourceStatusMode==='errors-first'?Number(sourceHasError(b))-Number(sourceHasError(a)):0)||scanRank(a)-scanRank(b)||b.id-a.id).map(s=>{
+  const busy=['Queued','Scanning'].includes(s.status), failed=sourceHasError(s);
   let host='';try{host=new URL(s.url).hostname}catch{}
   const n=counts.get(s.id)||0;
   const manual=s.kind==='direct'||s.enabled===0?'':'<button type="button" class="source-text" '+(busy?'disabled ':'')+'aria-label="'+e(busy?s.status+' '+s.name:'Scan '+s.name)+'" onclick="act(()=>api(\'/sources/'+s.id+'/scan\',\'POST\'))">'+sourceIcon('scan')+'<span>'+e(busy?s.status:'Scan')+'</span></button>';
   const searchable=[s.name,s.url,s.category,kinds[s.kind]||s.kind].join(' ').normalize('NFKD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-  return '<li data-source-search="'+e(searchable)+'" data-source-category="'+e(s.category)+'"><div class="source-list-name"><a href="/admin/sources/'+s.id+'">'+e(s.name)+'</a><small>'+e(s.category||kinds[s.kind]||s.kind)+(host?' · '+e(host):'')+'</small></div><div class="source-list-count">'+n+' '+(n===1?'issue':'issues')+'</div><div class="source-list-status"><span class="'+(s.enabled===0?'source-disabled':failed?'source-failed':busy?'source-busy':'')+'">'+e(s.enabled===0?(busy?'Disabled · finishing scan':'Disabled'):s.status)+'</span>'+(s.last_scan?'<small>Last scan '+e(s.last_scan)+'</small>':'')+'</div><div class="source-list-actions">'+manual+sourceEnabledAction(s)+'<a class="source-text source-detail-link" aria-label="'+e('Details for '+s.name)+'" href="/admin/sources/'+s.id+'">'+sourceIcon('details')+'<span>Details</span></a></div></li>';
+  return '<li data-source-error="'+failed+'" data-source-search="'+e(searchable)+'" data-source-category="'+e(s.category)+'"><div class="source-list-name"><a href="/admin/sources/'+s.id+'">'+e(s.name)+'</a><small>'+e(s.category||kinds[s.kind]||s.kind)+(host?' · '+e(host):'')+'</small></div><div class="source-list-count">'+n+' '+(n===1?'issue':'issues')+'</div><div class="source-list-status"><span class="'+(s.enabled===0?'source-disabled':failed?'source-failed':busy?'source-busy':'')+'">'+e(s.enabled===0?(busy?'Disabled · finishing scan':'Disabled'):s.status)+'</span>'+(s.last_scan?'<small>Last scan '+e(s.last_scan)+'</small>':'')+'</div><div class="source-list-actions">'+manual+sourceEnabledAction(s)+'<a class="source-text source-detail-link" aria-label="'+e('Details for '+s.name)+'" href="/admin/sources/'+s.id+'">'+sourceIcon('details')+'<span>Details</span></a></div></li>';
  }).join('');
- return '<div class="source-list-page">'+RdmLibraryShell.header('magazines','sources')+'<div class="source-list-header sources-shared-tools"><div><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><button type="button" class="source-text" '+(enabled?'':'disabled ')+' onclick="act(async()=>{const r=await api(\'/sources/scan-all\',\'POST\');toast(r.count+\' sources queued\')})">'+sourceIcon('scan')+'<span>Scan all</span></button><a class="source-text" href="/admin/sources/new">'+sourceIcon('add')+'<span>Add source</span></a><a class="source-text" href="/admin/sources/catalog">Browse Catalog</a></div></div><div class="source-filter-row"><input class="search" id="source-filter" type="search" aria-label="Search sources" placeholder="Search sources…" autocomplete="off" value="'+e(sourceFilter)+'"><select id="source-category-filter" aria-label="Filter by category"><option value="">All categories</option>'+sourceCategoryOptions()+'</select><span id="source-filter-count" role="status"></span></div><p class="source-list-note">Scans look for issues without downloading them. Scan all skips disabled and catalog-only sources. Use Scan on an Archive metadata source to refresh it individually.</p><ul class="source-list" aria-label="Configured magazine sources">'+(rows||'<li>No sources configured.</li>')+'</ul><p id="source-filter-empty" class="source-list-note" hidden>No sources match this search or category.</p></div>';
+ return '<div class="source-list-page">'+RdmLibraryShell.header('magazines','sources')+'<div class="source-list-header sources-shared-tools"><div><p id="sources-insight">'+summary+'</p></div><div class="source-list-actions"><button type="button" class="source-text" '+(enabled?'':'disabled ')+' onclick="act(async()=>{const r=await api(\'/sources/scan-all\',\'POST\');toast(r.count+\' sources queued\')})">'+sourceIcon('scan')+'<span>Scan all</span></button><a class="source-text" href="/admin/sources/new">'+sourceIcon('add')+'<span>Add source</span></a><a class="source-text" href="/admin/sources/catalog">Browse Catalog</a></div></div><div class="source-filter-row"><input class="search" id="source-filter" type="search" aria-label="Search sources" placeholder="Search sources…" autocomplete="off" value="'+e(sourceFilter)+'"><select id="source-category-filter" aria-label="Filter by category"><option value="">All categories</option>'+sourceCategoryOptions()+'</select><select id="source-status-mode" aria-label="Sort or filter by source status"><option value="">Default order</option><option value="errors-first">Errors first</option><option value="errors-only">Errors only</option></select><span id="source-filter-count" role="status"></span></div><p class="source-list-note">Scans look for issues without downloading them. Scan all skips disabled and catalog-only sources. Use Scan on an Archive metadata source to refresh it individually.</p><ul class="source-list" aria-label="Configured magazine sources">'+(rows||'<li>No sources configured.</li>')+'</ul><p id="source-filter-empty" class="source-list-note" hidden>No sources match these filters.</p></div>';
 }
 function catalogOverviewTotals(items){
  const titleKeys=new Set();
