@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: expand four publisher sources beyond their issue previews.
+# Release checkpoint: preserve verified optional publisher specials.
 
 on:
   workflow_dispatch:
