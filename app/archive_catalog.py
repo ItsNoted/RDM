@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 KIND = 'unverified_archive_index'
+MAX_ARCHIVE_ISSUES = 2000
 BATCH = '2026-12-14T02:43:30Z'
 ROOT = 'https://archive.org'
 PC_ZONE_ITEM = 'pczonemagazine'
@@ -257,7 +258,7 @@ def index(manifest):
                 mirror_urls.append(pdf)
                 rows.append((title, stamp, pdf, page))
         verified_pd = originals_public_domain_us(source)
-        if not 5 <= len(rows) <= (6000 if verified_pd else 700):
+        if not 5 <= len(rows) <= (6000 if verified_pd else MAX_ARCHIVE_ISSUES):
             raise ValueError('Invalid archive issue count')
         items[url] = dict(name=source['name'],url=url,category=source['category'],kind=KIND,
                           description=source['description'],issue_count=len(rows),

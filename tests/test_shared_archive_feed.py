@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 import unittest
 
+import archive_catalog
 import catalog_feed
 import source_categories
 
-FIXTURE = Path(__file__).resolve().parents[1] / 'app' / 'shared_archive_feed.json'
 URL = 'https://archive.org/details/woodsmith-vol-15-087'
 
 class Response:
@@ -22,7 +22,22 @@ class Response:
 
 class TestSharedArchiveFeed(unittest.TestCase):
     def setUp(self):
-        self.payload = json.loads(FIXTURE.read_text())
+        self.payload = {
+            'schema_version': 3,
+            'revision': 1,
+            'entries': [{
+                'name': 'Woodsmith',
+                'item': 'woodsmith-vol-15-087',
+                'category': 'Business & Trades',
+                'description': 'A deterministic archive-feed test source.',
+                'latest_issue_year': 2025,
+                'catalog_batch': '2026-12-19T00:00:00Z',
+                'issues': [[f'Issue #{n}', '1979-01' if n == 1 else '2025-01',
+                            'woodsmith-vol-15-087', f'issue-{n}.pdf'] for n in range(1, 39)],
+                'specials': [[f'Special: Exhibit {n}', '2025-01',
+                              'woodsmith-vol-15-087', f'extra-{n}.pdf'] for n in range(1, 4)],
+            }],
+        }
         self.now = int(datetime(2026, 12, 20, 2, tzinfo=timezone.utc).timestamp())
 
     def validate(self, payload):
@@ -36,6 +51,24 @@ class TestSharedArchiveFeed(unittest.TestCase):
         self.assertEqual(len(listing['special_rows']), 3)
         self.assertTrue(all(r[0].startswith('Optional extra:') for r in listing['special_rows']))
         self.assertFalse(listing['public_domain_verified'])
+
+    def test_accepts_exactly_2000_issues_through_both_validators(self):
+        entry = self.payload['entries'][0]
+        entry['issues'] = [[f'Issue #{n}', '2025-01', entry['item'], f'issue-{n}.pdf']
+                           for n in range(1, 2001)]
+        _, (listing,) = self.validate(self.payload)
+        self.assertEqual(listing['issue_count'], 2000)
+        self.assertEqual(len(listing['special_rows']), 3)
+        self.assertEqual(archive_catalog.index([entry])[URL]['issue_count'], 2000)
+
+    def test_rejects_2001_ordinary_issues_through_both_validators(self):
+        entry = self.payload['entries'][0]
+        entry['issues'] = [[f'Issue #{n}', '2025-01', entry['item'], f'issue-{n}.pdf']
+                           for n in range(1, 2002)]
+        with self.assertRaisesRegex(ValueError, 'issue limit'):
+            self.validate(self.payload)
+        with self.assertRaisesRegex(ValueError, 'issue count'):
+            archive_catalog.index([entry])
 
     def test_rejects_untrusted_fields(self):
         mods = [
