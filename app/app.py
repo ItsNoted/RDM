@@ -25,6 +25,7 @@ import catalog_push
 import aviation_safety_letter
 import moss_motoring
 import catalog_counts
+import catalog_art
 import nintendo_power
 import verified_publishers
 import publisher_profiles
@@ -1859,6 +1860,7 @@ def source_cover_choices():
 
 
 public_catalog_counts = catalog_counts.Cache(fetch)
+public_catalog_art = catalog_art.Cache(fetch)
 
 
 @app.get('/api/sources/catalog')
@@ -1872,6 +1874,7 @@ def source_catalog():
     items = []
     entries=catalog_entries()
     covers=source_cover_choices()
+    public_art = public_catalog_art.get()
     normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
     for key,x in entries.items():
         titles = [dict(**t, description=PUBLICATION_DESCRIPTIONS.get(unicodedata.normalize('NFKC',' '.join(t['name'].split())).casefold(),''))
@@ -1905,6 +1908,7 @@ def source_catalog():
         snapshot_year=x.get('latest_issue_year')
         snapshot_year=snapshot_year if type(snapshot_year) is int and 1000<=snapshot_year<=current_year+1 else 0
         latest_issue_year=max(known_years.get(source_id,0),snapshot_year) or None
+        public_cover, public_cover_credit, public_cover_link = catalog_art.for_title(public_art, x['name'])
         items.append(dict(key=key,name=x['name'],url=x['url'],category=x['category'],kind=x['kind'],
                           configured_id=source_id,issue_count=x.get('issue_count'),checked_on=x.get('checked_on'),
                           public_domain_verified=(archive_catalog.ENTRIES.get(x['url']) is x and
@@ -1912,6 +1916,7 @@ def source_catalog():
                           latest_issue_year=latest_issue_year,
                           added_on=x.get('added_on'),catalog_batch=x.get('catalog_batch'),description=description,titles=titles,
                           issue_covers=issue_covers,curated_cover=curated_cover,cover_url=cover_url,
+                          public_cover=public_cover,public_cover_credit=public_cover_credit,public_cover_link=public_cover_link,
                           cover_credit=x.get('cover_credit') if cover_url and cover_link else None,cover_link=cover_link,
                           preview_url=f'/api/sources/catalog/{key}/cover' if preview else ''))
     listed_counts = public_catalog_counts.get()

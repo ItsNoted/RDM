@@ -69,12 +69,17 @@ function coverInitials(title){
 function magazineCatalogArt(x){
  const urls=[...new Set([x.curated_cover,...(x.issue_covers||[])].filter(Boolean))];
  if(x.cover_url&&!urls.includes(x.cover_url))urls.push(x.cover_url);
+ const publicCover=typeof x.public_cover==='string'&&/^https:\/\/itsnoted\.github\.io\/RDM\/covers\/[a-z0-9-]+\.webp\?v=[a-f0-9]{12}$/.test(x.public_cover)?x.public_cover:'';
+ if(publicCover&&!urls.includes(publicCover))urls.push(publicCover);
  if(x.preview_url&&!urls.includes(x.preview_url))urls.push(x.preview_url);
- const img=tileImage(urls,x.name+' issue cover');
+ const usePublic=Boolean(publicCover&&urls[0]===publicCover);
+ const credit=usePublic?x.public_cover_credit:x.cover_credit;
+ const creditLink=usePublic&&/^https:\/\/itsnoted\.github\.io\/RDM\/\?source=[a-z0-9-]+$/.test(x.public_cover_link||'')?x.public_cover_link:usePublic?'':x.cover_link;
+ const img=tileImage(urls,x.name+(usePublic?' catalog cover':' issue cover'));
  const tone=(Array.from(x.key||x.name).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))>>>0,0)>>>0)%4;
  const fallback='<div class="magazine-catalog-cover-fallback tone-'+tone+'" aria-hidden="true" title="Catalog artwork, not an issue cover"'+(img?' hidden':'')+'><span>'+e(coverInitials(x.name))+'</span></div>';
  return '<figure class="source-catalog-art"><div>'+img+fallback+'</div>'+
-  (x.cover_credit&&x.cover_link?'<figcaption><a href="'+e(x.cover_link)+'" target="_blank" rel="noopener noreferrer">'+e(x.cover_credit)+'</a></figcaption>':'')+'</figure>';
+  (credit&&creditLink?'<figcaption><a href="'+e(creditLink)+'" target="_blank" rel="noopener noreferrer">'+e(credit)+'</a></figcaption>':'')+'</figure>';
 }
 function discoverArt(items,mini=false,summary=null){
  const title=summary?.name||items[0]?.publication||'Untitled';
