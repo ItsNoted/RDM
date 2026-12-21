@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: catalog bulk-add, Missing downloads, library navigation, and source error controls.
+# Release checkpoint: live file and folder search, compact pagination, and streaming organization previews.
 
 on:
   workflow_dispatch:
