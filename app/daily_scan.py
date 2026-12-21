@@ -102,12 +102,13 @@ def window_key(slot):
     return slot.astimezone(timezone.utc).isoformat()
 
 class DailyScan:
-    def __init__(self, sql, mutex, scan, active_urls=ACTIVE_URLS, now=None, after_scan=None, ready=None):
+    def __init__(self, sql, mutex, scan, active_urls=ACTIVE_URLS, now=None, after_scan=None, ready=None, blocked_ids=None):
         self.sql = sql
         self.lock = mutex
         self.scan = scan
         self.after_scan = after_scan
         self.ready = ready or (lambda: True)
+        self.blocked_ids = blocked_ids or (lambda: ())
         self.now = now or (lambda: datetime.now(timezone.utc))
         self.active_urls = frozenset(active_urls)
         self.enabled = os.environ.get('MDM_DAILY_SCAN', 'on').lower() not in {'off', 'no', 'false', '0'}
@@ -126,8 +127,9 @@ class DailyScan:
         return row['kind']==LOCAL_INDEX_KIND or (row['url'] in self.active_urls and row['kind'] not in EXCLUDED_KINDS)
 
     def _eligible(self):
+        blocked = set(self.blocked_ids())
         return [r for r in self.sql('SELECT id,url,kind,status,last_scan FROM sources WHERE enabled=1 ORDER BY id DESC')
-                if self._can_scan(r)]
+                if r['id'] not in blocked and self._can_scan(r)]
 
     def eligible_source_ids(self,include_local=True):
         return frozenset(row['id'] for row in self._eligible() if include_local or row['kind']!=LOCAL_INDEX_KIND)
