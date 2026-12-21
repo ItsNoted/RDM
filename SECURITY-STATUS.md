@@ -1,9 +1,9 @@
 # Security status
 
-**Checked:** 2026-12-20 (Eastern)
+**Checked:** 2026-12-21 (Eastern)
 
-**Revision reviewed:** `main@f9d4554be19729a9880c1f2d8470b5e59fb98b2f`
+**Revision reviewed:** `main@ed2602cf0abcdb792b64ebd8bed3f7cb84a37543`
 
-Gitleaks scanned 331 reachable commits and found the same three historical pattern matches previously reviewed, with no new candidates. Semgrep scanned 102 files and produced 18 rule matches for review. The flagged contribution workflow checks out the trusted base and parses submitted JSON as data. Trivy found no advisories in the nine direct pinned Python dependencies or the 48 Python packages in the most recent published image (`62fe419660d8bb69353da0d6ce3d03ac2d56cb6f`). The two later source changes are catalog data files and were included in the source scan; no image exists for that later revision. The published base had 236 Debian advisory entries with no fixed version listed by the refreshed database.
+The redacted Gitleaks review returned the same three previously reviewed history matches and no new candidates. Semgrep covered 108 files and returned 18 matches, with no new rule and file combinations compared with the previous review. Trivy found no advisories in nine pinned direct Python dependencies or 48 Python packages in the published image for this exact revision. Its Debian base had 245 advisory entries with no fixed version listed by the refreshed database.
 
-No application patch was confirmed in this review. No running instance was changed or deployed.
+No application patch was confirmed. No running instance was changed or deployed.
