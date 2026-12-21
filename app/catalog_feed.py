@@ -375,7 +375,7 @@ def _validate_shared_archive(blob, categories, now):
             raise ValueError('Duplicate archive name or invalid listing date')
         names.add(name)
         regs, extras = entry['issues'], entry.get('specials', [])
-        if (type(regs) is not list or not 5 <= len(regs) <= 700
+        if (type(regs) is not list or not 5 <= len(regs) <= archive_catalog.MAX_ARCHIVE_ISSUES
                 or type(extras) is not list or len(extras) > 100):
             raise ValueError('Shared archive issue limit exceeded')
         total += len(regs) + len(extras)
