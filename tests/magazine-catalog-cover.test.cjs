@@ -30,3 +30,19 @@ test('curated, issue, publisher and preview images precede the fallback', () => 
  assert.equal(img.hidden, true);
  assert.equal(img.nextElementSibling.hidden, false);
 });
+
+test('public directory artwork replaces initials, with its credit and no referrer', () => {
+ const public_cover='https://itsnoted.github.io/RDM/covers/architectural-record.webp?v=0e8ba725f1cd';
+ const public_cover_link='https://itsnoted.github.io/RDM/?source=architectural-record';
+ const shown=art.magazineCatalogArt({name:'Architectural Record',public_cover,public_cover_link,
+   public_cover_credit:'Catalog illustration', preview_url:'/preview.webp'});
+ assert.ok(shown.includes(public_cover));
+ assert.match(shown, /Architectural Record catalog cover/);
+ assert.match(shown, /referrerpolicy="no-referrer"/);
+ assert.match(shown, /Catalog illustration<\/a>/);
+ assert.match(shown, /title="Catalog artwork, not an issue cover" hidden/);
+ const preferred=art.magazineCatalogArt({name:'Architectural Record',public_cover,curated_cover:'/original.webp'});
+ assert.match(preferred, /src="\/original.webp"/);
+ assert.ok(preferred.includes(public_cover));
+ assert.doesNotMatch(art.magazineCatalogArt({name:'Unknown',public_cover:'https://evil.example/cover.webp'}), /<img/);
+});

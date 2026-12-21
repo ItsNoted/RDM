@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: support the compatible extended archive feed.
+# Release checkpoint: reuse public catalog cover art in the app.
 
 on:
   workflow_dispatch:
