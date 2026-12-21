@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: reuse catalog art on Discover title pages.
+# Release checkpoint: Amstrad Action and RUN magazine archives.
 
 on:
   workflow_dispatch:
