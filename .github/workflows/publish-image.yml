@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: share public catalog cover art with Discover.
+# Release checkpoint: expand four publisher sources beyond their issue previews.
 
 on:
   workflow_dispatch:
