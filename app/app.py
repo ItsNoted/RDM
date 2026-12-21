@@ -26,6 +26,7 @@ import aviation_safety_letter
 import moss_motoring
 import catalog_counts
 import catalog_art
+import catalog_issue_expansions
 import nintendo_power
 import verified_publishers
 import publisher_profiles
@@ -854,6 +855,13 @@ def store_archive_review(c, sid, name, review):
 def scan(sid):
     s=sql('SELECT * FROM sources WHERE id=?',(sid,),True)
     try:
+        expansion = catalog_issue_expansions.INDEX.get(s['url'])
+        if expansion and s['kind'] == expansion['kind']:
+            for title, stamp, pdf, page in expansion['rows']:
+                issue(sid, expansion['name'], title, stamp, pdf, page=page)
+            sql('UPDATE sources SET last_scan=CURRENT_TIMESTAMP,status=? WHERE id=?',
+                (f"{len(expansion['rows'])} archived PDF links found", sid))
+            return
         if s['kind']==archive_source_review.KIND:
             try:
                 review=archive_source_review.inspect(magazine_search.item_key(s['url']))
@@ -1026,6 +1034,12 @@ def indexed_archives():
 
 def catalog_entries():
     entries=dict(SOURCE_PACK_BY_KEY)
+    for key, source in entries.items():
+        expanded = catalog_issue_expansions.INDEX.get(source['url'])
+        if expanded and source['name'] == expanded['name'] and source['kind'] == expanded['kind']:
+            entries[key] = dict(source, issue_count=len(expanded['rows']),
+                                latest_issue_year=catalog_issue_expansions.latest_year(expanded),
+                                description=expanded['description'])
     if FIELD_STREAM_SOURCE:
         entries[sha256(FIELD_STREAM_SOURCE['url'].encode()).hexdigest()[:24]]=FIELD_STREAM_SOURCE
     entries[sha256(nintendo_power.URL.encode()).hexdigest()[:24]]=dict(
