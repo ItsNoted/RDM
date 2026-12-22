@@ -174,7 +174,12 @@ def build(out, feed_dir=None):
     for ident, row in by_id.items():
         if ident not in source_ids:
             row["directoryOnly"] = True
-    rows = sorted(by_id.values(), key=lambda row: row["name"].casefold())
+    # Keep the source metadata, but publish only titles with indexed issues.
+    visible_by_id = {
+        ident: row for ident, row in by_id.items()
+        if type(row.get("count")) is int and row["count"] > 0
+    }
+    rows = sorted(visible_by_id.values(), key=lambda row: row["name"].casefold())
     assert rows and any(r["type"] == "Comic" for r in rows)
     exported = json.dumps(rows, ensure_ascii=True, separators=(",", ":"))
     assert not re.search(r"https?://|/download/|\.(?:pdf|cbz|cbr)(?:[\s\"?]|$)", exported, re.I), "Media URL or filename in directory data"
@@ -195,6 +200,8 @@ def build(out, feed_dir=None):
     for ident, (path, credit) in covers.items():
         if TITLE_ALIASES.get(ident, ident) not in by_id or path != f"covers/{ident}.webp" or not credit or re.search(r"https?://|[<>]", credit):
             raise ValueError(f"Invalid cover metadata: {ident}")
+        if TITLE_ALIASES.get(ident, ident) not in visible_by_id:
+            continue
         thumb = HERE / path
         if thumb.stat().st_size > 60_000:
             raise ValueError(f"Invalid cover thumbnail: {path}")
@@ -217,7 +224,8 @@ def build(out, feed_dir=None):
             raise ValueError(f"Expected one script reference for {asset}")
     html.write_text(page)
     (out / ".nojekyll").touch()
-    print(f"Built metadata for {len(source_ids)} sources and {len(rows) - len(source_ids)} directory-only listings.")
+    source_count = sum(not row.get("directoryOnly", False) for row in rows)
+    print(f"Built metadata for {source_count} sources and {len(rows) - source_count} directory-only listings.")
 
 if __name__ == "__main__":
     if len(sys.argv) not in (2, 3):
