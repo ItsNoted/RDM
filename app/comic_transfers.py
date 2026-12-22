@@ -64,8 +64,9 @@ class Transfers:
                 db.execute('ALTER TABLE jobs ADD COLUMN failed_at REAL')
             db.execute("CREATE INDEX IF NOT EXISTS idx_comic_jobs_work ON jobs(status,id) WHERE hidden=0 AND status IN ('queued','downloading','paused')")
             db.execute("CREATE INDEX IF NOT EXISTS idx_comic_jobs_recent_failed ON jobs(created DESC,id DESC) WHERE hidden=0 AND status='failed'")
-            db.execute("""UPDATE jobs SET status='interrupted',error='The server restarted.'
-                          WHERE status='downloading' OR (status='queued' AND retry_state<>2)""")
+            # The persisted pending queue survives a process restart.
+            db.execute("""UPDATE jobs SET status='queued',pages=0,error=''
+                          WHERE status IN ('downloading','paused')""")
 
         threading.Thread(target=self._worker,daemon=True,name="rdm-comic").start()
 
@@ -142,7 +143,7 @@ class Transfers:
             if self.restored:
                 return
             with self.db() as db:
-                rows=db.execute("SELECT id,number,total FROM jobs WHERE status='queued' AND retry_state=2 ORDER BY id").fetchall()
+                rows=db.execute("SELECT id,number,total FROM jobs WHERE status='queued' ORDER BY id").fetchall()
             self._put_retries(rows)
             self.restored=True
 
@@ -158,6 +159,20 @@ class Transfers:
             db.executemany("UPDATE jobs SET status='queued',pages=0,error='',retry_state=2 WHERE id=?",
                            ((r[0],) for r in rows))
             self._put_retries(rows)
+        return len(rows)
+
+    def retry_interrupted(self):
+        with self.lock, self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            rows=db.execute("""SELECT j.id,j.number,j.total FROM jobs j
+                  WHERE j.status='interrupted' AND j.hidden=0
+                  AND NOT EXISTS (SELECT 1 FROM jobs n WHERE n.number=j.number
+                                  AND (n.id>j.id OR n.status IN ('queued','downloading','paused')))
+                  ORDER BY j.id""").fetchall()
+            rows=[r for r in rows if self.can_retry(r[1])]
+            db.executemany("UPDATE jobs SET status='queued',pages=0,error='' WHERE id=? AND status='interrupted'",
+                           ((r[0],) for r in rows))
+        self._put_retries(rows)
         return len(rows)
 
     def _cancel(self, db, jid):
