@@ -17,12 +17,11 @@ function added(x,cls="",fallback="Not recorded"){
 let type="",cat="",page=0,source="",sel=null,searching=false,inferPage=false;
 function readURL(){
  const q=new URLSearchParams(location.search), n=Number(q.get("page"));
- type=["Comic","Magazine","Directory"].includes(q.get("type"))?q.get("type"):"";
+ type=["Comic","Magazine"].includes(q.get("type"))?q.get("type"):"";
  cat=q.get("category")||""; page=Number.isSafeInteger(n)&&n>0?n-1:0;
  const requested=q.get("source");
  const canonical=requested==="wolf-s-head-2017"?"wolfs-head-2017":requested;
  source=byId.has(canonical)?canonical:"";
- if(byId.get(source)?.directoryOnly)type="Directory";
  inferPage=!!source&&!q.has("page");
  search.value=q.get("q")||""; sort.value=["title","count"].includes(q.get("sort"))?q.get("sort"):"newest";
 }
@@ -43,13 +42,10 @@ function save(replace=false){
 function navigate(change,replace=false){change();render();save(replace)}
 function resetList(){page=0;source="";inferPage=false}
 function closeDetail(){navigate(()=>{source=""});rows.querySelector('[aria-current="true"]')?.focus()}
-const addable=data.filter(x=>!x.directoryOnly);
-const magazineCount=addable.filter(x=>x.type==="Magazine").length,comicCount=addable.filter(x=>x.type==="Comic").length;
-const directoryOnlyCount=data.length-addable.length;
-$("#total").textContent=addable.length.toLocaleString();
+const magazineCount=data.filter(x=>x.type==="Magazine").length,comicCount=data.filter(x=>x.type==="Comic").length;
+$("#total").textContent=data.length.toLocaleString();
 $("#type-counts").textContent=magazineCount.toLocaleString()+" magazine sources · "+comicCount.toLocaleString()+" comic sources";
-$("#directory-count").textContent=directoryOnlyCount?directoryOnlyCount.toLocaleString()+" reference titles listed separately":"";
-const matchesType=x=>type==="Directory"?!!x.directoryOnly:!x.directoryOnly&&(!type||type===x.type);
+const matchesType=x=>!type||type===x.type;
 
 function sidebar(){
  cats.replaceChildren();const t=data.filter(matchesType), list=["",...new Set(t.map(x=>x.category).sort())];
@@ -63,14 +59,14 @@ function drawDetail(){
  detail.classList.toggle("is-open",!!source&&!!sel);detail.replaceChildren();
  if(!sel){detail.append(el("div","Source details","small"),el("p","Choose a title to see its listing.","hint"));return}
  const close=el("button","Close","close");close.type="button";close.onclick=closeDetail;
- detail.append(close,el("div",sel.type+(sel.directoryOnly?" / directory only":" / source details"),"small"),el("h2",sel.name));
+ detail.append(close,el("div",sel.type+" / source details","small"),el("h2",sel.name));
  const c=window.RDM_COVER_EXAMPLES?.[sel.id==='wolfs-head-2017'?'wolf-s-head-2017':sel.id];
  if(c){const fig=el("figure",undefined,"cover-example"), img=el("img");img.src=c[0];img.alt=(c[1].startsWith("AI-generated catalog artwork")?"Catalog artwork for ":"Cover of ")+sel.name;img.decoding="async";fig.append(img,el("figcaption",c[1]));detail.append(fig)}
  detail.append(el("p",sel.blurb||"No description listed for this source.","blurb"));
- const dl=el("dl");for(const [k,v] of [["Category",sel.category],["Coverage",date(sel)],[sel.directoryOnly?"Listed issues":"Indexed issues",count(sel)]]){const row=el("div");row.append(el("dt",k),el("dd",v));dl.append(row)}
+ const dl=el("dl");for(const [k,v] of [["Category",sel.category],["Coverage",date(sel)],["Indexed issues",count(sel)]]){const row=el("div");row.append(el("dt",k),el("dd",v));dl.append(row)}
  dl.append(el("dt","Added"),el("dd"));dl.lastElementChild.append(added(sel));
  if(sel.updatedDate){dl.append(el("dt","Updated"),el("dd"));dl.lastElementChild.append(added({addedDate:sel.updatedDate}));}
- detail.append(dl,el("p",sel.directoryOnly?"Listed for reference only. No source is available to add in RDM.":"Available to add in RDM. This directory doesn’t host downloads.","hint"));
+ detail.append(dl,el("p","Available to add in RDM. This directory doesn’t host downloads.","hint"));
 }
 function render(){
  const q=search.value.toLocaleLowerCase().trim();
@@ -87,7 +83,6 @@ function render(){
  for(const x of now){
   const a=el("a",undefined,"row");a.href=url(x.id);if(x.id===sel?.id)a.setAttribute("aria-current","true");
   const ident=el("span");ident.append(el("span",x.name,"name"),el("span",x.type==="Comic"?"Comic series":x.category,"category"));
-  if(x.directoryOnly)ident.append(el("span","Directory only","category"));
   const mobileAdded=el("span",x.addedDate?"Added ":"","added-mobile");
   mobileAdded.append(added(x,"",x.addedDate?"":"Added date not recorded"));
   ident.append(mobileAdded);
