@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: live download progress (PR #240).
+# Release checkpoint: Gutenberg books and web snapshots (PR #243).
 
 on:
   workflow_dispatch:
