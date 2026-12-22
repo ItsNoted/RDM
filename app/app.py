@@ -225,10 +225,11 @@ def init():
                 c.execute(f"""CREATE TRIGGER IF NOT EXISTS view_revision_{table}_{action}
                     AFTER {event} ON {table} BEGIN
                     UPDATE view_revisions SET revision=revision+1 WHERE name='{table}'; END""")
-        c.execute("""UPDATE jobs SET status='interrupted',speed=0
-                     WHERE status IN ('downloading','processing')
-                        OR (status='queued' AND retry_state<>2 AND NOT EXISTS (
-                            SELECT 1 FROM settings WHERE key='download_paused' AND value='1'))""")
+        # Preserve the persistent queue on process/container restart. Transfers
+        # that were in flight restart from byte zero; completed and canceled jobs
+        # are deliberately not revived. The download worker owns its partial.
+        c.execute("""UPDATE jobs SET status='queued',received=0,total=0,speed=0,error=''
+                     WHERE status IN ('downloading','processing')""")
         c.execute("UPDATE sources SET status='Scan interrupted; scan again' WHERE initial_scan_pending=0 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET status='Queued' WHERE initial_scan_pending=1 AND enabled=1 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET initial_scan_pending=0 WHERE initial_scan_pending=1 AND (enabled=0 OR status<>'Queued')")
@@ -293,13 +294,24 @@ def schedule_download(jid, iid, dest):
 
 
 def restore_paused_downloads():
-    # Restore explicitly paused work and retries reserved before a restart.
+    # Reconstitute all pending work in original admission order. Pausing is
+    # persisted independently and dispatch_downloads respects that setting.
     with queue_gate:
-        for job in sql("SELECT id,issue_id,destination FROM jobs WHERE status='queued' AND (retry_state=2 OR ?) ORDER BY id",(int(queue_paused),)):
+        for job in sql("""SELECT j.id,j.issue_id,j.destination,i.local_path,i.catalog_only
+                         FROM jobs j LEFT JOIN issues i ON i.id=j.issue_id
+                         WHERE j.status='queued' ORDER BY j.id"""):
             jid=job['id']
-            if jid not in cancels:
-                cancels[jid]=threading.Event()
-                pending_downloads[jid]=(job['issue_id'],job['destination'])
+            if jid in cancels:
+                continue
+            if job['catalog_only'] is None or job['catalog_only']:
+                update_job(jid,status='interrupted',speed=0,error='Issue no longer available to download.')
+                continue
+            if job['local_path'] and Path(job['local_path']).is_file():
+                size=Path(job['local_path']).stat().st_size
+                update_job(jid,status='complete',received=size,total=size,speed=0,error='')
+                continue
+            cancels[jid]=threading.Event()
+            pending_downloads[jid]=(job['issue_id'],job['destination'])
         dispatch_downloads()
 
 
@@ -2694,6 +2706,28 @@ def clear_completed():
 def retry_failed_jobs():
     with queue_gate:
         return {'queued':reserve_retries(saved_comic_count.retry_tracker,manual=True)}
+
+@app.post('/api/jobs/retry-interrupted')
+def retry_interrupted_jobs():
+    # Only the latest interrupted entry for an unsaved, available issue.
+    # Preserve its original position, origin, destination and retry state.
+    with queue_gate:
+        with connect(DB) as c:
+            c.execute('BEGIN IMMEDIATE')
+            rows=c.execute("""SELECT j.id,j.issue_id,j.destination,i.local_path
+                FROM jobs j JOIN issues i ON i.id=j.issue_id
+                WHERE j.status='interrupted' AND j.history_hidden=0 AND i.catalog_only=0
+                AND NOT EXISTS (SELECT 1 FROM jobs n WHERE n.issue_id=j.issue_id
+                     AND (n.id>j.id OR n.status IN ('queued','downloading','processing')))
+                ORDER BY j.id""").fetchall()
+            rows=[(jid,iid,dest) for jid,iid,dest,path in rows if not path or not Path(path).is_file()]
+            c.executemany("""UPDATE jobs SET status='queued',received=0,total=0,speed=0,error=''
+                             WHERE id=? AND status='interrupted'""",((r[0],) for r in rows))
+        for jid,iid,dest in rows:
+            schedule_download(jid,iid,dest)
+        comic_count=saved_comic_count.retry_tracker.retry_interrupted()
+    return {'queued':len(rows)+comic_count}
+
 
 @app.post('/api/jobs/clear-failed')
 def clear_failed():
