@@ -1,3 +1,8 @@
+// Extend shared navigation without overwriting the existing magazine/comic layouts.
+(()=>{if(window.__rdmBookNav)return;window.__rdmBookNav=true;
+ if(window.RdmDiscover?.overview){const old=RdmDiscover.overview;RdmDiscover.overview=(...a)=>old(...a).replace('>Comics</a></nav>','>Comics</a><a href="/discover/books">Books</a></nav>');}
+ if(window.RdmLibraryShell?.header){const old=RdmLibraryShell.header;RdmLibraryShell.header=(active,section,...rest)=>{const html=old(active,section,...rest);return section==='sources'?html:html.replace('</nav>','<a href="/library/books"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M5 4h4l3 2 3-2h4v15h-4l-3 2-3-2H5zM12 6v15"/></svg><span>Books</span></a></nav>');};}
+})();
 (() => {
  const route = location.pathname;
  const common = '/discover/comics';
@@ -47,7 +52,7 @@
  const comicCoverImage=(url,title)=>url?'<img src="'+esc(url)+'" alt="'+esc(title)+' issue cover" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">':'';
  const comicCatalogArt = (url,title,key) => '<figure class="source-catalog-art"><div>'+comicCoverImage(url,title)+comicDefaultCover(title,key,!!url)+'</div></figure>';
  const image = (url,title) => !url?'<div class="comics-art" style="position:relative">'+comicDefaultCover(title,title,false)+'</div>': '<div class="comics-art"><img src="'+esc(url)+'" alt="'+esc(title)+' cover" loading="lazy" decoding="async"></div>';
- const tabs = (a,b) => '<nav class="comic-tabs" aria-label="'+(inLibrary?'Library type':inCatalog?'Source catalog type':'Discovery type')+'"><a href="'+a+'">Magazines</a><a href="'+b+'" aria-current="page">Comics</a></nav>';
+ const tabs = (a,b) => '<nav class="comic-tabs" aria-label="'+(inLibrary?'Library type':inCatalog?'Source catalog type':'Discovery type')+'"><a href="'+a+'">Magazines</a><a href="'+b+'" aria-current="page">Comics</a>'+(['/discover','/library'].includes(a)?'<a href="'+a+'/books">Books</a>':'')+'</nav>';
  const request = async (path, method='GET', body) => {
   const response = await fetch(path,{method,headers:{'Accept':'application/json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
   if(response.redirected){location.assign(response.url);throw new Error('Please sign in again.');}
@@ -103,7 +108,7 @@
   const title=live.title+' ('+live.run_year+')';
   const icon='<svg class="storage-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18H5zM5 10h14M12 3v7m0 0v11"/></svg>';
   content.innerHTML='<div class="storage-page"><div class="storage-header"><div><h1>Files</h1><p>'+plural(live.count,'saved comic')+(live.count?' · '+formatSize(live.saved_bytes):'')+'</p></div><a href="'+library+'">My Library ↗</a></div>'+
-  '<nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files">Magazines</a><a href="/files/comics" aria-current="page">Comics</a></nav>'+
+  '<nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files">Magazines</a><a href="/files/comics" aria-current="page">Comics</a><a href="/files/books">Books</a>'+(document.body.dataset.webSnapshots?' <a href="/files/snapshots">Web Snapshots</a>':'')+'</nav>'+
   '<nav class="storage-crumb" aria-label="File folders"><ol><li><span>/comics</span></li>'+(live.issues.length&&live.issues.every(i=>(i.series||live.title)===live.title)?'<li><span aria-current="page">'+esc(title)+'</span></li>':'')+'</ol></nav>'+
   '<form class="files-live-search" role="search"><input class="search" type="search" maxlength="160" aria-label="Search saved comic files" placeholder="Search saved comic files…" autocomplete="off"></form><div data-comic-file-results></div></div>';
   const input=content.querySelector('.files-live-search input'), result=content.querySelector('[data-comic-file-results]');
