@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: authenticated read-only OPDS 1.2 catalog.
+# Release checkpoint: Wikisource book search and feature documentation.
 
 on:
   workflow_dispatch:
