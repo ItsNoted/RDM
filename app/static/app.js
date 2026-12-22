@@ -1519,6 +1519,54 @@ function renderFilesPage(c){
  });
 }
 
+
+let opdsState=null,opdsPassword='',opdsPending=false,opdsMessage='';
+function opdsSettings(){
+ return '<section class="settings-section" aria-labelledby="opds-title"><h2 id="opds-title">OPDS</h2><p>Browse and download your saved library from compatible reading apps. Disabled by default.</p><label class="download-history-switch"><input id="opds-enabled" type="checkbox" disabled> Enable OPDS catalog</label><div id="opds-access" hidden><label for="opds-url">Catalog URL</label><input id="opds-url" readonly aria-label="Catalog URL"><div class="formactions"><button id="opds-copy" type="button" class="btn">Copy URL</button></div><p>Username: <strong>rdm</strong></p><div id="opds-new-key" hidden><label for="opds-password">Access password (shown once)</label><input id="opds-password" readonly autocomplete="off" spellcheck="false"><div class="formactions"><button id="opds-copy-password" type="button" class="btn">Copy password</button></div></div><p>Use this separate password in your reader. Generating a new one revokes the old one. Use HTTPS for remote access.</p><div class="formactions"><button id="opds-rotate" class="btn" type="button">Generate new password</button></div></div><p id="opds-status" class="small" role="status"></p></section>';
+}
+function mountOpds(c){
+ const enabled=c.querySelector('#opds-enabled'), access=c.querySelector('#opds-access');
+ if(!enabled||!access)return;
+ const input=c.querySelector('#opds-url'),pw=c.querySelector('#opds-password'),newKey=c.querySelector('#opds-new-key'),status=c.querySelector('#opds-status'),rotate=c.querySelector('#opds-rotate');
+ const refresh=()=>{
+  if(!enabled.isConnected)return;
+  enabled.disabled=opdsPending||!opdsState;
+  enabled.checked=!!opdsState?.enabled;
+  access.hidden=!opdsState?.enabled;
+  input.value=location.origin+(opdsState?.path||'/opds');
+  newKey.hidden=!opdsPassword;
+  pw.value=opdsPassword;
+  rotate.disabled=opdsPending;
+  status.textContent=opdsMessage;
+ };
+ const current=()=>document.querySelector('#opds-enabled')===enabled;
+ async function write(value,rotateKey=false){
+  if(opdsPending)return;
+  opdsPending=true;opdsMessage='Saving…';refresh();
+  try{
+   opdsState=await api('/opds/settings','PUT',{enabled:value,rotate:rotateKey});
+   if(opdsState.password){opdsPassword=opdsState.password;delete opdsState.password;}
+   if(!opdsState.enabled)opdsPassword='';
+   opdsMessage=opdsState.enabled?'OPDS is enabled.':'OPDS is disabled.';
+  }catch(err){opdsMessage=err.message||'Unable to save OPDS settings.';}
+  finally{opdsPending=false;if(current())refresh();else{const node=document.querySelector('#content');if(node)mountOpds(node);}}
+ }
+ async function copy(field){
+  try{await navigator.clipboard.writeText(field.value);opdsMessage='Copied.'}
+  catch{field.focus();field.select();opdsMessage='Copy the selected text.'}
+  refresh();
+ }
+ enabled.onchange=()=>write(enabled.checked);
+ rotate.onclick=()=>write(true,true);
+ c.querySelector('#opds-copy').onclick=()=>copy(input);
+ c.querySelector('#opds-copy-password').onclick=()=>copy(pw);
+ refresh();
+ if(!opdsState&&!opdsPending){
+  opdsPending=true;opdsMessage='Loading…';refresh();
+  api('/opds/settings').then(result=>{opdsState=result;opdsMessage=''}).catch(err=>{opdsMessage=err.message||'Could not load OPDS settings.'}).finally(()=>{opdsPending=false;if(current())refresh();else{const node=document.querySelector('#content');if(node&&node.querySelector('#opds-enabled'))mountOpds(node);}});
+ }
+}
+
 function downloadSettings(){
  const limit=data.download_parallelism||1;
  const options=[1,2,3].map(n=>'<option value="'+n+'"'+(limit===n?' selected':'')+'>'+n+' at a time</option>').join('');
@@ -1614,13 +1662,13 @@ function render(){const c=$('#content');if(parts[1]==='books'&&['discover','libr
  renderCards()}return}
 if(section==='downloads'){downloadsView(c);return}
 if(section==='sources'){if(parts[2]==='catalog'){renderSourceCatalog(c);return}if(parts[2]==='new'){if(c.querySelector('#sourceForm'))return;c.innerHTML=sourceForm();submit('#sourceForm',async x=>{const r=await api('/sources','POST',x);location.href='/admin/sources/'+r.id});void loadRecentSourcePicks(c.querySelector('.source-add-recent'));return}if(id){const s=data.sources.find(x=>x.id===id);c.innerHTML=s?sourceDetail(s):'<p><a href="/admin/sources">← All sources</a></p>'+empty('Source not found.');return}renderSourceList(c);return}
-if(section==='settings'){c.innerHTML=`<div class="settings-page">`+heading('PREFERENCES','Settings','Manage your account, downloads, and PDF storage.')+accountSettings()+downloadSettings()+RdmCatalogPush.section()+`<section class="settings-section" aria-labelledby="storage-settings-title"><h2 id="storage-settings-title">Storage</h2><form id="settingsForm"><label for="download-folder">Download directory</label><input id="download-folder" name="folder" value="${e(data.folder)}" required><p>Storage root: ${e(data.root)}</p><div class="formactions"><button class="primary">Save download directory</button></div></form><h3>Folder structure</h3><p>New issues are saved by publication and year. Printed season labels stay in the filenames.</p><pre>${e(data.folder)}/
+if(section==='settings'){c.innerHTML=`<div class="settings-page">`+heading('PREFERENCES','Settings','Manage your account, downloads, and PDF storage.')+accountSettings()+downloadSettings()+opdsSettings()+RdmCatalogPush.section()+`<section class="settings-section" aria-labelledby="storage-settings-title"><h2 id="storage-settings-title">Storage</h2><form id="settingsForm"><label for="download-folder">Download directory</label><input id="download-folder" name="folder" value="${e(data.folder)}" required><p>Storage root: ${e(data.root)}</p><div class="formactions"><button class="primary">Save download directory</button></div></form><h3>Folder structure</h3><p>New issues are saved by publication and year. Printed season labels stay in the filenames.</p><pre>${e(data.folder)}/
 ├── The MagPi/
 │   └── 2023/
 │       └── The MagPi - 2023-06 - Issue 130.pdf
 └── Example Magazine/
     └── 2026/
-        └── Example Magazine - Spring–Summer 2026.pdf</pre><p><a href="/files">Browse downloaded files →</a></p><p>Changes apply to future downloads only.</p></section></div>`;void RdmCatalogPush.mount(c);loadAutoTitles();submit('#downloadSettingsForm',async x=>{await api('/jobs/parallelism','PUT',{limit:Number(x.limit)});toast('Download limit saved')});submit('#downloadHistoryForm',async x=>{const result=await api('/jobs/auto-clear-completed','PUT',{enabled:x.enabled==='on'});data.auto_clear_completed_downloads=result.enabled;toast('Download history setting saved')});submit('#settingsForm',async x=>{await api('/settings','POST',x);toast('Settings saved')});return}
+        └── Example Magazine - Spring–Summer 2026.pdf</pre><p><a href="/files">Browse downloaded files →</a></p><p>Changes apply to future downloads only.</p></section></div>`;void RdmCatalogPush.mount(c);mountOpds(c);loadAutoTitles();submit('#downloadSettingsForm',async x=>{await api('/jobs/parallelism','PUT',{limit:Number(x.limit)});toast('Download limit saved')});submit('#downloadHistoryForm',async x=>{const result=await api('/jobs/auto-clear-completed','PUT',{enabled:x.enabled==='on'});data.auto_clear_completed_downloads=result.enabled;toast('Download history setting saved')});submit('#settingsForm',async x=>{await api('/settings','POST',x);toast('Settings saved')});return}
 if(root==='issues'){if(parts[1]==='new'){if(!$('#issueForm'))manualPdfView(c);return}let i=data.issues.find(x=>x.id===id);if(!i){c.innerHTML=empty('Issue not found.');return}let back=`<p><a href="/${i.rights?'public-domain':'discover'}/${i.publication_id}">← ${e(i.publication)}</a></p>`;if(mode==='read'){c.innerHTML=back+heading('READER',i.publication+' · '+i.title,'Read the downloaded PDF.',i.downloaded?link('/api/read/'+id,'Open PDF'):'')+(i.downloaded?`<iframe class="pdfreader" title="PDF reader" src="/api/read/${id}"></iframe>`:empty('Download this issue first.'));return}if(mode==='pdf'){c.innerHTML=back+heading('PDF SOURCE','Attach PDF',i.publication+' · '+i.title)+`<div class="panel settings"><form id="pdfForm"><label>Authorized direct PDF URL</label><input name="url" type="url" required><div class="formactions">${link('/issues/'+id,'Cancel')}<button class="primary">Attach PDF</button></div></form></div>`;submit('#pdfForm',async x=>{await api('/issues/'+id+'/pdf','POST',x);location.href='/issues/'+id});return}c.innerHTML=magazineIssueDetail(i,back);return}c.innerHTML=empty('Page not found.')}
 function gapNotice(list){
  const nums=[...new Set(list.map(i=>i.title.match(/\bissue\s+#?(\d+)\b/i)?.[1]).filter(Boolean).map(Number))].sort((a,b)=>a-b);
