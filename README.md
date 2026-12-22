@@ -4,7 +4,7 @@
 
 **Find what to read next. Keep what you download.**
 
-Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It starts with magazines, but the app is designed around reading material rather than one publication format. A fresh install includes source presets, not a copy of anyone’s library.
+Reading Discovery Manager (RDM) is a self-hosted discovery, download, and library manager for magazines, comics, ebooks, and saved web pages. Find material across supported archives, download it to your own storage, and keep track of what you have and what is missing. A fresh installation includes source presets, not anyone’s library.
 
 [Browse the catalog](https://itsnoted.github.io/RDM/) | [Noted walkthrough](https://fossfeed.com/noted/rdm-magazine-comic-discovery) | [Submit a source](CONTRIBUTING.md)
 
@@ -15,16 +15,40 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 >
 > **For reading:** [Okular](https://okular.kde.org/) is a free, open-source desktop PDF reader for Windows and Linux. [Komga](https://komga.org/) is a self-hosted web app for reading PDFs in your browser.
 
+## Main features
+
+- **Magazine and comic discovery:** Browse an expanding [public source catalog](https://itsnoted.github.io/RDM/), search by title or category, explore publication runs, and download individual issues or whole available collections.
+- **Project Gutenberg and Wikisource:** Search free ebook catalogs by title and author, save EPUBs, and read them in the built-in full-screen reader.
+- **Web snapshots:** Capture supported public web pages into a single searchable, read-only HTML file, follow capture progress, and open the saved page in a full-screen viewer. Optional isolated browser worker.
+- **OPDS 1.2:** Let compatible reading apps browse and download saved books, magazines, and comics using dedicated, revocable catalog credentials.
+- **My Library:** Grid and list views, title covers, missing-issue counts, direct links to missing issues, individual or bulk downloads, and PDF attachment for a missing catalog issue.
+- **Downloads:** Live byte-level progress, transfer speed, simultaneous download limits, pause/resume, retries, history, and optional automatic clearing of completed transfers.
+- **Sources and catalog:** Add a single source or add all catalog sources with an inline confirmation; queue initial scans, filter source errors, and pick up newly published catalog entries without rebuilding the application.
+- **Files and organization:** Browse saved files, search filenames and folders, organize PDFs by publication and year, and remove unwanted saved copies.
+- **Indexer and Insights:** Search the local catalog and indexed PDF text; see collection totals, coverage, and download history.
+- **Private by default:** Password-protected administration, optional device push notifications for new catalog sources, and persistent local data. No paid AI service required.
+
+## Workspace
+
 | Page | What it does |
 | --- | --- |
-| **Discover** | Browse publications in a grid or list. Recently added titles appear first by default. You can also sort by the latest known issue year. |
-| **Public Domain** | Explore eligible archive issues by title or decade. |
-| **Indexer** | Search the local catalog and text extracted from saved PDFs. Remote search checks public-domain title metadata and shows results as each Internet Archive collection responds. |
-| **My Library** | Read saved PDFs in your browser and find them on disk by publication and year. |
+| **Discover** | Browse magazines, comics, and books; search and filter titles. |
+| **My Library** | Browse downloaded publications, open readers, and find missing issues from your enabled catalog sources. |
+| **Catalog / My Sources** | Discover available sources, enable or scan them, and review errors. |
+| **What's New** | See newly available issues from your sources. |
+| **Downloads** | Manage the queue and watch live transfer progress. |
+| **Files** | Browse saved files, folders, books, comics, and optional web snapshots. |
+| **Indexer / Insights** | Search indexed content and review collection statistics. |
+| **Settings** | Manage account access, storage, automatic downloads, push notifications, and OPDS. |
 
 ## Books and web snapshots
 
-**Discovery → Books** indexes the official Project Gutenberg weekly CSV locally, searches title and author, and saves verified U.S. public-domain EPUBs from its published generated-content mirror. Books can be read in the browser or downloaded. Files default to /data/books; set RDM_BOOKS_ROOT to a separate writable mounted directory for another location. The catalog refreshes on visits after seven days. Check local copyright law outside the U.S.
+**Discover → Books** searches two free ebook providers:
+
+- **[Project Gutenberg](https://www.gutenberg.org/):** RDM indexes the official weekly CSV locally and saves verified U.S. public-domain EPUBs from Gutenberg's published generated-content mirror. The index refreshes on visits after seven days.
+- **[Wikisource](https://en.wikisource.org/wiki/Help:OPDS):** RDM indexes the English export-ready OPDS catalog and downloads EPUBs from the official WS Export service. The catalog is refreshed on visits after one day. The export-ready catalog is a curated subset of Wikisource, not its entire collection of texts.
+
+Select a provider or search all sources by title and author. Saved EPUBs appear together in **My Library → Books** and **Files → Books**. Read within RDM or download the original EPUB; no external account or API key is needed. Books default to /data/books, grouped by author. Set RDM_BOOKS_ROOT to a separate writable mounted directory if preferred. Source license and attribution still apply; check local copyright law.
 
 **Files → Web Snapshots** optionally saves public HTTPS pages as searchable, read-only HTML. Interactive media and sites that deny automated access may not capture. Each snapshot is stored in /data/web-snapshots. The browser runs in a separate network-isolated sidecar, not inside RDM. Clone the repository, then enable it with:
 
@@ -62,7 +86,11 @@ A fresh install shows five magazine issues and five comic series in Discover, wi
 
 ## Sources
 
-RDM starts with **24 verified sources**: publisher or organization archives checked for working issue downloads. Broad Internet Archive collections and the Modernist Journals Project remain available in the Source Catalog, but aren’t enabled by default. This change does not replace any sources on existing installs. The bundled **Source Catalog** lists **200 sources** in total. Go to **Admin → Sources → Browse source catalog**. The catalog opens in **Grid** view; switch to **List** for a more compact view. The newest catalog additions appear first, and the **New** filter shows the latest batch. Either year sort uses the latest known issue year and leaves undated entries last. Search or filter by category, then choose **Add** next to a source you want. Each entry includes a description and the last checked issue count. RDM checks the official catalog for additional optional sources about daily. Use **Check for updates** to check sooner. Newly listed sources show in **New**, with no reinstall or rebuild required. Nothing is added or scanned until you choose **Add**. **Add all new** adds only the unconfigured sources in the newest batch. Eligible sources then scan one at a time without starting PDF downloads. Your existing sources are not changed. If the update host is unreachable or the feed is invalid, the last saved catalog stays available, or the bundled catalog if no update has been downloaded.
+RDM ships with starter sources and a larger optional [public catalog](https://itsnoted.github.io/RDM/). Go to **Catalog** to browse available sources in grid or list view; covers, descriptions, issue counts, categories, and public-domain indicators are included when available. Newly published sources can appear without a container rebuild.
+
+Use **Add** for one source or **Add all** to add unconfigured catalog sources after confirming. Initial scans are queued rather than starting all at once. Adding a source catalogs its available issues; it does not automatically download them. Open **My Sources** to scan a source, scan all, or filter errors. Discovery and the missing list reconcile issues indexed by enabled catalog sources. If the official feed is unavailable, the last successfully saved catalog remains available.
+
+The public catalog and app consume shared source metadata, so only titles with working source entries belong in the catalog. Catalog totals change as sources are added or updated; see the live catalog for current counts.
 
 ### Add a source by URL
 
@@ -150,8 +178,10 @@ to enable push; a trusted HTTPS connection on your private network is enough.
 | `data` → `/data` | SQLite catalog, settings, download history, search index, and generated covers |
 | `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
 | `comics` → `/comics` | Downloaded comic PDFs and CBZs, grouped by series |
+| `/data/books` (or `RDM_BOOKS_ROOT`) | Downloaded EPUBs, grouped by author |
+| `/data/web-snapshots` | Saved HTML snapshots and their index (when enabled) |
 
-In **Settings → Downloads**, you can enable **Auto-clear completed download history**. It is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
+In **Settings → Downloads**, select one to three simultaneous downloads, configure automatic downloads, and enable **Auto-clear completed download history** if desired. Automatic clearing is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
 
 ### How downloads are saved
 
@@ -171,7 +201,7 @@ Whether you use a host folder or a Docker volume, RDM groups PDFs by publication
 
 Seasonal and combined issue labels are kept when available. If RDM cannot determine a year, it uses `Unknown year` rather than guessing. The catalog and cover cache stay in the separate `/data` volume.
 
-Back up the data, magazines, and comics volumes. When upgrading an existing install, retain its actual volumes, Compose project name, and local overrides. The main Compose now publishes on all interfaces; use the source-build file or keep your previous port mapping if you want loopback only. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
+Back up the data, magazines, comics, and any separately mounted book storage. When upgrading an existing install, retain its actual volumes, Compose project name, and local overrides. The main Compose now publishes on all interfaces; use the source-build file or keep your previous port mapping if you want loopback only. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
 
 ## Project layout
 
@@ -200,7 +230,7 @@ Open a magazine in **My Library** to **Add missing issue** by PDF upload or dire
 
 ## Comics
 
-RDM ships with **12 starter comic sources** and **20 additional free, verified comic collections** to add from **Catalog → Comics**. Each optional entry shows its cover, description, and issue count. **Add** puts the run in **Discover → Comics** immediately without downloading files. The catalog includes metadata and cover thumbnails, not full comic files. Verified refers to the publisher and issue links, not public-domain status.
+RDM ships with starter comic sources and additional verified comic collections available in **Catalog → Comics**. Each optional entry shows its cover, description, and issue count. **Add** puts the run in **Discover → Comics** immediately without downloading files. The catalog includes metadata and cover thumbnails, not full comic files. Verified refers to the publisher and issue links, not public-domain status.
 
 The Comics catalog lists newly added sources first and checks the project's official data feed when you browse it, at most once every two hours. After installing a version that supports this feed, new catalog entries appear without pulling or rebuilding the app. The bundled and last successfully checked catalogs remain available offline. Set `RDM_CATALOG_AUTO_CHECK=0` to disable automatic catalog checks.
 
