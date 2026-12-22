@@ -10,7 +10,8 @@ const missingLibraryPage=root==='library'&&parts[1]==='missing';
 const zipImportPage=root==='library'&&parts[1]==='import';
 const organizePage=root==='library'&&id&&parts[2]==='organize';
 const publicOverview=root==='public-domain'&&!id;
-const discoveryOverview=!id&&root==='discover';
+const booksPage=parts[1]==='books'&&['discover','library','files'].includes(root);
+const discoveryOverview=!booksPage&&!id&&root==='discover';
 const libraryOverview=!id&&root==='library'&&!zipImportPage&&parts.length===1;
 const inlineIssuePage=root==='indexer'&&!parts[1]||Boolean(id&&['discover','public-domain'].includes(root)&&isGroup);
 const requestedTitleSort=new URLSearchParams(location.search).get('sort');
@@ -1613,15 +1614,20 @@ function gutenbergView(c){
  const downloadIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>';
  async function refresh(page=1){
   const n=++revision;current?.abort();current=new AbortController();
-  try{
-   const r=await api('/gutenberg/books?'+new URLSearchParams({q:search.value,language:el('lang').value,genre:el('genre').value,source:el('source').value,page,owned:!discovery}),'GET',undefined,current.signal);
-   if(n!==revision||!list.isConnected)return;
+  const pending=current;
+  const params={q:search.value,language:el('lang').value,genre:el('genre').value,source:el('source').value,page,owned:!discovery};
+  const valid=()=>n===revision&&list.isConnected;
+  const get=source=>api('/gutenberg/books?'+new URLSearchParams({...params,source}),'GET',undefined,pending.signal);
+  const show=(r,append=false,waiting=false)=>{
+   if(!valid())return;
    const sourceName=({gutenberg:'Project Gutenberg',wikisource:'Wikisource',openlibrary:'Open Library',all:'All sources'})[el('source').value];
    el('intro').textContent=discovery?(r.total?(r.partial?'At least ':'')+r.total.toLocaleString()+' catalog entries · '+sourceName:sourceName+' · Free ebooks'):(root==='files'?'Your saved EPUB files':'Your downloaded EPUBs');
    el('count').textContent=r.refreshing&&!r.total?'Building the local catalog…':r.count.toLocaleString()+(r.count===1?' matching entry':' matching entries');
+   if(waiting)el('count').textContent += ' · Searching Open Library…';
    if(r.error)status.textContent=r.error;
-   list.replaceChildren();
-   const ul=document.createElement('ul');ul.className='gb-list';
+   if(!append)list.replaceChildren();
+   else list.querySelectorAll('.gb-empty,.files-pager').forEach(node=>node.remove());
+   const ul=append&&list.querySelector('.gb-list')||document.createElement('ul');ul.className='gb-list';
    for(const book of r.items){
     const row=document.createElement('li'),mark=document.createElement('span'),info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
     row.className='gb-row';row.dataset.bookId=book.id;mark.className='gb-mark';mark.innerHTML=symbol;title.className='gb-title';title.textContent=book.title;title.title=book.title;meta.className='gb-meta';meta.textContent=(book.authors||'Unknown author')+' · '+(({wikisource:'Wikisource',openlibrary:'Open Library',gutenberg:'Gutenberg'})[book.source]||'Book')+(root==='files'&&book.relative?' · '+fmt(book.size||0):'');info.style.minWidth='0';info.append(title,meta);if(book.source==='openlibrary'&&!book.relative){const availability=document.createElement('span');availability.className='gb-meta';availability.textContent=book.unavailable?'Unavailable: '+book.unavailable:'Public listing · EPUB checked when saving';availability.title=availability.textContent;info.append(availability);}if(['wikisource','openlibrary'].includes(book.source)&&book.origin){try{const u=new URL(book.origin);if(u.protocol==='https:'&&['en.wikisource.org','openlibrary.org'].includes(u.hostname)){const credit=document.createElement('a');credit.className='gb-meta';credit.href=u.href;credit.textContent=book.source==='openlibrary'?'Public edition & source':'Source & attribution';credit.target='_blank';credit.rel='noopener noreferrer';info.append(credit);}}catch{}}row.append(mark,info);
@@ -1672,11 +1678,40 @@ function gutenbergView(c){
     }
     ul.append(row);
    }
-   list.append(ul);
-   if(!r.items.length){const p=document.createElement('p');p.className='gb-empty';p.textContent=r.refreshing?'Refreshing the selected book catalog. This only happens occasionally.':search.value?'No matching books.':discovery?'No titles match these filters.':'Download a book in Discovery to get started.';list.append(p);}
+   if(!ul.isConnected)list.append(ul);
+   if(!ul.children.length){const p=document.createElement('p');p.className='gb-empty';p.textContent=r.refreshing?'Refreshing the selected book catalog. This only happens occasionally.':search.value?'No matching books.':discovery?'No titles match these filters.':'Download a book in Discovery to get started.';list.append(p);}
    const pages=r.page_count||Math.max(1,Math.ceil(r.count/30));if(pages>1){const nav=document.createElement('nav');nav.className='files-pager';if(page>1){const b=document.createElement('button');b.className='btn';b.textContent='Previous';b.onclick=()=>refresh(page-1);nav.append(b);}const span=document.createElement('span');span.textContent='Page '+page+' of '+pages;nav.append(span);if(page<pages){const b=document.createElement('button');b.className='btn';b.textContent='Next';b.onclick=()=>refresh(page+1);nav.append(b);}list.append(nav);}
-   if(r.refreshing){clearTimeout(timer);timer=setTimeout(()=>refresh(page),2200);}
-  }catch(err){if(n===revision&&err.name!=='AbortError')el('count').textContent=err.message||'Could not load books';}
+   if(r.refreshing&&!waiting){clearTimeout(timer);timer=setTimeout(()=>refresh(page),2200);}
+  };
+  try{
+   if(discovery&&params.source==='all'){
+    // The remote library can take up to 45s; let local sources render first.
+    // Do not rebuild existing rows when the remote results arrive (a user may be saving a book).
+    const settle=source=>get(source).then(r=>({r}),err=>({err,source}));
+    const remote=settle('openlibrary');
+    const localRequests=await Promise.all([settle('gutenberg'),settle('wikisource')]);
+    if(!valid())return;
+    const locals=localRequests.filter(x=>x.r).map(x=>x.r);
+    const localErrors=localRequests.filter(x=>x.err&&x.err.name!=='AbortError').map(x=>x.source+': '+x.err.message);
+    const rows=[];
+    for(let i=0;i<Math.max(0,...locals.map(x=>x.items.length));i++)for(const result of locals){if(result.items[i])rows.push(result.items[i]);}
+    if(!params.q)rows.sort((a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base'}));
+    const totals={items:rows,total:locals.reduce((a,r)=>a+r.total,0),count:locals.reduce((a,r)=>a+r.count,0),
+     page_count:Math.max(1,...locals.map(x=>x.page_count||1)),refreshing:locals.some(x=>x.refreshing),
+     error:locals.map(x=>x.error).filter(Boolean).concat(localErrors).join(' '),partial:true};
+    show(totals,false,true);
+    const result=await remote;
+    if(!valid())return;
+    if(result.r){
+     const r=result.r;
+     show({...totals,items:r.items,total:totals.total+r.total,count:totals.count+r.count,
+      page_count:Math.max(totals.page_count,r.page_count||1),partial:localErrors.length>0||locals.some(x=>x.partial)||Boolean(r.partial),
+      error:[totals.error,r.error].filter(Boolean).join(' ')},true);
+    }else{
+     show({...totals,items:[],error:[totals.error,result.err?.message?'Open Library: '+result.err.message:'Open Library unavailable.'].filter(Boolean).join(' ')},true);
+    }
+   }else show(await get(params.source));
+  }catch(err){if(valid()&&err.name!=='AbortError')el('count').textContent=err.message||'Could not load books';}
  }
  search.oninput=()=>{clearTimeout(timer);++revision;current?.abort();const remote=discovery&&['all','openlibrary'].includes(el('source').value);timer=setTimeout(()=>refresh(),remote?900:200)};el('lang').onchange=()=>{clearTimeout(timer);refresh();};el('genre').onchange=()=>{clearTimeout(timer);refresh();};el('source').onchange=()=>{clearTimeout(timer);const noGenre=['wikisource','openlibrary'].includes(el('source').value);el('genre').disabled=noGenre;if(noGenre)el('genre').value='';refresh();};el('filters').onsubmit=ev=>{ev.preventDefault();clearTimeout(timer);refresh();};refresh();
 }
@@ -1851,6 +1886,7 @@ function updateBadges(snapshot){
  $('#libCount').textContent=count;
  try{sessionStorage.setItem('rdm.libraryCount',String(count))}catch{}
  $('#jobCount').textContent=snapshot.active_jobs.length+comicJobs.filter(active).length;
+ window.__rdmBadgeUpdated=Date.now();
  $('#sideFolder').textContent=snapshot.folder;
 }
 function refresh(){
@@ -1892,7 +1928,7 @@ function planPoll(){
  if(!signingIn&&!document.hidden){
   const transferring=root==='downloads'&&data.active_jobs?.some(j=>j.status!=='queued');
   const watchingInline=inlineIssuePage&&data.active_jobs?.length;
-  pollTimer=setTimeout(poll,Math.min(60000,(transferring||watchingInline?2000:root==='downloads'?5000:8000)*2**failures));
+  pollTimer=setTimeout(poll,Math.min(60000,(transferring||watchingInline?2000:root==='downloads'||data.active_jobs?.length?4000:8000)*2**failures));
  }
 }
 async function poll(){
@@ -1900,11 +1936,10 @@ async function poll(){
  polling=true;
  try{
   if(!ready){await refresh();return}
-  if(refreshing)return;
   const current=data,requestEpoch=inlineDownloadEpoch;
   const snapshot=await api('/activity'+(section==='settings'?'?scan=true':''));
-  if(refreshing||data!==current||requestEpoch!==inlineDownloadEpoch)return;
   updateBadges(snapshot);
+  if(refreshing||data!==current||requestEpoch!==inlineDownloadEpoch)return;
   const stale=(dependencies[discoveryOverview?'discover':scope]||[]).some(key=>snapshot.revisions[key]!==data.revisions[key]);
   if(stale&&(!isLarge||Date.now()-lastSnapshot>=30000)){
    await refresh();
@@ -1939,7 +1974,10 @@ async function poll(){
  }catch{failures=Math.min(failures+1,4)}
  finally{polling=false;planPoll()}
 }
-if(root==='about'){
+if(booksPage){
+ // Books render from their own catalog; never wait for magazine state or covers.
+ render();ready=true;
+}else if(root==='about'){
  document.title='About RDM · Reading Discovery Manager';render();
  api('/activity').then(updateBadges).catch(()=>{});
 }else{
