@@ -696,14 +696,78 @@ async function removeDownload(kind,id,button){
  }catch(err){toast(err.message)}
  finally{button.disabled=false}
 }
+function magazineProgressMetrics(j){
+ const received=Math.max(0,j.received||0), total=Math.max(0,j.total||0), speed=Math.max(0,j.speed||0);
+ const fraction=total?Math.min(1,received/total):0;
+ const eta=speed&&total?Math.max(0,Math.ceil((total-received)/speed)):null;
+ const label=fmt(received)+(total?' / '+fmt(total)+' · '+Math.floor(fraction*100)+'%':'')
+  +(speed?' · '+fmt(speed)+'/s':'')+(eta!==null?' · '+Math.floor(eta/60)+'m '+eta%60+'s left':'');
+ return {label,fraction,total};
+}
+function paintMagazineProgress(j){
+ const row=document.querySelector('[data-magazine-progress="'+j.id+'"]');
+ if(!row||j.stopping)return;
+ const stats=row.querySelector('[data-magazine-bytes]'), meter=row.querySelector('[data-magazine-meter]');
+ if(!stats||!meter)return;
+ const {label,fraction,total}=magazineProgressMetrics(j);
+ if(stats.textContent!==label)stats.textContent=label;
+ meter.classList.toggle('indeterminate',!total);
+ meter.classList.toggle('resetting',fraction<Number(meter.dataset.fraction||0));
+ meter.dataset.fraction=fraction;
+ if(total){
+  meter.setAttribute('aria-valuenow',String(Math.floor(fraction*100)));
+  meter.style.setProperty('--download-fraction',fraction);
+ }else{
+  meter.removeAttribute('aria-valuenow');
+  meter.style.removeProperty('--download-fraction');
+ }
+}
+let liveMagazineProgress=null,liveMagazineProgressUnsupported=false;
+function stopMagazineProgress(){
+ if(liveMagazineProgress){liveMagazineProgress.close();liveMagazineProgress=null}
+}
+function paintMagazineSpeed(){
+ const speed=$('[data-download-aggregate-speed]');
+ if(speed)speed.textContent=fmt((data.active_jobs||[]).filter(active).reduce((n,j)=>n+(j.speed||0),0)
+  +comicJobs.filter(active).reduce((n,j)=>n+(j.speed||0),0))+'/s';
+}
+function syncMagazineProgress(){
+ if(root!=='downloads'||document.hidden||signingIn||!data.jobs.some(j=>j.status==='downloading'&&!j.stopping)){
+  stopMagazineProgress();return;
+ }
+ if(liveMagazineProgress||liveMagazineProgressUnsupported||!window.EventSource)return;
+ const stream=new window.EventSource('/api/jobs/progress');
+ liveMagazineProgress=stream;
+ stream.onmessage=event=>{
+  if(liveMagazineProgress!==stream)return;
+  let updates;
+  try{updates=JSON.parse(event.data)}catch{return}
+  if(!updates||typeof updates!=='object')return;
+  for(const j of data.active_jobs||[]){
+   const sample=updates[j.id];
+   if(j.status!=='downloading'||j.stopping||!sample)continue;
+   const {received,total,speed}=sample;
+   if(![received,total,speed].every(v=>Number.isFinite(v)&&v>=0))continue;
+   Object.assign(j,{received,total,speed});
+   const visible=data.jobs.find(row=>row.id===j.id&&row.status==='downloading'&&!row.stopping);
+   if(visible){Object.assign(visible,{received,total,speed});paintMagazineProgress(visible)}
+  }
+  paintMagazineSpeed();
+ };
+ stream.onerror=()=>{
+  if(liveMagazineProgress===stream&&stream.readyState===2){
+   liveMagazineProgressUnsupported=true;
+   stopMagazineProgress();
+  }
+ };
+}
 function downloadRow(j,detail=false){
  const status=j.stopping?'Stopping…':({queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status);
- const running=j.status==='downloading'||j.status==='processing', known=j.total>0, pct=known?Math.max(0,Math.min(100,Math.floor(j.received/j.total*100))):0;
- const eta=j.speed>0&&known?Math.max(0,Math.ceil((j.total-j.received)/j.speed)):null;
- const meter=running&&!j.stopping?'<progress aria-label="Transfer progress" '+(known?'max="100" value="'+pct+'"':'')+'></progress>':'';
- const metrics=j.stopping?'':running?(fmt(j.received)+(known?' / '+fmt(j.total)+' · '+pct+'%':'')+(eta!==null?' · '+Math.floor(eta/60)+'m '+eta%60+'s left':'')):j.received>0&&j.status!=='queued'?fmt(j.received):'';
+ const running=j.status==='downloading'||j.status==='processing';
+ const meter=running&&!j.stopping?'<div class="magazine-transfer-meter" data-magazine-meter role="progressbar" aria-label="Transfer progress" aria-valuemin="0" aria-valuemax="100"><span></span></div>':'';
+ const metrics=j.stopping?'':running?magazineProgressMetrics(j).label:j.received>0&&j.status!=='queued'?fmt(j.received):'';
  const action=j.stopping?'':active(j)?removeDownloadControl(j,'magazine'):j.status==='complete'?'<a data-transfer="read-'+j.id+'" href="/issues/'+j.issue_id+'/read">Read</a>':['failed','interrupted'].includes(j.status)?'<button data-transfer="retry-'+j.id+'" onclick="queue('+j.issue_id+')">Retry</button>':'';
- return '<li class="transfer-row'+(running?' transfer-running':'')+'"><div class="transfer-issue">'+(detail?'<strong>':'<a data-transfer="job-'+j.id+'" href="/downloads/'+j.id+'">')+e(j.publication)+' · '+e(j.title)+(detail?'</strong>':'</a>')+'<div class="transfer-meta"><a data-transfer="issue-'+j.id+'" href="/issues/'+j.issue_id+'">Issue details</a>'+(detail?' <span>· '+e(j.destination)+'</span>':'')+' <span class="transfer-attribution">· '+transferAttribution(j)+'</span></div></div><div class="transfer-state"><span class="transfer-status '+(running?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(status)+'</span>'+(metrics?'<span class="transfer-size">'+e(metrics)+'</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
+ return '<li class="transfer-row'+(running?' transfer-running':'')+'" data-magazine-progress="'+j.id+'"><div class="transfer-issue">'+(detail?'<strong>':'<a data-transfer="job-'+j.id+'" href="/downloads/'+j.id+'">')+e(j.publication)+' · '+e(j.title)+(detail?'</strong>':'</a>')+'<div class="transfer-meta"><a data-transfer="issue-'+j.id+'" href="/issues/'+j.issue_id+'">Issue details</a>'+(detail?' <span>· '+e(j.destination)+'</span>':'')+' <span class="transfer-attribution">· '+transferAttribution(j)+'</span></div></div><div class="transfer-state"><span class="transfer-status '+(running?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(status)+'</span>'+(metrics?'<span class="transfer-size" data-magazine-bytes>'+e(metrics)+'</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
 }
 const historyPending=new Set();
 const clearableTransferStatuses=new Set(['complete','cancelled','canceled']);
@@ -805,11 +869,13 @@ function downloadsView(c){
  const stopping=a.filter(j=>j.stopping).length;
  const focus=c.contains(document.activeElement)?document.activeElement.dataset.transfer:null;
  const block=(label,rows,emptyText,controls='')=>'<section class="transfer-section"><div class="transfer-section-head"><h2>'+label+' <span>'+rows.length+'</span></h2>'+controls+'</div>'+(rows.length?'<ul class="transfer-list">'+rows.map(j=>j.comic?comicDownloadRow(j):downloadRow(j)).join('')+'</ul>':'<p class="transfer-empty">'+emptyText+'</p>')+'</section>';
- const insight=(label,value)=>'<div><dt>'+label+'</dt><dd>'+e(value)+'</dd></div>';
+ const insight=(label,value)=>'<div><dt>'+label+'</dt><dd'+(label==='Speed'?' data-download-aggregate-speed':'')+'>'+e(value)+'</dd></div>';
  const item=id&&data.jobs.find(j=>j.id===id);
  const stats=insight('Active',a.filter(j=>j.status!=='queued').length)+insight('Queued',a.filter(j=>j.status==='queued').length)+insight('Speed',fmt(a.reduce((s,j)=>s+(j.speed||0),0))+'/s');
  c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',('<div class="transfer-queue-actions">'+queuePauseText(!!data.download_paused)+stopQueueControl(a.length-stopping,stopping)+'</div>'))+(stopping?'<p class="transfer-empty" role="status">Stopping '+stopping+' '+(stopping===1?'download':'downloads')+'. Incomplete files will be removed when the workers stop.</p>':'')+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. Active downloads can finish; no new ones will start.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
  if(focus)c.querySelector('[data-transfer="'+focus+'"]')?.focus({preventScroll:true});
+ for(const j of data.jobs)if(j.status==='downloading'||j.status==='processing')paintMagazineProgress(j);
+ syncMagazineProgress();
 }
 
 function sourceIcon(kind){
@@ -1503,7 +1569,7 @@ async function poll(){
   if(stale&&(!isLarge||Date.now()-lastSnapshot>=30000)){
    await refresh();
   }else{
-   const compare=scope==='downloads'?JSON.stringify:inlineIssuePage?jobs=>JSON.stringify(jobs.map(j=>j.issue_id)):jobProgress;
+   const compare=scope==='downloads'?jobs=>JSON.stringify(jobs.map(j=>[j.id,j.status,Boolean(j.stopping)])):inlineIssuePage?jobs=>JSON.stringify(jobs.map(j=>j.issue_id)):jobProgress;
    const before=compare(data.active_jobs),after=compare(snapshot.active_jobs);
    const pauseChanged=data.download_paused!==snapshot.download_paused;
    data.active_jobs=snapshot.active_jobs;
@@ -1514,6 +1580,11 @@ async function poll(){
    if(scope==='downloads'){
     data.jobs=[...snapshot.active_jobs.filter(j=>!id||j.id===id),...data.jobs.filter(j=>!active(j))];
     if(before!==after||pauseChanged)render();
+    else{
+     for(const j of snapshot.active_jobs)if(j.status==='downloading'||j.status==='processing')paintMagazineProgress(j);
+     paintMagazineSpeed();
+     syncMagazineProgress();
+    }
    }else if(scope!=='updates'){
     data.jobs=snapshot.active_jobs;
     if(before!==after){
@@ -1536,8 +1607,10 @@ if(root==='about'){
  refresh().catch(()=>{}).finally(planPoll);
  document.addEventListener('visibilitychange',()=>{
   clearTimeout(pollTimer);
-  if(!document.hidden)poll();
+  if(document.hidden)stopMagazineProgress();
+  else poll();
  });
+ window.addEventListener('pagehide',stopMagazineProgress);
 }
 const indexParams=new URLSearchParams(location.search);
 const ix=(k,d='')=>indexParams.get(k)??d;
