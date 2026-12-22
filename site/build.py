@@ -24,6 +24,18 @@ MANIFESTS = (
     ("comic-pdf-sources.json", "Comic", None),
 )
 
+# Preserve preexisting public links and artwork for this alternate spelling.
+TITLE_ALIASES = {"wolf-s-head-2017": "wolfs-head-2017"}
+
+def built_in_source_ids():
+    sys.path.insert(0, str(APP))
+    try:
+        import la84_soccer
+        import nintendo_power
+        return {slug(nintendo_power.NAME), slug(la84_soccer.listing()["name"])}
+    finally:
+        sys.path.pop(0)
+
 def clean(value):
     if not isinstance(value, str):
         return ""
@@ -87,8 +99,9 @@ def manifest_rows():
     return sorted(rows.values(), key=lambda row: row["name"].casefold())
 
 def apply_published_feeds(rows, feed_dir):
+    published_ids = set()
     if feed_dir is None:
-        return
+        return published_ids
     sys.path.insert(0, str(APP))
     try:
         from catalog_feed import validate
@@ -102,6 +115,7 @@ def apply_published_feeds(rows, feed_dir):
             ident = slug(name)
             if not ident:
                 raise ValueError("A published title has no stable public catalog ID.")
+            published_ids.add(ident)
             stamp = source["catalog_batch"]
             previous = rows.get(ident)
             if previous is not None and previous["type"] != "Magazine":
@@ -121,6 +135,7 @@ def apply_published_feeds(rows, feed_dir):
             elif not row.get("addedDate"):
                 row["addedDate"], row["addedDateBasis"] = stamp, "recorded"
             rows[ident] = row
+    return published_ids
 
 
 def build(out, feed_dir=None):
@@ -135,13 +150,15 @@ def build(out, feed_dir=None):
     rows = manifest_rows()
     supplemental = json.loads((HERE / "directory-supplement.json").read_text())
     by_id = {row["id"]: row for row in rows}
+    source_ids = set(by_id) | built_in_source_ids()
     allowed = {"id", "name", "type", "category", "blurb", "count", "from", "to", "catalogDate"}
     for row in supplemental:
         if not isinstance(row, dict) or set(row) - allowed or not re.fullmatch(r"[a-z0-9-]+", row.get("id", "")):
             raise ValueError("Invalid supplemental catalog metadata")
-        existing = by_id.get(row["id"])
+        ident = TITLE_ALIASES.get(row["id"], row["id"])
+        existing = by_id.get(ident)
         if existing is None:
-            by_id[row["id"]] = row
+            by_id[ident] = dict(row, id=ident)
         elif row.get("catalogDate"):
             existing["catalogDate"] = row["catalogDate"]
     history = json.loads((HERE / "dates-added.json").read_text())
@@ -153,7 +170,10 @@ def build(out, feed_dir=None):
             explicit = row.get("addedDate")
             if not explicit or stamp <= explicit:
                 row["addedDate"], row["addedDateBasis"] = stamp, basis
-    apply_published_feeds(by_id, feed_dir)
+    source_ids.update(apply_published_feeds(by_id, feed_dir))
+    for ident, row in by_id.items():
+        if ident not in source_ids:
+            row["directoryOnly"] = True
     rows = sorted(by_id.values(), key=lambda row: row["name"].casefold())
     assert rows and any(r["type"] == "Comic" for r in rows)
     exported = json.dumps(rows, ensure_ascii=True, separators=(",", ":"))
@@ -164,6 +184,7 @@ def build(out, feed_dir=None):
     (out / "catalog.js").write_text("window.RDM_DATA=" + exported + ";\n", encoding="utf-8")
     magazines = sum(row["type"] == "Magazine" for row in rows)
     comics = sum(row["type"] == "Comic" for row in rows)
+    # The installed app consumes these directory totals using the v1 schema.
     counts = {"schema_version": 1, "magazines": magazines, "comics": comics, "total": magazines + comics}
     (out / "catalog-counts.json").write_text(json.dumps(counts, separators=(",", ":")) + "\n")
 
@@ -172,7 +193,7 @@ def build(out, feed_dir=None):
     (out / "covers").mkdir(exist_ok=True)
     published_covers = {}
     for ident, (path, credit) in covers.items():
-        if ident not in by_id or path != f"covers/{ident}.webp" or not credit or re.search(r"https?://|[<>]", credit):
+        if TITLE_ALIASES.get(ident, ident) not in by_id or path != f"covers/{ident}.webp" or not credit or re.search(r"https?://|[<>]", credit):
             raise ValueError(f"Invalid cover metadata: {ident}")
         thumb = HERE / path
         if thumb.stat().st_size > 60_000:
@@ -196,7 +217,7 @@ def build(out, feed_dir=None):
             raise ValueError(f"Expected one script reference for {asset}")
     html.write_text(page)
     (out / ".nojekyll").touch()
-    print(f"Built metadata for {len(rows)} sources.")
+    print(f"Built metadata for {len(source_ids)} sources and {len(rows) - len(source_ids)} directory-only listings.")
 
 if __name__ == "__main__":
     if len(sys.argv) not in (2, 3):

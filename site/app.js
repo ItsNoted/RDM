@@ -19,7 +19,9 @@ function readURL(){
  const q=new URLSearchParams(location.search), n=Number(q.get("page"));
  type=["Comic","Magazine"].includes(q.get("type"))?q.get("type"):"";
  cat=q.get("category")||""; page=Number.isSafeInteger(n)&&n>0?n-1:0;
- source=byId.has(q.get("source"))?q.get("source"):"";
+ const requested=q.get("source");
+ const canonical=requested==="wolf-s-head-2017"?"wolfs-head-2017":requested;
+ source=byId.has(canonical)?canonical:"";
  inferPage=!!source&&!q.has("page");
  search.value=q.get("q")||""; sort.value=["title","count"].includes(q.get("sort"))?q.get("sort"):"newest";
 }
@@ -40,16 +42,12 @@ function save(replace=false){
 function navigate(change,replace=false){change();render();save(replace)}
 function resetList(){page=0;source="";inferPage=false}
 function closeDetail(){navigate(()=>{source=""});rows.querySelector('[aria-current="true"]')?.focus()}
-function showCounts(magazines,comics){
- $("#total").textContent=(magazines+comics).toLocaleString();
- $("#type-counts").textContent="("+magazines.toLocaleString()+" magazines and "+comics.toLocaleString()+" comics)";
-}
-const magazineCount=data.filter(x=>x.type==="Magazine").length,comicCount=data.filter(x=>x.type==="Comic").length;
-showCounts(magazineCount,comicCount);
-fetch("./catalog-counts.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{
- if(c?.schema_version===1&&Number.isSafeInteger(c.magazines)&&c.magazines>=0&&Number.isSafeInteger(c.comics)&&c.comics>=0&&c.total===c.magazines+c.comics
-    &&c.magazines===magazineCount&&c.comics===comicCount)showCounts(c.magazines,c.comics);
-}).catch(()=>{});
+const addable=data.filter(x=>!x.directoryOnly);
+const magazineCount=addable.filter(x=>x.type==="Magazine").length,comicCount=addable.filter(x=>x.type==="Comic").length;
+const directoryOnlyCount=data.length-addable.length;
+$("#total").textContent=addable.length.toLocaleString();
+$("#type-counts").textContent=magazineCount.toLocaleString()+" magazine sources · "+comicCount.toLocaleString()+" comic sources";
+$("#directory-count").textContent=directoryOnlyCount?directoryOnlyCount.toLocaleString()+" directory-only listings not included":"";
 
 function sidebar(){
  cats.replaceChildren();const t=data.filter(x=>!type||x.type===type), list=["",...new Set(t.map(x=>x.category).sort())];
@@ -63,14 +61,14 @@ function drawDetail(){
  detail.classList.toggle("is-open",!!source&&!!sel);detail.replaceChildren();
  if(!sel){detail.append(el("div","Source details","small"),el("p","Choose a title to see its listing.","hint"));return}
  const close=el("button","Close","close");close.type="button";close.onclick=closeDetail;
- detail.append(close,el("div",sel.type+" / source details","small"),el("h2",sel.name));
+ detail.append(close,el("div",sel.type+(sel.directoryOnly?" / directory only":" / source details"),"small"),el("h2",sel.name));
  const c=window.RDM_COVER_EXAMPLES?.[sel.id==='wolfs-head-2017'?'wolf-s-head-2017':sel.id];
  if(c){const fig=el("figure",undefined,"cover-example"), img=el("img");img.src=c[0];img.alt=(c[1].startsWith("AI-generated catalog artwork")?"Catalog artwork for ":"Cover of ")+sel.name;img.decoding="async";fig.append(img,el("figcaption",c[1]));detail.append(fig)}
  detail.append(el("p",sel.blurb||"No description listed for this source.","blurb"));
- const dl=el("dl");for(const [k,v] of [["Category",sel.category],["Coverage",date(sel)],["Indexed issues",count(sel)]]){const row=el("div");row.append(el("dt",k),el("dd",v));dl.append(row)}
+ const dl=el("dl");for(const [k,v] of [["Category",sel.category],["Coverage",date(sel)],[sel.directoryOnly?"Listed issues":"Indexed issues",count(sel)]]){const row=el("div");row.append(el("dt",k),el("dd",v));dl.append(row)}
  dl.append(el("dt","Added"),el("dd"));dl.lastElementChild.append(added(sel));
  if(sel.updatedDate){dl.append(el("dt","Updated"),el("dd"));dl.lastElementChild.append(added({addedDate:sel.updatedDate}));}
- detail.append(dl,el("p","This directory describes what RDM indexes. It doesn’t provide downloads.","hint"));
+ detail.append(dl,el("p",sel.directoryOnly?"Listed for reference only. No source is available to add in RDM.":"Available to add in RDM. This directory doesn’t host downloads.","hint"));
 }
 function render(){
  const q=search.value.toLocaleLowerCase().trim();
@@ -87,6 +85,7 @@ function render(){
  for(const x of now){
   const a=el("a",undefined,"row");a.href=url(x.id);if(x.id===sel?.id)a.setAttribute("aria-current","true");
   const ident=el("span");ident.append(el("span",x.name,"name"),el("span",x.type==="Comic"?"Comic series":x.category,"category"));
+  if(x.directoryOnly)ident.append(el("span","Directory only","category"));
   const mobileAdded=el("span",x.addedDate?"Added ":"","added-mobile");
   mobileAdded.append(added(x,"",x.addedDate?"":"Added date not recorded"));
   ident.append(mobileAdded);
@@ -99,7 +98,7 @@ function render(){
   };
   rows.append(a)
  }
- $("#count").textContent=visible.length?String(page*per+1)+"–"+Math.min((page+1)*per,visible.length)+" of "+visible.length:"0 sources";
+ $("#count").textContent=visible.length?String(page*per+1)+"–"+Math.min((page+1)*per,visible.length)+" of "+visible.length:"0 listings";
  $("#prev").disabled=page===0;$("#next").disabled=(page+1)*per>=visible.length;
  for(const b of $("#tabs").children)b.setAttribute("aria-pressed",String(b.dataset.type===type));
  sidebar();drawDetail();
