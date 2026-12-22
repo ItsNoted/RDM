@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: live file and folder search, compact pagination, and streaming organization previews.
+# Release checkpoint: live download progress (PR #240).
 
 on:
   workflow_dispatch:
