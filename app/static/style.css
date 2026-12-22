@@ -778,3 +778,12 @@ html:has(.library-shared){scrollbar-gutter:stable}
 .library-shared-description{margin:.22rem 0 0;color:var(--muted);font-size:.86rem;line-height:1.45}
 
 .source-catalog-pd-mark{margin-inline-start:.28rem;vertical-align:-.11em;color:var(--muted)}
+
+/* Magazine download meters track observed bytes, not estimated future progress. */
+.transfer-page .magazine-transfer-meter{grid-column:1/-1;width:100%;height:7px;margin:5px 0 2px;border-radius:999px;overflow:hidden;background:#39444a;color:var(--accent)}
+.magazine-transfer-meter>span{display:block;width:100%;height:100%;border-radius:inherit;background:currentColor;transform-origin:left;transform:scaleX(var(--download-fraction,0));transition:transform .18s linear}
+.magazine-transfer-meter.resetting>span{transition:none}
+.magazine-transfer-meter.indeterminate>span{width:30%;transform:translateX(-100%);transition:none;animation:rdm-download-sweep 1.4s ease-in-out infinite}
+@keyframes rdm-download-sweep{to{transform:translateX(335%)}}
+@media(prefers-reduced-motion:reduce){.magazine-transfer-meter>span{transition:none}.magazine-transfer-meter.indeterminate>span{animation:none;transform:none}}
+@media(forced-colors:active){.transfer-page .magazine-transfer-meter{background:Canvas;color:Highlight;border:1px solid GrayText;forced-color-adjust:none}}
