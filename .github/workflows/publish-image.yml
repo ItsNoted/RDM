@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: Gutenberg books and web snapshots (PR #243).
+# Release checkpoint: authenticated read-only OPDS 1.2 catalog.
 
 on:
   workflow_dispatch:

@@ -32,6 +32,10 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 
 The override uses the files in snapshot-worker/. Match RDM_SNAPSHOT_UID and RDM_SNAPSHOT_GID to the RDM container user if different from 1000. Docker Engine must support isolated bridge gateway mode. Choose a non-overlapping subnet if 172.30.251.0/24 conflicts, updating both the worker proxy and relay IP accordingly. The capture limit is 16 MiB per page and 1 GiB in storage. Books work without this optional sidecar.
 
+## OPDS reading apps
+
+In Settings → OPDS, enable the optional read-only catalog, copy its URL, and save the generated password (shown once). Use the username `rdm` and this password in a compatible OPDS 1.2 client. Only saved books (EPUB), magazines (PDF), and comics (PDF or CBZ) are exposed. Disabling OPDS or generating a new password revokes the previous credential; the regular RDM login is not exposed. Use HTTPS when accessing the catalog outside a trusted local network.
+
 ## Quick install
 
 On Linux x86-64, save the [Compose file](compose.yaml) as `compose.yaml` and run:

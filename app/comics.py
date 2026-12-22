@@ -401,4 +401,6 @@ def register(app, data, fetch, *, paused, auto_clear, admission_lock=None):
     tracker.labels=transfer_labels
     saved_count.activity_signals=lambda: (work.locked(),catalog_updates.lock.locked(),failed_scan_at)
     saved_count.retry_tracker=tracker
+    saved_count.opds_library=saved_comics
+    saved_count.opds_file=comic_file
     return saved_count

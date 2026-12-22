@@ -270,6 +270,11 @@ class Auth:
         path = request.url.path
         if request.method not in {"GET", "HEAD", "OPTIONS"} and not clean_origin(request, required=path in FORM_PATHS):
             return JSONResponse({"detail": "Cross-origin write denied"}, status_code=403, headers=BASE_HEADERS)
+        # Only the dedicated read-only OPDS endpoints use their own Basic credentials.
+        if request.method in {"GET", "HEAD"} and (path == "/opds" or path.startswith("/opds/")):
+            response = await call_next(request)
+            response.headers.setdefault("Cache-Control", "private, no-store")
+            return response
         session = await run_in_threadpool(self.session, request.cookies.get(COOKIE))
         if path in FORM_PATHS:
             if request.method not in {"GET", "POST"} or (path == "/logout" and request.method != "POST"):

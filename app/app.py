@@ -3530,3 +3530,6 @@ def delete_saved_pdf(iid:int,x:SavedFileDeleteIn):
 
 import gutenberg
 gutenberg.register_gutenberg(app,DATA,clean,connect)
+
+import opds
+opds.register(app, DATA, ROOT, sql, connect, DB, saved_comic_count)
