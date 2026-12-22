@@ -17,11 +17,12 @@ function added(x,cls="",fallback="Not recorded"){
 let type="",cat="",page=0,source="",sel=null,searching=false,inferPage=false;
 function readURL(){
  const q=new URLSearchParams(location.search), n=Number(q.get("page"));
- type=["Comic","Magazine"].includes(q.get("type"))?q.get("type"):"";
+ type=["Comic","Magazine","Directory"].includes(q.get("type"))?q.get("type"):"";
  cat=q.get("category")||""; page=Number.isSafeInteger(n)&&n>0?n-1:0;
  const requested=q.get("source");
  const canonical=requested==="wolf-s-head-2017"?"wolfs-head-2017":requested;
  source=byId.has(canonical)?canonical:"";
+ if(byId.get(source)?.directoryOnly)type="Directory";
  inferPage=!!source&&!q.has("page");
  search.value=q.get("q")||""; sort.value=["title","count"].includes(q.get("sort"))?q.get("sort"):"newest";
 }
@@ -47,10 +48,11 @@ const magazineCount=addable.filter(x=>x.type==="Magazine").length,comicCount=add
 const directoryOnlyCount=data.length-addable.length;
 $("#total").textContent=addable.length.toLocaleString();
 $("#type-counts").textContent=magazineCount.toLocaleString()+" magazine sources · "+comicCount.toLocaleString()+" comic sources";
-$("#directory-count").textContent=directoryOnlyCount?directoryOnlyCount.toLocaleString()+" directory-only listings not included":"";
+$("#directory-count").textContent=directoryOnlyCount?directoryOnlyCount.toLocaleString()+" reference titles listed separately":"";
+const matchesType=x=>type==="Directory"?!!x.directoryOnly:!x.directoryOnly&&(!type||type===x.type);
 
 function sidebar(){
- cats.replaceChildren();const t=data.filter(x=>!type||x.type===type), list=["",...new Set(t.map(x=>x.category).sort())];
+ cats.replaceChildren();const t=data.filter(matchesType), list=["",...new Set(t.map(x=>x.category).sort())];
  for(const c of list){
   const b=el("button");b.type="button";b.setAttribute("aria-pressed",String(cat===c));
   b.append(el("span",c||"All categories"),el("b",String(c?t.filter(x=>x.category===c).length:t.length)));
@@ -72,7 +74,7 @@ function drawDetail(){
 }
 function render(){
  const q=search.value.toLocaleLowerCase().trim();
- let visible=data.filter(x=>(!type||type===x.type)&&(!cat||cat===x.category)&&(!q||[x.name,x.blurb,x.category,date(x)].join(" ").toLocaleLowerCase().includes(q)));
+ let visible=data.filter(x=>matchesType(x)&&(!cat||cat===x.category)&&(!q||[x.name,x.blurb,x.category,date(x)].join(" ").toLocaleLowerCase().includes(q)));
  if(sort.value==="newest")visible.sort(byNewest);
  else if(sort.value==="count")visible.sort((a,b)=>b.count-a.count||byTitle(a,b));
  else visible.sort(byTitle);
