@@ -70,10 +70,15 @@
 })();
 /* Keep the shared legacy controls in the classic script's global scope. */
 (() => {
+ if (location.pathname === '/public-domain') { location.replace('/admin/sources/catalog?status=public-domain'); return; }
+ const archivedNav = document.querySelector('#nav [data-view="public-domain"]');
+ archivedNav?.remove();
+ const searchNav = document.querySelector('#nav [data-view="indexer"] span');
+ if(searchNav)searchNav.textContent='Search Archive';
  if (location.pathname === '/insights') return;
  if (document.documentElement.dataset.comics === 'true') return;
  const script = document.createElement('script');
- script.src = '/static/app.js?v=books-progressive-nav-1';
+ script.src = '/static/app.js?v=queue-recovery-1';
  script.addEventListener('error', () => {
   const content = document.querySelector('#content');
   if (content) content.textContent = 'RDM did not finish loading. Refresh to try again.';

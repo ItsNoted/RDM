@@ -780,10 +780,12 @@ const clearableTransferStatuses=new Set(['complete','cancelled','canceled']);
 function historyControls(history){
  const clear=history.some(j=>clearableTransferStatuses.has(j.status));
  const failed=history.some(j=>j.status==='failed');
- if(!clear&&!failed)return '';
+ const interrupted=history.some(j=>j.status==='interrupted');
+ if(!clear&&!failed&&!interrupted)return '';
  const button=(kind,label,handler,pending=kind)=>'<button type="button" class="transfer-clear" data-transfer="'+kind+'" onclick="'+handler+'" '+(historyPending.has(pending)?'disabled':'')+'>'+label+'</button>';
  return '<div class="transfer-history-actions">'+
   (failed?button('retry-failed','Retry failed','retryFailedHistory()','retry')+button('clear-failed','Clear failed',"clearHistory('failed')"):'')+
+  (interrupted?button('retry-interrupted','Retry interrupted','retryInterruptedHistory()','retry-interrupted'):'')+
   (clear?button('clear-history','Clear history',"clearHistory('history')"):'')+'</div>';
 }
 async function retryFailedHistory(){
@@ -797,6 +799,18 @@ async function retryFailedHistory(){
   toast(result.queued ? result.queued+' failed downloads queued again.' : 'No eligible failed downloads to retry.');
  }catch(err){toast(err.message)}
  finally{historyPending.delete('retry');const button=document.querySelector(selector);if(button)button.disabled=false}
+}
+async function retryInterruptedHistory(){
+ if(historyPending.has('retry-interrupted'))return;
+ historyPending.add('retry-interrupted');
+ const selector='[data-transfer="retry-interrupted"]';
+ const button=document.querySelector(selector);if(button)button.disabled=true;
+ try{
+  const result=await api('/jobs/retry-interrupted','POST');
+  await pollComics();await refresh();
+  toast(result.queued ? result.queued+' interrupted downloads queued again.' : 'No eligible interrupted downloads to retry.');
+ }catch(err){toast(err.message)}
+ finally{historyPending.delete('retry-interrupted');const b=document.querySelector(selector);if(b)b.disabled=false}
 }
 async function clearHistory(kind){
  if(!['history','failed'].includes(kind))return;
@@ -1005,6 +1019,7 @@ async function renderSourceCatalog(c,restore={}){
  </section>`;
  const page=c.querySelector('.source-pack-page'), list=page.querySelector('ul'), status=page.querySelector('.source-catalog-match-status');
  const filters=page.querySelector('.source-filter-row'), search=filters.querySelector('input'), [category,mode]=filters.querySelectorAll('select');
+ if(new URLSearchParams(location.search).get('status')==='public-domain')mode.value='public-domain';
  const check=page.querySelector('.source-catalog-check'), updateStatus=page.querySelector('.source-catalog-update-state');
  const toggles=page.querySelectorAll('[data-catalog-layout]'), order=filters.querySelector('[aria-label="Sort source catalog"]');
  let addingSingle=0, checking=false;
@@ -1716,7 +1731,7 @@ function gutenbergView(c){
  search.oninput=()=>{clearTimeout(timer);++revision;current?.abort();const remote=discovery&&['all','openlibrary'].includes(el('source').value);timer=setTimeout(()=>refresh(),remote?900:200)};el('lang').onchange=()=>{clearTimeout(timer);refresh();};el('genre').onchange=()=>{clearTimeout(timer);refresh();};el('source').onchange=()=>{clearTimeout(timer);const noGenre=['wikisource','openlibrary'].includes(el('source').value);el('genre').disabled=noGenre;if(noGenre)el('genre').value='';refresh();};el('filters').onsubmit=ev=>{ev.preventDefault();clearTimeout(timer);refresh();};refresh();
 }
 
-function render(){const c=$('#content');if(parts[1]==='books'&&['discover','library','files'].includes(root)){RdmLibraryShell.setWorkspaceNav(root);$('#crumb').textContent='Books';gutenbergView(c);return;}if(missingLibraryPage){RdmLibraryShell.setWorkspaceNav('library');$('#crumb').textContent='Missing';renderLibraryMissing(c);return;}const navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Indexer',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){if(parts[1]==='snapshots')webSnapshots(c);else renderFilesPage(c);return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;if(discoveryOverview){discoverSummaries=null;searchRequest?.abort();void lookupIssues(++searchToken)}renderCards()};$('#search').oninput=ev=>{
+function render(){const c=$('#content');if(parts[1]==='books'&&['discover','library','files'].includes(root)){RdmLibraryShell.setWorkspaceNav(root);$('#crumb').textContent='Books';gutenbergView(c);return;}if(missingLibraryPage){RdmLibraryShell.setWorkspaceNav('library');$('#crumb').textContent='Missing';renderLibraryMissing(c);return;}const navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Search Archive',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){if(parts[1]==='snapshots')webSnapshots(c);else renderFilesPage(c);return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;if(discoveryOverview){discoverSummaries=null;searchRequest?.abort();void lookupIssues(++searchToken)}renderCards()};$('#search').oninput=ev=>{
  query=ev.target.value;matches=null;
  const token=++searchToken;
  titleLimit=overviewPageSize;libraryQueryResult=null;if(discoveryOverview)discoverSummaries=null;
@@ -1994,7 +2009,7 @@ const indexParams=new URLSearchParams(location.search);
 const ix=(k,d='')=>indexParams.get(k)??d;
 function opt(value,label,selected){return `<option value="${e(value)}" ${String(value)===String(selected)?'selected':''}>${e(label)}</option>`}
 function indexTabs(current){
- return '<div class="indexTabs" role="navigation" aria-label="Indexer search modes">'+
+ return '<div class="indexTabs" role="navigation" aria-label="Search Archive modes">'+
   [['local','/indexer','Local catalog'],['remote','/indexer/remote','Remote archives'],['find','/indexer/find','Find magazines']]
   .map(([key,url,label])=>'<a href="'+url+'"'+(current===key?' class="current" aria-current="page"':'')+'>'+label+'</a>').join('')+'</div>';
 }
@@ -2089,7 +2104,7 @@ function indexView(){
  if(parts[1]==='find'){findMagazineView();return}
  const remote=parts[1]==='remote', selected=ix('source_id','0'), q=ix('q'),lo=ix('lo',remote?'1700':'0'),hi=ix('hi',remote?String(data.public_domain_cutoff):'9999');
  const sourceOptions=data.sources.filter(s=>!remote||(s.enabled!==0&&s.kind==='public_archive')).map(s=>opt(s.id,s.name,selected)).join('');
- $('#content').innerHTML=heading('CATALOG',remote?'Remote archive index':'Indexer',remote?'Find public-domain issue candidates by title across the configured Internet Archive collections.':'Search and browse every cataloged issue across all sources, including extracted PDF text.')+indexTabs(remote?'remote':'local')+`<form class="indexFilters" action="${remote?'/indexer/remote':'/indexer'}" method="get"><input class="search" name="q" placeholder="${remote?'Magazine title or title keywords…':'Magazine title, issue or keyword…'}" value="${e(q)}" maxlength="${remote?120:300}"><select name="source_id">${opt('0','All sources',selected)}${sourceOptions}</select>${remote?'':`<select name="tag">${[['all','All rights'],['free','Free'],['public-domain','Public Domain'],['unknown','Unverified']].map(([v,l])=>opt(v,l,ix('tag','all'))).join('')}</select><select name="sort">${[['new','Newest first'],['old','Oldest first'],['az','Title A–Z']].map(([v,l])=>opt(v,l,ix('sort','new'))).join('')}</select>`}<label>From <input name="lo" type="number" min="0" max="9999" value="${e(lo)}"></label><label>To <input name="hi" type="number" min="0" max="9999" value="${e(hi)}"></label><button class="primary">Search</button>${link(remote?'/indexer/remote':'/indexer','Clear')}</form><p class="small">${remote?'Remote search checks Internet Archive title metadata, not the full text or current magazines. RDM confirms public-domain rights and file access before adding an issue. Other sources appear in Local catalog after you scan them.':'Free means a PDF is offered by a configured free publisher or a public-domain archive. Public Domain identifies archive rights metadata. Unverified items have no established free status.'}</p><div id="indexResults"${remote?'':' aria-live="polite"'}>${remote?'':empty('Loading results…')}</div>`;
+ $('#content').innerHTML=heading('CATALOG',remote?'Remote archive index':'Search Archive',remote?'Find public-domain issue candidates by title across the configured Internet Archive collections.':'Search and browse every cataloged issue across all sources, including extracted PDF text.')+indexTabs(remote?'remote':'local')+`<form class="indexFilters" action="${remote?'/indexer/remote':'/indexer'}" method="get"><input class="search" name="q" placeholder="${remote?'Magazine title or title keywords…':'Magazine title, issue or keyword…'}" value="${e(q)}" maxlength="${remote?120:300}"><select name="source_id">${opt('0','All sources',selected)}${sourceOptions}</select>${remote?'':`<select name="tag">${[['all','All rights'],['free','Free'],['public-domain','Public Domain'],['unknown','Unverified']].map(([v,l])=>opt(v,l,ix('tag','all'))).join('')}</select><select name="sort">${[['new','Newest first'],['old','Oldest first'],['az','Title A–Z']].map(([v,l])=>opt(v,l,ix('sort','new'))).join('')}</select>`}<label>From <input name="lo" type="number" min="0" max="9999" value="${e(lo)}"></label><label>To <input name="hi" type="number" min="0" max="9999" value="${e(hi)}"></label><button class="primary">Search</button>${link(remote?'/indexer/remote':'/indexer','Clear')}</form><p class="small">${remote?'Remote search checks Internet Archive title metadata, not the full text or current magazines. RDM confirms public-domain rights and file access before adding an issue. Other sources appear in Local catalog after you scan them.':'Free means a PDF is offered by a configured free publisher or a public-domain archive. Public Domain identifies archive rights metadata. Unverified items have no established free status.'}</p><div id="indexResults"${remote?'':' aria-live="polite"'}>${remote?'':empty('Loading results…')}</div>`;
  if(remote)loadRemoteIndex();else loadIndex();
 }
 function indexPage(page){const p=new URLSearchParams(location.search);p.set('page',page);return location.pathname+'?'+p.toString()}
