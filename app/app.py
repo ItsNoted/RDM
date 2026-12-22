@@ -77,6 +77,27 @@ lock = threading.RLock()
 cancels = {}
 pending_downloads = {}
 running_downloads = set()
+# Byte telemetry is ephemeral. The job DB records only state changes and final sizes.
+download_progress = {}
+download_progress_lock = threading.Lock()
+
+
+def sample_download(jid, received, total, speed=0):
+    with download_progress_lock:
+        download_progress[jid] = (received, total, speed, time.monotonic())
+
+
+def download_progress_snapshot():
+    now = time.monotonic()
+    with download_progress_lock:
+        return {jid: dict(received=received, total=total, speed=speed if now-at < 2 else 0)
+                for jid, (received, total, speed, at) in download_progress.items()}
+
+
+def discard_download_sample(jid):
+    with download_progress_lock:
+        download_progress.pop(jid, None)
+
 
 MAX=500*1024*1024
 
@@ -422,6 +443,7 @@ def process_pdf(tmp, iid, rights, event, *, expected_pages=None):
 
 def download(jid, iid, dest, event):
     tmp=None
+    received=total=0
     pdf_options={}
     try:
         wait_for_queue(event)
@@ -527,12 +549,12 @@ def download(jid, iid, dest, event):
             if event.is_set(): raise InterruptedError()
             total=int(r.headers.get('Content-Length','0') or 0)
             if total>MAX: raise ValueError('PDF exceeds 500 MB limit')
-            update_job(jid,total=total)
+            sample_download(jid, received, total)
             desired=storage_layout.desired_path(ROOT,dest,item)
             folder=desired.parent
             folder.mkdir(parents=True,exist_ok=True)
             storage_layout.ensure_within(desired,ROOT)
-            tmp=folder/f'.mdm-{jid}.part'; received=0; start=time.monotonic(); last=start
+            tmp=folder/f'.mdm-{jid}.part'; last=time.monotonic(); last_received=0
             with tmp.open('wb') as f:
                 for chunk in workspace_activity.transfer_rates.measure(r.iter_content(128*1024), lambda: not event.is_set()):
                     if event.is_set(): raise InterruptedError()
@@ -541,10 +563,13 @@ def download(jid, iid, dest, event):
                     if received>MAX: raise ValueError('PDF exceeds 500 MB limit')
                     f.write(chunk)
                     now=time.monotonic()
-                    if now-last>.35: update_job(jid,received=received,speed=received/max(now-start,.01)); last=now
+                    if now-last>=.2:
+                        sample_download(jid, received, total, (received-last_received)/(now-last))
+                        last, last_received=now, received
             if total and received!=total: raise ValueError('Incomplete transfer')
         if event.is_set(): raise InterruptedError()
         update_job(jid,status='processing',received=received,total=total or received,speed=0)
+        sample_download(jid, received, total or received)
         pages,text=pdf_pool.submit(process_pdf,tmp,iid,item['rights'],event,**pdf_options).result()
         # Different issues can resolve to the same display filename.
         # Allocate the final path at publication time, not before transferring.
@@ -577,10 +602,11 @@ def download(jid, iid, dest, event):
             tmp=None
         with queue_gate:
             if event.is_set() or isinstance(err,InterruptedError):
-                update_job(jid,status='cancelled',retry_state=0,error=cleanup_error,speed=0)
+                update_job(jid,status='cancelled',retry_state=0,error=cleanup_error,received=received,total=total,speed=0)
             else:
-                update_job(jid,status='failed',error=cleanup_error or str(err)[:400],speed=0)
+                update_job(jid,status='failed',error=cleanup_error or str(err)[:400],received=received,total=total,speed=0)
     finally:
+        discard_download_sample(jid)
         if tmp: tmp.unlink(missing_ok=True)
 
 def split_title(label):
@@ -1269,7 +1295,10 @@ def cover_files():
 
 
 def magazine_job_status(rows):
+    samples = download_progress_snapshot()
     for job in rows:
+        if job['status']=='downloading' and job['id'] in samples:
+            job.update(samples[job['id']])
         event=cancels.get(job['id'])
         if event is not None and event.is_set() and job['status'] in ('queued','downloading','processing'):
             job['stopping']=True
@@ -1285,6 +1314,26 @@ def view_activity(scan=False):
                 folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],
                 library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
                 active_jobs=magazine_job_status(sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC')))
+
+
+@app.get('/api/jobs/progress')
+async def stream_download_progress(request: Request):
+    async def events():
+        last = None
+        deadline = time.monotonic() + 40  # EventSource reconnects through session middleware.
+        heartbeat = 0
+        while time.monotonic() < deadline and not await request.is_disconnected():
+            now = time.monotonic()
+            samples = download_progress_snapshot()
+            if samples != last:
+                yield 'data: '+json.dumps(samples,separators=(',',':'))+'\n\n'
+                last, heartbeat=samples,now
+            elif now-heartbeat>=12:
+                yield ': keepalive\n\n'
+                heartbeat=now
+            await asyncio.sleep(.25)
+    return StreamingResponse(events(),media_type='text/event-stream',
+                             headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})
 
 
 @app.get('/api/activity')
