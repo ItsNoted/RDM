@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 import contextlib
 def register_gutenberg(app, data, clean, connect):
     import csv, io, logging, zipfile, xml.etree.ElementTree as ET
+    from open_library import OpenLibrary, ID_START, ID_END
     from urllib.parse import urlsplit, parse_qs
     from hashlib import sha256
     catalog_url="https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv"
@@ -18,9 +19,28 @@ def register_gutenberg(app, data, clean, connect):
     books.mkdir(parents=True,exist_ok=True)
     load_lock=threading.Lock()
     download_lock=threading.Lock()
+    progress_guard=threading.Lock()
+    progress_jobs={}
+    def progress_set(number,stage,received=None,total=None):
+        with progress_guard:
+            prior=progress_jobs.get(number,{})
+            if stage=='checking':prior={}
+            row=dict(stage=stage,received=prior.get('received',0),total=prior.get('total',0),at=time.monotonic())
+            if received is not None:row['received']=max(0,int(received))
+            if total is not None:row['total']=max(0,int(total))
+            progress_jobs[number]=row
+            for key,value in list(progress_jobs.items()):
+                if key!=number and (value['stage'] in {'complete','error'} and (time.monotonic()-value['at']>600 or len(progress_jobs)>64)):
+                    progress_jobs.pop(key,None)
+    @app.get('/api/gutenberg/books/{number}/progress')
+    def book_progress(number:int):
+        with progress_guard:
+            row=progress_jobs.get(number)
+            return {k:v for k,v in row.items() if k!='at'} if row else {'stage':'idle','received':0,'total':0}
     state={"running":False,"error":"","last_attempt":0}
     wiki_state={"running":False,"error":"","last_attempt":0}
     wiki_lock=threading.Lock()
+    ol=OpenLibrary()
     wiki_feed="https://ws-export.wmcloud.org/opds/en/Ready_for_export.xml"
     atom="{http://www.w3.org/2005/Atom}"
     def db():
@@ -32,20 +52,25 @@ def register_gutenberg(app, data, clean, connect):
          CREATE TABLE IF NOT EXISTS book(id INTEGER PRIMARY KEY,title TEXT NOT NULL,authors TEXT NOT NULL,language TEXT NOT NULL,subjects TEXT NOT NULL,issued TEXT NOT NULL);
          CREATE VIRTUAL TABLE IF NOT EXISTS book_search USING fts5(title,authors,subjects,content='book',content_rowid='id');
          CREATE TABLE IF NOT EXISTS downloaded(id INTEGER PRIMARY KEY,relative TEXT NOT NULL UNIQUE,size INTEGER NOT NULL,at TEXT NOT NULL);
-         CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);""")
+         CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS book_unavailable(id INTEGER PRIMARY KEY,status INTEGER NOT NULL,reason TEXT NOT NULL,checked REAL NOT NULL);""")
         columns={row[1] for row in c.execute("PRAGMA table_info(book)")}
         for col,default in (("source","gutenberg"),("remote",""),("origin",""),("rights","")):
             if col not in columns:
                 c.execute("ALTER TABLE book ADD COLUMN "+col+" TEXT NOT NULL DEFAULT '"+default+"'")
         c.execute("CREATE INDEX IF NOT EXISTS book_source ON book(source,id)")
-    def fetch_limited(url,cap):
+    def fetch_limited(url,cap,progress=None):
         # Only fixed official catalog or public generated-file mirror destinations are used.
         with requests.get(url,stream=True,timeout=(8,18),allow_redirects=False,headers={"User-Agent":"RDM book catalog/1.0 (https://github.com/ItsNoted/RDM)"}) as r:
             if r.status_code!=200:raise HTTPException(502,"The book source did not return a file.")
             out=bytearray()
+            length=r.headers.get("Content-Length","")
+            total=int(length) if length.isdigit() and r.headers.get("Content-Encoding","identity").lower()=="identity" else 0
+            if progress:progress(0,total)
             for chunk in r.iter_content(65536):
                 out.extend(chunk)
-                if len(out)>cap:raise HTTPException(413,"This Gutenberg file is too large.")
+                if len(out)>cap:raise HTTPException(413,"This ebook is too large.")
+                if progress:progress(len(out),total)
             return bytes(out)
     def sync_catalog():
         try:
@@ -139,19 +164,22 @@ def register_gutenberg(app, data, clean, connect):
 
     genres={"fiction":"fiction","history":"history","science":"science","biography":"biography","poetry":"poetry","mystery":"detective","adventure":"adventure","philosophy":"philosophy","travel":"travel"}
     @app.get("/api/gutenberg/books")
-    def titles(q:str=Query("",max_length=180), language:str=Query("en",max_length=8),genre:str="",page:int=Query(1,ge=1,le=10000),owned:bool=False,source:str="gutenberg"):
-        if source not in {"gutenberg","wikisource","all"}:raise HTTPException(400,"Unknown book source")
+    def titles(q:str=Query("",max_length=180), language:str=Query("en",max_length=8),genre:str="",page:int=Query(1,ge=1,le=10000),owned:bool=False,source:str="all"):
+        if source not in {"gutenberg","wikisource","openlibrary","all"}:raise HTTPException(400,"Unknown book source")
+        if language and not re.fullmatch(r"[a-z]{2,3}",language):raise HTTPException(400,"Invalid language")
+        if genre and genre not in genres:raise HTTPException(400,"Invalid genre")
         if not owned:
             if source in {"gutenberg","all"}:refresh_if_needed()
             if source in {"wikisource","all"}:refresh_wiki()
-        selected=(state,) if source=="gutenberg" else (wiki_state,) if source=="wikisource" else (state,wiki_state)
-        if language and not re.fullmatch(r"[a-z]{2,3}",language):raise HTTPException(400,"Invalid language")
-        if genre and genre not in genres:raise HTTPException(400,"Invalid genre")
+        selected=(state,) if source=="gutenberg" else (wiki_state,) if source=="wikisource" else () if source=="openlibrary" else (state,wiki_state)
+        remote_on=not owned and source in {"openlibrary","all"}
+        remote_only=remote_on and source=="openlibrary"
         words=re.findall(r"[^\W_]+",q,flags=re.UNICODE)[:12]
         tables="book LEFT JOIN downloaded ON downloaded.id=book.id"
         predicates=[];params=[]
         if source!="all":
             predicates+=["book.source=?"];params+=[source]
+        elif not owned:predicates+=["book.source<>'openlibrary'"]
         if words:
             tables+=" JOIN book_search ON book_search.rowid=book.id"
             predicates+=["book_search MATCH ?"]
@@ -163,37 +191,98 @@ def register_gutenberg(app, data, clean, connect):
         if owned:predicates+=["downloaded.id IS NOT NULL"]
         where=" WHERE "+" AND ".join(predicates) if predicates else ""
         with contextlib.closing(db()) as c:
-            total=c.execute("SELECT count(*) FROM book"+(" WHERE source=?" if source!="all" else ""),
-                            (source,) if source!="all" else ()).fetchone()[0]
-            n=c.execute("SELECT count(*) FROM "+tables+where,params).fetchone()[0]
-            query="SELECT book.*,downloaded.relative,downloaded.size FROM "+tables+where
-            rows=[dict(x) for x in c.execute(query+(" ORDER BY bm25(book_search),book.id DESC" if words else " ORDER BY book.id DESC")+" LIMIT 30 OFFSET ?",(*params,(page-1)*30))]
-        return dict(items=rows,total=total,count=n,page=page,refreshing=any(s["running"] for s in selected),error=" ".join(s["error"] for s in selected if s["error"]))
+            if remote_only:
+                total=n=0; rows=[]
+            else:
+                if source=="all" and not owned:
+                    total=c.execute("SELECT count(*) FROM book WHERE source<>'openlibrary'").fetchone()[0]
+                elif source!="all":
+                    total=c.execute("SELECT count(*) FROM book WHERE source=?",(source,)).fetchone()[0]
+                else:total=c.execute("SELECT count(*) FROM book").fetchone()[0]
+                n=c.execute("SELECT count(*) FROM "+tables+where,params).fetchone()[0]
+                query="SELECT book.*,downloaded.relative,downloaded.size FROM "+tables+where
+                rows=[dict(x) for x in c.execute(query+(" ORDER BY bm25(book_search),book.id" if words else " ORDER BY book.title COLLATE NOCASE,book.id")+" LIMIT 30 OFFSET ?",(*params,(page-1)*30))]
+        remote_total=0
+        remote_count=0
+        remote_rows=[]
+        partial=False
+        error=" ".join(s["error"] for s in selected if s["error"])
+        # Open Library is queried on demand; it is not a bulk data source.
+        if remote_on and not genre:
+            try:
+                result=ol.search(q,language,page)
+                remote_count=result["count"]
+                remote_rows=[dict(x) for x in result["items"]]
+                try:remote_total=ol.search("","",1)["total"]
+                except HTTPException:
+                    remote_total=remote_count;partial=True
+                if remote_rows:
+                    with contextlib.closing(db()) as c:
+                        ids=[x["id"] for x in remote_rows]
+                        saved={r["id"]:dict(r) for r in c.execute("SELECT id,relative,size FROM downloaded WHERE id IN ("+",".join("?" for _ in ids)+")",ids)}
+                        failed={r["id"]:r["reason"] for r in c.execute("SELECT id,reason FROM book_unavailable WHERE checked>? AND id IN ("+",".join("?" for _ in ids)+")",[time.time()-86400,*ids])}
+                    for x in remote_rows:
+                        x.update(relative=saved.get(x["id"],{}).get("relative"),size=saved.get(x["id"],{}).get("size"))
+                        if x["id"] in failed and not x["relative"]:x["unavailable"]=failed[x["id"]]
+            except HTTPException as exc:
+                if remote_only:raise
+                partial=True;error=(error+" Open Library: "+str(exc.detail)).strip()
+        elif remote_on and genre:
+            # Genre tags are local only, so preserve the combined catalog total separately.
+            try:remote_total=ol.search("","",1)["total"]
+            except HTTPException:partial=True
+        merged=[]
+        for i in range(max(len(rows),len(remote_rows))):
+            if i<len(rows):merged.append(rows[i])
+            if i<len(remote_rows):merged.append(remote_rows[i])
+        pages=min(10000,max(1,(n+29)//30,(remote_count+29)//30))
+        return dict(items=merged,total=total+remote_total,count=n+remote_count,page=page,page_count=pages,
+                    partial=partial,refreshing=any(s["running"] for s in selected),error=error)
     def owned_file(row):
         target=books/row["relative"]
         return target if target.is_file() and not target.is_symlink() and target.resolve().is_relative_to(books) else None
     @app.post("/api/gutenberg/books/{number}/download")
     def download(number:int,req:Request):
         if req.headers.get("sec-fetch-site") in {"cross-site","same-site"}:raise HTTPException(403,"Use RDM to save books.")
-        if number<=0 or number>2**48+1000001:raise HTTPException(404)
+        if number<=0 or number>=ID_END:raise HTTPException(404)
         with contextlib.closing(db()) as c:
             row=c.execute("SELECT book.*,downloaded.relative FROM book LEFT JOIN downloaded USING(id) WHERE book.id=?",(number,)).fetchone()
-        if not row:raise HTTPException(404,"Book not found")
+        if row is None and ID_START<=number<ID_END:
+            row=ol.candidate(number)
+            if row:row["relative"]=None
+        if not row:raise HTTPException(404,"Book not found. Search for it again first.")
         if row["relative"] and owned_file(row):return {"saved":True,"id":number}
+        if row["source"]=="openlibrary":
+            with contextlib.closing(db()) as c:
+                failed=c.execute("SELECT status,reason FROM book_unavailable WHERE id=? AND checked>?",(number,time.time()-86400)).fetchone()
+            if failed:raise HTTPException(failed["status"],failed["reason"])
         if not download_lock.acquire(blocking=False):raise HTTPException(409,"Another book is currently downloading.")
+        progress_set(number,"checking")
+        def report(received,total):
+            progress_set(number,"downloading",received,total)
         try:
-            if row["source"]=="wikisource":
+            if row["source"]=="openlibrary":
+                try:raw=ol.fetch_epub(row,progress=report)
+                except HTTPException as exc:
+                    if exc.status_code in (403,404,413):
+                        with connect(dbpath) as c:
+                            c.execute("INSERT OR REPLACE INTO book_unavailable VALUES(?,?,?,?)",(number,exc.status_code,str(exc.detail),time.time()))
+                            c.execute("DELETE FROM book_unavailable WHERE checked<?",(time.time()-7*86400,))
+                    raise
+                tag="OL "+row["origin"].rsplit("/",1)[-1]
+            elif row["source"]=="wikisource":
                 if not row["rights"] or not wiki_url(row["remote"]):
                     raise HTTPException(403,"An export-ready Wikisource ebook could not be verified.")
-                raw=fetch_limited(row["remote"],80*1024*1024)
+                raw=fetch_limited(row["remote"],80*1024*1024,progress=report)
                 tag="WS "+str(number)
             else:
                 metadata=ET.fromstring(fetch_limited(f"{mirror}{number}/pg{number}.rdf",1024*1024))
                 rights=[(x.text or "").strip().lower() for x in metadata.findall(".//{http://purl.org/dc/terms/}rights")]
                 if not any("public domain" in x and "usa" in x for x in rights):
                     raise HTTPException(403,"A U.S. public-domain ebook could not be verified.")
-                raw=fetch_limited(f"{mirror}{number}/pg{number}-images-3.epub",80*1024*1024)
+                raw=fetch_limited(f"{mirror}{number}/pg{number}-images-3.epub",80*1024*1024,progress=report)
                 tag="PG "+str(number)
+            progress_set(number,"saving",len(raw),len(raw))
             try:
                 with zipfile.ZipFile(io.BytesIO(raw)) as z:
                     m=z.getinfo("mimetype")
@@ -212,15 +301,27 @@ def register_gutenberg(app, data, clean, connect):
             try:
                 os.link(temp,target);published=True
                 with connect(dbpath) as c:
+                    if row["source"]=="openlibrary":
+                        existing=c.execute("SELECT origin,remote FROM book WHERE id=?",(number,)).fetchone()
+                        if existing and tuple(existing)!=(row["origin"],row["remote"]):raise ValueError("Book identifier collision")
+                        if not existing:
+                            c.execute("""INSERT INTO book(id,title,authors,language,subjects,issued,source,remote,origin,rights)
+                                VALUES(?,?,?,?,?,?,?,?,?,?)""", tuple(row[k] for k in ("id","title","authors","language","subjects","issued","source","remote","origin","rights")))
+                            c.execute("INSERT INTO book_search(rowid,title,authors,subjects) VALUES(?,?,?,?)",(number,row["title"],row["authors"],row["subjects"]))
                     c.execute("INSERT OR REPLACE INTO downloaded VALUES(?,?,?,?)",(number,str(target.relative_to(books)),len(raw),datetime.now(timezone.utc).isoformat()))
+                    c.execute("DELETE FROM book_unavailable WHERE id=?",(number,))
             except BaseException:
                 if published:target.unlink(missing_ok=True)
                 raise
             finally:temp.unlink(missing_ok=True)
+            progress_set(number,"complete",len(raw),len(raw))
             return {"saved":True,"id":number}
         except requests.RequestException:
             raise HTTPException(502,"The book source is currently unavailable.")
         finally:
+            with progress_guard:
+                complete=progress_jobs.get(number,{}).get("stage")=="complete"
+            if not complete:progress_set(number,"error")
             download_lock.release()
     @app.get("/api/gutenberg/books/{number}/file")
     def file(number:int):

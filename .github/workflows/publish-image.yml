@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: Wikisource book search and feature documentation.
+# Release checkpoint: Open Library, accurate search results, and live book download progress.
 
 on:
   workflow_dispatch:

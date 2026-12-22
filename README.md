@@ -18,7 +18,7 @@ Reading Discovery Manager (RDM) is a self-hosted discovery, download, and librar
 ## Main features
 
 - **Magazine and comic discovery:** Browse an expanding [public source catalog](https://itsnoted.github.io/RDM/), search by title or category, explore publication runs, and download individual issues or whole available collections.
-- **Project Gutenberg and Wikisource:** Search free ebook catalogs by title and author, save EPUBs, and read them in the built-in full-screen reader.
+- **Over two million searchable free-book catalog entries:** Discover public-domain and open-access books from [Project Gutenberg](https://www.gutenberg.org/), [Wikisource](https://en.wikisource.org/), and [Open Library](https://openlibrary.org/). Search by title or author, download available unrestricted EPUBs with live byte and percentage progress, and read them in the built-in full-screen reader. Catalog totals change and may include overlapping works and editions; not every record has an EPUB.
 - **Web snapshots:** Capture supported public web pages into a single searchable, read-only HTML file, follow capture progress, and open the saved page in a full-screen viewer. Optional isolated browser worker.
 - **OPDS 1.2:** Let compatible reading apps browse and download saved books, magazines, and comics using dedicated, revocable catalog credentials.
 - **My Library:** Grid and list views, title covers, missing-issue counts, direct links to missing issues, individual or bulk downloads, and PDF attachment for a missing catalog issue.
@@ -43,12 +43,13 @@ Reading Discovery Manager (RDM) is a self-hosted discovery, download, and librar
 
 ## Books and web snapshots
 
-**Discover → Books** searches two free ebook providers:
+**Discover → Books** searches three free ebook providers:
 
 - **[Project Gutenberg](https://www.gutenberg.org/):** RDM indexes the official weekly CSV locally and saves verified U.S. public-domain EPUBs from Gutenberg's published generated-content mirror. The index refreshes on visits after seven days.
 - **[Wikisource](https://en.wikisource.org/wiki/Help:OPDS):** RDM indexes the English export-ready OPDS catalog and downloads EPUBs from the official WS Export service. The catalog is refreshed on visits after one day. The export-ready catalog is a curated subset of Wikisource, not its entire collection of texts.
+- **[Open Library](https://openlibrary.org/):** Live on-demand search using the public search API. RDM selects public-access editions only, checks Internet Archive's item metadata and unrestricted EPUB file availability when saving, marks unavailable editions to prevent repeated failed requests, and excludes borrow-only or access-restricted books. Searches are cached and rate limited; no bulk harvesting or account required.
 
-Select a provider or search all sources by title and author. Saved EPUBs appear together in **My Library → Books** and **Files → Books**. Read within RDM or download the original EPUB; no external account or API key is needed. Books default to /data/books, grouped by author. Set RDM_BOOKS_ROOT to a separate writable mounted directory if preferred. Source license and attribution still apply; check local copyright law.
+All three providers are selected by default. The combined catalog total is shown separately from the filtered result count, and individual providers can be selected. Saved EPUBs appear together in **My Library → Books** and **Files → Books**. Read within RDM or download the original EPUB; no external account or API key is needed. Books default to /data/books, grouped by author. Set RDM_BOOKS_ROOT to a separate writable mounted directory if preferred. Source license and attribution still apply; check local copyright law.
 
 **Files → Web Snapshots** optionally saves public HTTPS pages as searchable, read-only HTML. Interactive media and sites that deny automated access may not capture. Each snapshot is stored in /data/web-snapshots. The browser runs in a separate network-isolated sidecar, not inside RDM. Clone the repository, then enable it with:
 
