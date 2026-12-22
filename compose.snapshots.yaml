@@ -1,0 +1,78 @@
+services:
+  rdm:
+    environment:
+      RDM_WEB_SNAPSHOT_SOCKET: /snapshot-ipc/capture.sock
+    volumes:
+      - snapshot-ipc:/snapshot-ipc:ro
+    depends_on:
+      snapshot-worker:
+        condition: service_started
+  snapshot-ipc-init:
+    image: capsulecode/singlefile@sha256:22c577e7fb3278698e363fe6a673161806b0533ae0b858ddbc97397152c2a9d3
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER]
+    security_opt: [no-new-privileges:true]
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["chown ${RDM_SNAPSHOT_UID:-1000}:${RDM_SNAPSHOT_GID:-1000} /ipc && chmod 0770 /ipc"]
+    volumes:
+      - snapshot-ipc:/ipc
+  snapshot-relay:
+    image: ghcr.io/itsnoted/rdm:latest
+    user: "1000:1000"
+    command: ["python", "-B", "/opt/proxy.py"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    pids_limit: 80
+    cpus: 0.5
+    environment:
+      SNAPSHOT_BIND: 172.30.251.2
+    networks:
+      default: {}
+      capture-only:
+        ipv4_address: 172.30.251.2
+    volumes:
+      - ./snapshot-worker/proxy.py:/opt/proxy.py:ro
+  snapshot-worker:
+    image: capsulecode/singlefile@sha256:22c577e7fb3278698e363fe6a673161806b0533ae0b858ddbc97397152c2a9d3
+    user: "${RDM_SNAPSHOT_UID:-1000}:${RDM_SNAPSHOT_GID:-1000}"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 850m
+    pids_limit: 180
+    cpus: 1.5
+    shm_size: 96m
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777
+    entrypoint: ["node", "/opt/websnap/worker.mjs"]
+    environment:
+      HOME: /tmp
+      SNAPSHOT_EGRESS: http://172.30.251.2:3128
+    networks: [capture-only]
+    volumes:
+      - snapshot-ipc:/snapshot-ipc
+      - ./snapshot-worker/worker.mjs:/opt/websnap/worker.mjs:ro
+    depends_on:
+      snapshot-ipc-init:
+        condition: service_completed_successfully
+      snapshot-relay:
+        condition: service_started
+networks:
+  capture-only:
+    internal: true
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: 172.30.251.0/24
+volumes:
+  snapshot-ipc:

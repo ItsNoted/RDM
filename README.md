@@ -11,7 +11,7 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 ![Magazine covers in RDM’s Discover grid](docs/images/rdm-discover-grid.png)
 
 > [!NOTE]
-> **RDM is built for discovery, not as a reading app.** Use it to find reading material, browse available issues, and organize the PDFs you save. You can open a PDF in RDM, but it doesn’t replace your preferred reader.
+> **RDM is built for discovery and organizing reading material.** It provides basic in-browser readers for saved PDFs, EPUBs, and optional web snapshots.
 >
 > **For reading:** [Okular](https://okular.kde.org/) is a free, open-source desktop PDF reader for Windows and Linux. [Komga](https://komga.org/) is a self-hosted web app for reading PDFs in your browser.
 
@@ -21,6 +21,16 @@ Reading Discovery Manager (RDM) is a self-hosted catalog and PDF library. It sta
 | **Public Domain** | Explore eligible archive issues by title or decade. |
 | **Indexer** | Search the local catalog and text extracted from saved PDFs. Remote search checks public-domain title metadata and shows results as each Internet Archive collection responds. |
 | **My Library** | Read saved PDFs in your browser and find them on disk by publication and year. |
+
+## Books and web snapshots
+
+**Discovery → Books** indexes the official Project Gutenberg weekly CSV locally, searches title and author, and saves verified U.S. public-domain EPUBs from its published generated-content mirror. Books can be read in the browser or downloaded. Files default to /data/books; set RDM_BOOKS_ROOT to a separate writable mounted directory for another location. The catalog refreshes on visits after seven days. Check local copyright law outside the U.S.
+
+**Files → Web Snapshots** optionally saves public HTTPS pages as searchable, read-only HTML. Interactive media and sites that deny automated access may not capture. Each snapshot is stored in /data/web-snapshots. The browser runs in a separate network-isolated sidecar, not inside RDM. Clone the repository, then enable it with:
+
+    docker compose -f compose.yaml -f compose.snapshots.yaml up -d
+
+The override uses the files in snapshot-worker/. Match RDM_SNAPSHOT_UID and RDM_SNAPSHOT_GID to the RDM container user if different from 1000. Docker Engine must support isolated bridge gateway mode. Choose a non-overlapping subnet if 172.30.251.0/24 conflicts, updating both the worker proxy and relay IP accordingly. The capture limit is 16 MiB per page and 1 GiB in storage. Books work without this optional sidecar.
 
 ## Quick install
 

@@ -1162,6 +1162,9 @@ async def mdm_lifespan(_app):
 
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
 app.middleware('http')(auth.middleware)
+import web_snapshots
+WEB_SNAPSHOT_SOCKET = os.environ.get('RDM_WEB_SNAPSHOT_SOCKET', '')
+web_snapshots.register(app, DATA, WEB_SNAPSHOT_SOCKET)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
 import comics
 
@@ -1191,7 +1194,7 @@ def workspace_shell(path):
     if root == 'admin':
         section = parts[0] if parts else 'sources'
         view = 'source-catalog' if parts[:2] == ['sources', 'catalog'] else section
-    template = WORKSPACE_TEMPLATE
+    template = WORKSPACE_TEMPLATE.replace("<body>", '<body data-web-snapshots="enabled">') if WEB_SNAPSHOT_SOCKET else WORKSPACE_TEMPLATE
     if view in {'discover', 'source-catalog', 'indexer', 'public-domain', 'library',
                 'whats-new', 'files', 'insights', 'downloads', 'about', 'sources', 'settings'}:
         marker = f'data-view="{view}"'
@@ -1210,6 +1213,7 @@ def workspace_shell(path):
 @app.get('/indexer')
 @app.get('/indexer/remote')
 @app.get('/indexer/find')
+@app.get('/discover/books')
 @app.get('/discover/comics')
 @app.get('/discover/comics/{comic_slug}')
 @app.get('/admin/sources/catalog/comics')
@@ -1219,6 +1223,8 @@ def workspace_shell(path):
 @app.get('/public-domain')
 @app.get('/public-domain/search')
 @app.get('/public-domain/{pid:int}')
+@app.get('/files/snapshots')
+@app.get('/files/books')
 @app.get('/files/comics')
 @app.get('/files')
 @app.get('/library/{pid:int}/organize')
@@ -1226,6 +1232,7 @@ def workspace_shell(path):
 @app.get('/library/missing')
 @app.get('/library/comics/series/{comic_slug}')
 @app.get('/library/comics/{number:int}/read')
+@app.get('/library/books')
 @app.get('/library/comics')
 @app.get('/library/{pid:int}')
 @app.get('/downloads')
@@ -3520,3 +3527,6 @@ def delete_saved_pdf(iid:int,x:SavedFileDeleteIn):
     except OSError:
         pass
     return {'deleted':True}
+
+import gutenberg
+gutenberg.register_gutenberg(app,DATA,clean,connect)
