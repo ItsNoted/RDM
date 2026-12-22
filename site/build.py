@@ -19,6 +19,7 @@ MANIFESTS = (
     ("source_catalog_feed.json", "Magazine", "entries"),
     ("source_catalog_feed_v2.json", "Magazine", "entries"),
     ("extended_archive_feed.json", "Magazine", "entries"),
+    ("shared_archive_feed.json", "Magazine", "entries"),
     ("comic-catalog.json", "Comic", "series"),
     ("comic-cbr-catalog.json", "Comic", "series"),
     ("comic-pdf-sources.json", "Comic", None),
@@ -159,6 +160,7 @@ def build(out, feed_dir=None):
         from catalog_feed import validate
         from source_categories import LABELS
         validate((APP / "extended_archive_feed.json").read_bytes(), LABELS, time.time(), version=4)
+        validate((APP / "shared_archive_feed.json").read_bytes(), LABELS, time.time(), version=3)
     finally:
         sys.path.pop(0)
     rows = manifest_rows()
@@ -185,13 +187,11 @@ def build(out, feed_dir=None):
             if not explicit or stamp <= explicit:
                 row["addedDate"], row["addedDateBasis"] = stamp, basis
     source_ids.update(apply_published_feeds(by_id, feed_dir))
-    for ident, row in by_id.items():
-        if ident not in source_ids:
-            row["directoryOnly"] = True
-    # Keep the source metadata, but publish only titles with indexed issues.
+    # Supplemental metadata cannot create a public listing. Require both a
+    # real RDM source and at least one indexed issue.
     visible_by_id = {
         ident: row for ident, row in by_id.items()
-        if type(row.get("count")) is int and row["count"] > 0
+        if ident in source_ids and type(row.get("count")) is int and row["count"] > 0
     }
     rows = sorted(visible_by_id.values(), key=lambda row: row["name"].casefold())
     assert rows and any(r["type"] == "Comic" for r in rows)
@@ -201,9 +201,8 @@ def build(out, feed_dir=None):
     for name in ("index.html", "app.js"):
         shutil.copyfile(HERE / name, out / name)
     (out / "catalog.js").write_text("window.RDM_DATA=" + exported + ";\n", encoding="utf-8")
-    # Publish the source catalog totals separately from the reference-only directory.
-    magazines = sum(row["type"] == "Magazine" and not row.get("directoryOnly") for row in rows)
-    comics = sum(row["type"] == "Comic" and not row.get("directoryOnly") for row in rows)
+    magazines = sum(row["type"] == "Magazine" for row in rows)
+    comics = sum(row["type"] == "Comic" for row in rows)
     counts = {"schema_version": 1, "magazines": magazines, "comics": comics, "total": magazines + comics}
     (out / "catalog-counts.json").write_text(json.dumps(counts, separators=(",", ":")) + "\n")
 
@@ -238,8 +237,7 @@ def build(out, feed_dir=None):
             raise ValueError(f"Expected one script reference for {asset}")
     html.write_text(page)
     (out / ".nojekyll").touch()
-    source_count = sum(not row.get("directoryOnly", False) for row in rows)
-    print(f"Built metadata for {source_count} sources and {len(rows) - source_count} directory-only listings.")
+    print(f"Built metadata for {len(rows)} sources with indexed issues.")
 
 if __name__ == "__main__":
     if len(sys.argv) not in (2, 3):
