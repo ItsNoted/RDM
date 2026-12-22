@@ -63,6 +63,13 @@ def catalog_timestamp(value):
     return None
 
 def manifest_rows():
+    # Use the same validated regular issue rows as RDM for external PDF archives.
+    sys.path.insert(0, str(APP))
+    try:
+        from archive_catalog import ENTRIES
+    finally:
+        sys.path.pop(0)
+    archives = {entry["name"]: entry for entry in ENTRIES.values()}
     rows = {}
     for filename, kind, key in MANIFESTS:
         payload = json.loads((APP / filename).read_bytes())
@@ -76,7 +83,14 @@ def manifest_rows():
             issues = data.get("issues")
             low = year(data.get("run_year"))
             high = year(data.get("latest_issue_year"))
-            if isinstance(issues, list):
+            if filename == "archive_catalog.json" and data.get("external_pdfs"):
+                archive = archives[name]
+                issues = archive["rows"]
+                years = sorted(y for _, stamp, *_ in issues if (y := year(stamp)))
+                if years:
+                    low, high = years[0], years[-1]
+                count = archive["issue_count"]
+            elif isinstance(issues, list):
                 years = sorted(y for issue in issues if (y := year(issue[1] if isinstance(issue,list) and len(issue)>1 else issue.get("date") if isinstance(issue,dict) else None)))
                 if years:
                     low, high = years[0], years[-1]
@@ -187,9 +201,9 @@ def build(out, feed_dir=None):
     for name in ("index.html", "app.js"):
         shutil.copyfile(HERE / name, out / name)
     (out / "catalog.js").write_text("window.RDM_DATA=" + exported + ";\n", encoding="utf-8")
-    magazines = sum(row["type"] == "Magazine" for row in rows)
-    comics = sum(row["type"] == "Comic" for row in rows)
-    # The installed app consumes these directory totals using the v1 schema.
+    # Publish the source catalog totals separately from the reference-only directory.
+    magazines = sum(row["type"] == "Magazine" and not row.get("directoryOnly") for row in rows)
+    comics = sum(row["type"] == "Comic" and not row.get("directoryOnly") for row in rows)
     counts = {"schema_version": 1, "magazines": magazines, "comics": comics, "total": magazines + comics}
     (out / "catalog-counts.json").write_text(json.dumps(counts, separators=(",", ":")) + "\n")
 
