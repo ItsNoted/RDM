@@ -70,11 +70,31 @@ In Settings → OPDS, enable the optional read-only catalog, copy its URL, and s
 
 ## Quick install
 
-On Linux x86-64, save the [Compose file](compose.yaml) as `compose.yaml` and run:
+On Linux x86-64, save this as `compose.yaml`. Edit the host paths on the left of each volume mapping if needed.
 
-~~~sh
+```yaml
+services:
+  rdm:
+    image: ghcr.io/itsnoted/rdm:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      RDM_GENERATE_INITIAL_PASSWORD: "1"
+    volumes:
+      - ./data:/data
+      - ./magazines:/magazines
+      - ./comics:/comics
+      - ./snapshots:/data/web-snapshots
+```
+
+For a fresh installation, create the directories and grant RDM's default container user write access, then start it:
+
+```sh
+mkdir -p data magazines comics snapshots
+sudo chown 1000:1000 data magazines comics snapshots
 docker compose up -d
-~~~
+```
 
 Open `http://<server-ip>:8080` and sign in as `admin`. On the Docker host, get the first-run password:
 
@@ -84,7 +104,7 @@ docker compose exec rdm cat /data/first-run-password
 
 RDM asks you to replace it before opening the library and removes the file afterward. On an existing install, keep using your current password.
 
-If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090`. The main Compose keeps data, magazines, and comics in named Docker volumes. For a fresh install with editable host paths, use the [host-folder example](examples/compose.yaml) instead.
+If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090`. The example above keeps data, magazines, comics and snapshots in separate host folders. Snapshot capture requires the optional worker described earlier. Existing installations should retain their current mounts and copy any existing snapshots before adding a separate snapshots mount.
 
 Keep RDM on a trusted network. The Compose file publishes its port on all interfaces; don’t forward plain HTTP to the Internet.
 
