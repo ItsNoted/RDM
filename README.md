@@ -96,13 +96,20 @@ sudo chown 1000:1000 data magazines comics snapshots
 docker compose up -d
 ```
 
-Open `http://<server-ip>:8080` and sign in as `admin`. On the Docker host, get the first-run password:
+### First login
 
-~~~sh
+RDM generates a unique temporary password on the first startup. On the Docker host, open a terminal in the same directory as your `compose.yaml` and run:
+
+```sh
 docker compose exec rdm cat /data/first-run-password
-~~~
+```
 
-RDM asks you to replace it before opening the library and removes the file afterward. On an existing install, keep using your current password.
+Copy the password printed in the terminal, then open `http://<server-ip>:8080` and sign in with:
+
+- **Username:** `admin`
+- **Password:** the generated password from the command above
+
+RDM prompts you to choose a new password before opening the library. The temporary password file is then removed. If the file does not exist on an existing installation, use your current RDM password; recreating the container does not reset the account.
 
 If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090`. The example above keeps data, magazines, comics and snapshots in separate host folders. Snapshot capture requires the optional worker described earlier. Existing installations should retain their current mounts and copy any existing snapshots before adding a separate snapshots mount.
 
