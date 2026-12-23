@@ -27,16 +27,16 @@ Publisher cover URLs are preferred. A saved PDF can supply its first page as a c
 
 ## Download concurrency
 
-In **Settings → Downloads**, choose **Simultaneous downloads** and save the limit. RDM starts with one transfer at a time and supports up to three. New jobs enter the queue in the same order; several can finish in a different order. Pausing the queue or lowering the limit does not cancel downloads already under way. The limit is saved and applies without a restart.
+In **Settings → Downloads**, choose **Simultaneous downloads** and save the limit. Set **Maximum file download size (MiB)** separately (default 2048 MiB, allowed range 1–16384 MiB). Both advertised PDF sizes and actual streamed bytes are checked; changes apply to newly started magazine PDF downloads. RDM starts with one transfer at a time and supports up to three. New jobs enter the queue in the same order; several can finish in a different order. Pausing the queue or lowering the limit does not cancel downloads already under way. The limit is saved and applies without a restart.
 
 ## Use host folders
 
-For a **fresh install**, edit the paths on the left side of the three `volumes:` lines in [`examples/compose.yaml`](../examples/compose.yaml). The example uses `/files/RDM/data`, `/files/RDM/magazines`, and `/files/RDM/comics`. Leave the paths on the right side alone. The default Compose stack still uses named Docker volumes, and the existing `compose.storage.yaml` still supports a magazine-only mount.
+For a **fresh install**, edit the paths on the left side of the four `volumes:` lines in [`examples/compose.yaml`](../examples/compose.yaml). The example uses `/files/RDM/data`, `/files/RDM/magazines`, `/files/RDM/comics`, and `/files/RDM/snapshots`. Leave the paths on the right side alone. Storage paths are configured in Compose rather than in the app Settings. The default Compose stack keeps snapshots in the existing data volume for safe upgrades. Use the optional snapshot bind mount shown in the main Compose, or uncomment the separate comics and snapshots bind options in `compose.storage.yaml` as needed.
 
 Create new folders on the Docker host before starting RDM. Confirm any NAS share is mounted. With short Compose volume syntax, Docker can create missing host paths owned by root. The app’s container user (UID and GID `1000:1000` on Linux by default) needs write access to the chosen folders. Limit permissions changes to those folders, not the whole disk or NAS share. For new local folders at the example paths:
 
 ~~~sh
-sudo install -d -m 0755 -o 1000 -g 1000 /files/RDM/data /files/RDM/magazines /files/RDM/comics
+sudo install -d -m 0755 -o 1000 -g 1000 /files/RDM/data /files/RDM/magazines /files/RDM/comics /files/RDM/snapshots
 ~~~
 
 Save the example as `compose.yaml`, then start it from the directory containing that file:
@@ -49,12 +49,14 @@ docker compose up -d
 
 Do not start an existing installation with an empty host folder mounted over `/data`. Keep the same Compose project name and the existing mount for `/data`, which contains the catalog, settings, and account.
 
-1. Back up the catalog and both libraries. Let active scans and downloads finish, then stop RDM without removing its container. Use the Compose files and project name your current install is already using.
+1. Back up the catalog, both libraries, and any saved snapshots. Let active scans and downloads finish, then stop RDM without removing its container. Use the Compose files and project name your current install is already using.
 2. Copy the contents of the existing libraries to their new folders, preserving the directory structure. For the default project and empty destination folders:
 
    ~~~sh
    docker compose cp rdm:/magazines/. /files/RDM/magazines/
    docker compose cp rdm:/comics/. /files/RDM/comics/
+   # Only if saved snapshots exist and a separate snapshots mount is desired:
+   docker compose cp rdm:/data/web-snapshots/. /files/RDM/snapshots/
    ~~~
 
    If one library already uses the intended host folder, leave it in place. Verify both destinations are writable by the app.
@@ -66,9 +68,10 @@ Do not start an existing installation with an empty host folder mounted over `/d
        volumes:
          - /files/RDM/magazines:/magazines
          - /files/RDM/comics:/comics
+         - /files/RDM/snapshots:/data/web-snapshots # optional; copy existing snapshots first
    ~~~
 
-4. Bring up the same Compose project. Verify that your catalog is intact and previously saved magazines and comics still open before retiring the old media storage.
+4. Bring up the same Compose project. Verify that your catalog is intact and previously saved magazines, comics and snapshots still open before retiring the old media storage.
 
 A new mount does not automatically copy or erase files in the old volume. Never use `docker compose down -v` to switch folders.
 

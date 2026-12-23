@@ -46,7 +46,7 @@ Reading Discovery Manager (RDM) is a self-hosted discovery, download, and librar
 | **Downloads** | Manage the queue and watch live transfer progress. |
 | **Files** | Browse saved files, folders, books, comics, and optional web snapshots. |
 | **Indexer / Insights** | Search indexed content and review collection statistics. |
-| **Settings** | Manage account access, storage, automatic downloads, push notifications, and OPDS. |
+| **Settings** | Manage account access, download limits, automatic downloads, push notifications, and OPDS. |
 
 ## Books and web snapshots
 
@@ -187,9 +187,9 @@ to enable push; a trusted HTTPS connection on your private network is enough.
 | `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
 | `comics` → `/comics` | Downloaded comic PDFs and CBZs, grouped by series |
 | `/data/books` (or `RDM_BOOKS_ROOT`) | Downloaded EPUBs, grouped by author |
-| `/data/web-snapshots` | Saved HTML snapshots and their index (when enabled) |
+| Optional separate host mount → `/data/web-snapshots` | Saved HTML snapshots and their index (when enabled) |
 
-In **Settings → Downloads**, select one to three simultaneous downloads, configure automatic downloads, and enable **Auto-clear completed download history** if desired. Automatic clearing is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
+In **Settings → Downloads**, select one to three simultaneous downloads, set the maximum magazine PDF size (1–16384 MiB, 2048 MiB by default), configure automatic downloads, and enable **Auto-clear completed download history** if desired. Automatic clearing is off by default. Turning it on hides existing and future completed entries without deleting saved PDFs or affecting other jobs.
 
 ### How downloads are saved
 
@@ -209,7 +209,7 @@ Whether you use a host folder or a Docker volume, RDM groups PDFs by publication
 
 Seasonal and combined issue labels are kept when available. If RDM cannot determine a year, it uses `Unknown year` rather than guessing. The catalog and cover cache stay in the separate `/data` volume.
 
-Back up the data, magazines, comics, and any separately mounted book storage. When upgrading an existing install, retain its actual volumes, Compose project name, and local overrides. The main Compose now publishes on all interfaces; use the source-build file or keep your previous port mapping if you want loopback only. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
+Configure media locations using the Compose volume mappings (not the Settings page); see [host folder configuration](docs/configuration.md#use-host-folders). Back up the data, magazines, comics, snapshots, and any separately mounted book storage. When upgrading an existing install, retain its actual volumes, Compose project name, and local overrides. The main Compose now publishes on all interfaces; use the source-build file or keep your previous port mapping if you want loopback only. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
 
 ## Project layout
 

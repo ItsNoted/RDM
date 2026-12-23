@@ -10,3 +10,4 @@ services:
       - /files/RDM/data:/data
       - /files/RDM/magazines:/magazines
       - /files/RDM/comics:/comics
+      - /files/RDM/snapshots:/data/web-snapshots
