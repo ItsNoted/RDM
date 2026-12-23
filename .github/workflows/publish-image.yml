@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: Open Library, accurate search results, and live book download progress.
+# Release checkpoint: Compose-managed media storage and configurable download file size.
 
 on:
   workflow_dispatch:

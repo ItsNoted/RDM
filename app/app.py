@@ -99,7 +99,8 @@ def discard_download_sample(jid):
         download_progress.pop(jid, None)
 
 
-MAX=500*1024*1024
+DEFAULT_MAX_DOWNLOAD_MIB = 2048
+MAX_DOWNLOAD_MIB = 16384
 
 def sql(q,p=(),one=False):
     with connect(DB,timeout=30) as c:
@@ -108,6 +109,15 @@ def sql(q,p=(),one=False):
         if r.description:
             return (dict(x) if (x:=r.fetchone()) else None) if one else [dict(x) for x in r.fetchall()]
         return r.lastrowid
+
+def download_limit_mib():
+    stored = sql("SELECT value FROM settings WHERE key='max_download_mib'", one=True)
+    try:
+        value = int(stored['value']) if stored else DEFAULT_MAX_DOWNLOAD_MIB
+    except (TypeError, ValueError):
+        return DEFAULT_MAX_DOWNLOAD_MIB
+    return value if 1 <= value <= MAX_DOWNLOAD_MIB else DEFAULT_MAX_DOWNLOAD_MIB
+
 
 def clean(s):
     return re.sub(r'\s+',' ',re.sub(r'[^\w .()-]',' ',s,flags=re.UNICODE)).strip(' .')[:100] or 'Untitled'
@@ -459,6 +469,8 @@ def download(jid, iid, dest, event):
     pdf_options={}
     try:
         wait_for_queue(event)
+        limit_mib=download_limit_mib()
+        max_bytes=limit_mib*1024*1024
         item=sql('SELECT * FROM issues WHERE id=?',(iid,),True)
         automatic=sql('SELECT origin FROM jobs WHERE id=?',(jid,),True)['origin']=='automatic'
         if automatic and storage_layout.is_optional_extra(item):
@@ -510,7 +522,7 @@ def download(jid, iid, dest, event):
             if item['url'] in source.get('mirror_urls', ()):
                 r=fetch(item['url'],timeout=(12,60),no_redirects=True)
             else:
-                target=nintendo_power.public_pdf(fetch,(identifier,),MAX) if identifier else item['url']
+                target=nintendo_power.public_pdf(fetch,(identifier,),max_bytes) if identifier else item['url']
                 r=fetch(target,archive_download=True,allowed_url=nintendo_power.archive_host)
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
@@ -518,7 +530,7 @@ def download(jid, iid, dest, event):
         elif src and src['url']==nintendo_power.URL and src['kind']==nintendo_power.KIND:
             if automatic or item['url']!=item['page']:
                 raise ValueError('Nintendo Power only supports manually requested archive downloads')
-            target=nintendo_power.download_url(fetch,item['page'],MAX)
+            target=nintendo_power.download_url(fetch,item['page'],max_bytes)
             r=fetch(target,archive_download=True,allowed_url=nintendo_power.archive_host)
             if 'html' in r.headers.get('Content-Type','').lower():
                 r.close()
@@ -560,7 +572,7 @@ def download(jid, iid, dest, event):
         with r:
             if event.is_set(): raise InterruptedError()
             total=int(r.headers.get('Content-Length','0') or 0)
-            if total>MAX: raise ValueError('PDF exceeds 500 MB limit')
+            if total>max_bytes: raise ValueError(f'PDF exceeds {limit_mib} MiB limit')
             sample_download(jid, received, total)
             desired=storage_layout.desired_path(ROOT,dest,item)
             folder=desired.parent
@@ -572,7 +584,7 @@ def download(jid, iid, dest, event):
                     if event.is_set(): raise InterruptedError()
                     if not chunk: continue
                     received+=len(chunk)
-                    if received>MAX: raise ValueError('PDF exceeds 500 MB limit')
+                    if received>max_bytes: raise ValueError(f'PDF exceeds {limit_mib} MiB limit')
                     f.write(chunk)
                     now=time.monotonic()
                     if now-last>=.2:
@@ -1330,7 +1342,7 @@ def view_activity(scan=False):
     # Cover generation writes files independently of the issue metadata.
     revisions['covers']=str(cover_view_epoch())
     return dict(revisions=revisions,comic_library_count=saved_comic_count(),daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
-                folder=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value'],
+                folder=str(ROOT),
                 library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
                 active_jobs=magazine_job_status(sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC')))
 
@@ -1695,7 +1707,7 @@ def queue_missing_title(pid:int, issues:str=Query('regular'), expected:int=Query
                 ORDER BY CAST(wanted.key AS INTEGER)""",(candidates,pid)).fetchall()
             if len(available)>expected:
                 raise HTTPException(409,'More issues are now available. Review the new count and try again.')
-            dest=db.execute("SELECT value FROM settings WHERE key='folder'").fetchone()[0]
+            dest=str(ROOT)
             queued=[(db.execute("INSERT INTO jobs(issue_id,status,destination,retry_state) VALUES(?,?,?,1)",
                      (iid,'queued',dest)).lastrowid,iid) for (iid,) in available]
         for jid,iid in queued:
@@ -1909,7 +1921,7 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0,
         revisions=header['revisions']
         quick['newer_titles']=cached_newer_title_counts((str(DB),revisions.get('issues'),revisions.get('publications')))
     return dict(**header,**library_overview,**quick,source_pack_missing=missing_pack_sources,source_pack_total=len(SOURCE_PACK),
-                download_parallelism=download_parallelism,auto_clear_completed_downloads=auto_clear_completed_enabled(),
+                download_parallelism=download_parallelism,max_download_mib=download_limit_mib(),auto_clear_completed_downloads=auto_clear_completed_enabled(),
                 issues=issues,publications=publications,sources=sources,source_counts=counts,source_titles=source_titles,source_description=source_description,
                 catalog_gap=catalog_gap,source_scan_batch=scan_all_status() if scope=='sources' else None,
                 source_categories=source_categories.LABELS,jobs=jobs,root=str(ROOT),public_domain_cutoff=archives.cutoff())
@@ -2608,7 +2620,7 @@ def queue_publication(pid, public_domain):
             rights_clause="rights<>''" if public_domain else "rights=''"
             rows=db.execute(f'SELECT id,title,date,catalog_only,local_path FROM issues WHERE publication_id=? AND {rights_clause}',(pid,)).fetchall()
             active_ids={r['issue_id'] for r in db.execute('SELECT issue_id FROM jobs WHERE status IN ("queued","downloading","processing")')}
-            dest=db.execute('SELECT value FROM settings WHERE key="folder"').fetchone()[0]
+            dest=str(ROOT)
             queued=[]; skipped=0; unavailable=0
             for row in sorted(rows,key=download_order,reverse=True):
                 if storage_layout.is_optional_extra(row):
@@ -2643,7 +2655,7 @@ def enqueue(iid:int):
         if i['catalog_only']: raise HTTPException(400,'Attach an authorized direct PDF URL first')
         if i['local_path'] and Path(i['local_path']).exists(): raise HTTPException(409,'Already downloaded')
         if sql('SELECT id FROM jobs WHERE issue_id=? AND status IN ("queued","downloading","processing")',(iid,),True): raise HTTPException(409,'Already queued')
-        dest=sql('SELECT value FROM settings WHERE key="folder"',one=True)['value']; jid=sql('INSERT INTO jobs(issue_id,status,destination,retry_state) VALUES(?,?,?,1)',(iid,'queued',dest)); schedule_download(jid,iid,dest)
+        dest=str(ROOT); jid=sql('INSERT INTO jobs(issue_id,status,destination,retry_state) VALUES(?,?,?,1)',(iid,'queued',dest)); schedule_download(jid,iid,dest)
     return {'id':jid}
 def _auto_source_ids():
     scanner=globals().get('daily_scanner')
@@ -2656,7 +2668,7 @@ def _reserve_auto_job(conn,row):
     if conn.execute('SELECT id FROM jobs WHERE issue_id=? AND (origin=? OR status IN (?,?,?))',
                     (iid,'automatic','queued','downloading','processing')).fetchone():
         return None
-    dest=conn.execute('SELECT value FROM settings WHERE key="folder"').fetchone()[0]
+    dest=str(ROOT)
     jid=conn.execute('INSERT INTO jobs(issue_id,status,destination,origin,retry_state) VALUES(?,?,?,?,1)',
                      (iid,'queued',dest,'automatic')).lastrowid
     return (jid,iid,dest)
@@ -2836,14 +2848,16 @@ def set_download_parallelism(x:DownloadParallelismIn):
         dispatch_downloads()
     return {'limit':download_parallelism}
 
-class FolderIn(BaseModel): folder:str
-@app.post('/api/settings')
-def settings(x:FolderIn):
-    p=Path(x.folder).expanduser(); p=(p if p.is_absolute() else ROOT/p).resolve()
-    if not p.is_relative_to(ROOT): raise HTTPException(400,f'Choose a folder inside {ROOT}')
-    try: p.mkdir(parents=True,exist_ok=True); probe=p/f'.mdm-{uuid.uuid4().hex}'; probe.touch(); probe.unlink()
-    except OSError as e: raise HTTPException(400,str(e))
-    sql('UPDATE settings SET value=? WHERE key="folder"',(str(p),)); return {'ok':True}
+class DownloadSizeIn(BaseModel):
+    mib: int = Field(ge=1, le=MAX_DOWNLOAD_MIB, strict=True)
+
+
+@app.put('/api/jobs/max-download-size')
+def set_download_size(x:DownloadSizeIn):
+    sql("INSERT INTO settings(key,value) VALUES('max_download_mib',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (str(x.mib),))
+    return {'mib':x.mib}
+
 
 cover_scan_guard = threading.Lock()
 # A bulk cover scan can write hundreds of files per minute. Keep a stable
@@ -3177,7 +3191,7 @@ def zip_import_save(x:ZipCommitIn):
             name=c.execute('SELECT name FROM publications WHERE id=?',(pid,)).fetchone()[0]
             if preview.category:
                 c.execute("UPDATE publications SET import_category=? WHERE id=? AND import_category=''",(preview.category,pid))
-            dest=c.execute('SELECT value FROM settings WHERE key="folder"').fetchone()[0]
+            dest=str(ROOT)
             zip_import.require_space(Path(dest),0)
             for idx,inp in enumerate(x.issues):
                 row=preview.rows[inp.key]
@@ -3354,7 +3368,7 @@ def organize_preview_inputs(pid):
     rows=sql("SELECT id,title,date,local_path FROM issues WHERE publication_id=? AND local_path<>'' ORDER BY date DESC,id DESC LIMIT 501",(pid,))
     if len(rows)>500:
         raise HTTPException(422,'This preview can review up to 500 files per magazine.')
-    folder=sql("SELECT value FROM settings WHERE key='folder'",one=True)['value']
+    folder=str(ROOT)
     return name,rows,folder
 
 
