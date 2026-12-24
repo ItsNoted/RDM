@@ -196,7 +196,7 @@ class FeedTests(unittest.TestCase):
         self.response=FixtureResponse(body(1,old,entry(),existing,duplicate))
         db=self.path.with_name('local.sqlite')
         with patch.object(m,'DB',db),patch.object(m.auth,'path',self.path.with_name('auth.sqlite')), \
-             patch.object(m,'catalog_updates',self.store),patch.object(m,'curated_updates',feed.CatalogFeed(
+             patch.object(m,'archive_catalog_feeds',return_value=()),patch.object(m,'catalog_updates',self.store),patch.object(m,'curated_updates',feed.CatalogFeed(
                  self.path.with_name('v2.json'),LABELS,lambda *a,**kw: (_ for _ in ()).throw(OSError('not served')),version=2)),patch.object(m,'SOURCE_PACK_BY_KEY',{key:{k:v for k,v in x.items() if k not in {'added_on','catalog_batch'}} for key,x in m.SOURCE_PACK_BY_KEY.items()}),patch.object(m,'BUNDLED_HISTORICAL',{}),patch.object(m,'FIELD_STREAM_SOURCE',None),patch.object(m.archive_catalog,'ENTRIES',{}),patch.object(m.la84_soccer,'BATCH','2026-12-14T02:43:30Z'),patch.object(m.initial_scanner,'start'), \
              patch.object(m.initial_scanner,'notify') as notify,patch.object(m.daily_scanner,'start'), \
              patch.dict(os.environ,{'RDM_CATALOG_AUTO_CHECK':'0','RDM_INITIAL_PASSWORD':PASS,'RDM_SECURE_COOKIE':'off'}):

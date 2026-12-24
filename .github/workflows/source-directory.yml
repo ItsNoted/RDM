@@ -8,6 +8,7 @@ on:
       - 'app/bundled_historical_magazines.json'
       - 'app/source_catalog*.json'
       - 'app/extended_archive_feed.json'
+      - 'app/additional_archive_feed.json'
       - 'app/shared_archive_feed.json'
       - 'app/comic-catalog.json'
       - 'app/comic-cbr-catalog.json'

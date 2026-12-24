@@ -1050,6 +1050,10 @@ catalog_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed.json',source_
 curated_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed-v2.json',source_categories.LABELS,fetch,version=2)
 archive_updates=catalog_feed.CatalogFeed(DATA/'shared-archive-feed.json',source_categories.LABELS,fetch,version=3)
 extended_archive_updates=catalog_feed.CatalogFeed(DATA/'extended-archive-feed.json',source_categories.LABELS,fetch,version=4)
+additional_archive_updates=catalog_feed.CatalogFeed(DATA/'additional-archive-feed.json',source_categories.LABELS,fetch,version=5)
+
+def archive_catalog_feeds():
+    return archive_updates, extended_archive_updates, additional_archive_updates
 BUNDLED_HISTORICAL = catalog_feed.load_bundled_historical(
     BASE/'bundled_historical_magazines.json',source_categories.LABELS,datetime.now(timezone.utc).timestamp())
 BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,FIELD_STREAM_SOURCE,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
@@ -1079,7 +1083,7 @@ def indexed_archives():
     other = (*catalog_updates.items(), *curated_updates.items())
     reserved_names = BUNDLED_NAMES | {catalog_feed.name_key(nintendo_power.NAME), *(catalog_feed.name_key(e['name']) for e in other)}
     reserved_urls = BUNDLED_URL_KEYS | {catalog_feed.url_key(nintendo_power.URL), *(catalog_feed.url_key(e['url']) for e in other)}
-    for e in (*archive_updates.items(), *extended_archive_updates.items()):
+    for e in (entry for feed in archive_catalog_feeds() for entry in feed.items()):
         url = e['url']
         name = catalog_feed.name_key(e['name'])
         if names.get(name, url) != url or name in reserved_names or catalog_feed.url_key(url) in reserved_urls:
@@ -1170,8 +1174,8 @@ async def mdm_lifespan(_app):
     if os.environ.get('RDM_CATALOG_AUTO_CHECK','1')!='0':
         catalog_updates.start()
         curated_updates.start(observe_catalog_push)
-        archive_updates.start()
-        extended_archive_updates.start()
+        for feed in archive_catalog_feeds():
+            feed.start()
     try:
         yield
     finally:
@@ -1181,8 +1185,8 @@ async def mdm_lifespan(_app):
         daily_scanner.close()
         catalog_updates.close()
         curated_updates.close()
-        archive_updates.close()
-        extended_archive_updates.close()
+        for feed in archive_catalog_feeds():
+            feed.close()
 
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
 app.middleware('http')(auth.middleware)
@@ -2418,7 +2422,12 @@ def source_catalog(defer_remote:bool=False):
 @app.post('/api/sources/catalog/check')
 def check_source_catalog():
     # Distinct caches must remain independent when one feed fails validation.
+    from concurrent.futures import ThreadPoolExecutor
     results=(curated_updates.refresh(force=True),catalog_updates.refresh(force=True))
+    archives=archive_catalog_feeds()
+    if archives:
+        with ThreadPoolExecutor(max_workers=len(archives)) as workers:
+            results += tuple(workers.map(lambda feed: feed.refresh(force=True), archives))
     result=next((x for x in ('updated','offline','busy') if x in results),'unchanged')
     return {'result':result,'feed':catalog_status()}
 

@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: Compose-managed media storage and configurable download file size.
+# Release checkpoint: independent v5 archive catalog feed, with backward-compatible v3/v4 limits.
 
 on:
   workflow_dispatch:
