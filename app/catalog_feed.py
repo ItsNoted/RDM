@@ -25,6 +25,7 @@ MAX_BYTES_V2 = 2 * 1024 * 1024
 URL_V3 = 'https://raw.githubusercontent.com/ItsNoted/Reader-Discovery-Manager/main/app/shared_archive_feed.json'
 MAX_BYTES_V3 = 1024 * 1024
 URL_V4 = 'https://raw.githubusercontent.com/ItsNoted/RDM/main/app/extended_archive_feed.json'
+URL_V5 = 'https://raw.githubusercontent.com/ItsNoted/RDM/main/app/additional_archive_feed.json'
 MAX_PDF_URL = 960
 MAX_INDEX_ISSUES = 500
 MAX_INDEX_TOTAL = 10000
@@ -410,7 +411,7 @@ def _validate_shared_archive(blob, categories, now, version):
 
 
 def validate(blob, categories, now, version=SCHEMA_VERSION, *, _bundled_historical=False):
-    if version in (3, 4) and not _bundled_historical:
+    if version in (3, 4, 5) and not _bundled_historical:
         return _validate_shared_archive(blob, categories, now, version)
     raw = _json(blob,MAX_BYTES_V2 if version==2 else MAX_BYTES)
     if (type(raw) is not dict or set(raw) != {'schema_version','revision','entries'}
@@ -504,11 +505,11 @@ def scan(doc, source, issue, issue_date):
 
 class CatalogFeed:
     def __init__(self, path, categories, fetch, clock=time.time, *, version=SCHEMA_VERSION):
-        if version not in (SCHEMA_VERSION, 2, 3, 4):
+        if version not in (SCHEMA_VERSION, 2, 3, 4, 5):
             raise ValueError('Unsupported catalog feed schema')
         self.version = version
-        self.url = {1: URL, 2: URL_V2, 3: URL_V3, 4: URL_V4}[version]
-        self.max_bytes = {1: MAX_BYTES, 2: MAX_BYTES_V2, 3: MAX_BYTES_V3, 4: MAX_BYTES_V3}[version]
+        self.url = {1: URL, 2: URL_V2, 3: URL_V3, 4: URL_V4, 5: URL_V5}[version]
+        self.max_bytes = {1: MAX_BYTES, 2: MAX_BYTES_V2, 3: MAX_BYTES_V3, 4: MAX_BYTES_V3, 5: MAX_BYTES_V3}[version]
         self.path = path
         self.categories = frozenset(categories)
         self.fetch = fetch
@@ -600,7 +601,7 @@ class CatalogFeed:
                 attempt,success,failed = self._attempt,self._success,self._failed
                 old = self._feed
             # The shared curated worker keeps the bell current without extra client requests.
-            freshness = CURATED_FRESHNESS if self.version in (2, 3, 4) else DAILY
+            freshness = CURATED_FRESHNESS if self.version in (2, 3, 4, 5) else DAILY
             interval = MANUAL_COOLDOWN if force else RETRY if failed else freshness
             if attempt is not None and now-attempt < interval:
                 return 'unchanged'

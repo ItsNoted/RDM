@@ -19,6 +19,7 @@ MANIFESTS = (
     ("source_catalog_feed.json", "Magazine", "entries"),
     ("source_catalog_feed_v2.json", "Magazine", "entries"),
     ("extended_archive_feed.json", "Magazine", "entries"),
+    ("additional_archive_feed.json", "Magazine", "entries"),
     ("shared_archive_feed.json", "Magazine", "entries"),
     ("comic-catalog.json", "Comic", "series"),
     ("comic-cbr-catalog.json", "Comic", "series"),
@@ -160,6 +161,7 @@ def build(out, feed_dir=None):
         from catalog_feed import validate
         from source_categories import LABELS
         validate((APP / "extended_archive_feed.json").read_bytes(), LABELS, time.time(), version=4)
+        validate((APP / "additional_archive_feed.json").read_bytes(), LABELS, time.time(), version=5)
         validate((APP / "shared_archive_feed.json").read_bytes(), LABELS, time.time(), version=3)
     finally:
         sys.path.pop(0)

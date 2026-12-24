@@ -138,3 +138,66 @@ class TestSharedArchiveFeed(unittest.TestCase):
             self.assertEqual(cache.items()[0]['issue_count'], 1843)
             self.assertEqual(catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch, clock=lambda: self.now, version=4).items()[0]['issue_count'], 1843)
             self.assertEqual(catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch, clock=lambda: self.now, version=3).items(), ())
+
+    def test_additional_feed_is_independent_and_keeps_legacy_budget(self):
+        from tempfile import TemporaryDirectory
+        from contextlib import contextmanager
+        self.payload['schema_version'] = 5
+        entry = self.payload['entries'][0]
+        entry['issues'] = [[f'Issue #{n}', '2025-01', entry['item'], f'issue-{n}.pdf']
+                           for n in range(1, 501)]
+        with self.assertRaisesRegex(ValueError, 'Invalid shared archive feed'):
+            self.validate(self.payload)
+        @contextmanager
+        def fetch(url, **kwargs):
+            self.assertEqual(url, catalog_feed.URL_V5)
+            self.assertTrue(kwargs['same_origin'] and kwargs['no_redirects'])
+            response = Response(self.payload)
+            response.url = url
+            yield response
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'additional-feed.json'
+            cache = catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch,
+                                            clock=lambda: self.now, version=5)
+            self.assertEqual(cache.max_bytes, catalog_feed.MAX_BYTES_V3)
+            self.assertEqual(cache.refresh(), 'updated')
+            self.assertEqual(cache.items()[0]['issue_count'], 500)
+            self.assertEqual(catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch,
+                                                     clock=lambda: self.now, version=5).items()[0]['issue_count'], 500)
+            self.assertEqual(catalog_feed.CatalogFeed(path, source_categories.LABELS, fetch,
+                                                     clock=lambda: self.now, version=4).items(), ())
+            entry['issues'] = [[f'Issue #{n}', '2025-01', entry['item'], f'issue-{n}.pdf']
+                               for n in range(1, 2002)]
+            with self.assertRaisesRegex(ValueError, 'issue limit'):
+                catalog_feed.validate(json.dumps(self.payload).encode(),
+                                      source_categories.LABELS, self.now, 5)
+
+    def test_manual_refresh_and_application_catalog_include_additional_feed(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock, patch
+        import app as m
+        self.payload['schema_version'] = 5
+        self.payload['entries'][0]['name'] = 'Additional Archive Fixture'
+        self.payload['entries'][0]['item'] = 'additional-archive-fixture'
+        @contextmanager
+        def fetch(url, **kwargs):
+            self.assertEqual(url, catalog_feed.URL_V5)
+            result = Response(self.payload)
+            result.url = url
+            yield result
+        empty = Mock()
+        empty.items.return_value = ()
+        empty.refresh.return_value = 'unchanged'
+        empty.status.return_value = dict(available=False, stale=False, checked_at=None,
+                                         attempted_at=None, revision=0, items=0)
+        with TemporaryDirectory() as folder:
+            cache = catalog_feed.CatalogFeed(Path(folder)/'v5.json', source_categories.LABELS,
+                                            fetch, clock=lambda: self.now, version=5)
+            with patch.multiple(m, catalog_updates=empty, curated_updates=empty,
+                                archive_updates=empty, extended_archive_updates=empty,
+                                additional_archive_updates=cache), patch.object(m.archive_catalog,'ENTRIES',{}):
+                self.assertFalse(m.indexed_archives())
+                self.assertEqual(m.check_source_catalog()['result'],'updated')
+                rows=m.indexed_archives()
+                fixture=rows['https://archive.org/details/additional-archive-fixture']
+                self.assertEqual(fixture['issue_count'], 38)
