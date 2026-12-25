@@ -1,9 +1,9 @@
 # Security status
 
-**Checked:** 2026-12-24 (Eastern)
+**Checked:** 2026-12-25 (Eastern)
 
-**Revision reviewed:** `main@30d838bb57946b6dbe7262154a8d56b464f3aff6`
+**Revision reviewed:** `main@84332027d8aa998bf1ce29ce8458bf94750518c4`
 
-Gitleaks 8.30.1 found three previously reviewed historical candidates, unchanged. Semgrep 1.190.0 scanned 117 files, 33 existing signals, zero parser diagnostics. Trivy 0.77.0 (fresh December 24 database) scanned nine pinned Python dependencies and the published release image at `55d60500fc0fffe9299cd9a8e4598e279cd2b2ec` (48 Python and 90 Debian packages); the current README-only revision has no image tag. Debian reported 251 entries without listed fixes. Pillow 13.0.0 still has CVE-2026-137940; upstream identifies 13.1.0 as fixed, but PyPI does not yet offer it and source review found no direct use of the affected API. No new actionable application fix was confirmed.
+Gitleaks 8.30.1 scanned 312 reachable Git commits and found the same three previously reviewed historical candidates. Semgrep 1.189.0 (security-audit and secrets rules) scanned 118 files, yielding three reviewed signals and zero parser diagnostics. Trivy 0.77.0 (fresh December 25 database) scanned nine pinned Python dependencies and release image `sha-2283fb1c72109dd72ea6ddc7acdf89b47cb38cc2` (48 Python and 90 Debian packages); the current revision changes only public catalog cover assets relative to that image. Debian reported 270 entries without listed fixes; the package index offers no upgrades. Pillow 13.0.0's CVE-2026-137940 still awaits a released 13.1.0 and the affected API is not used directly. Isolated regression checks: 35 of 36 passed; the remaining archival-date expectation conflicts with the existing date-range policy. No new actionable security patch confirmed. GitHub private security alerts were unavailable.
 
 No running instance was changed or deployed.
