@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "revision": 21,
+  "revision": 22,
   "entries": [
     {
       "name": "The Great Nature Magazine",
@@ -23349,6 +23349,104 @@
           "title": "Earth Heritage #1",
           "date": "1994",
           "url": "https://www.earthheritage.org.uk/wp/wp-content/uploads/2018/03/EH1-1994.pdf"
+        }
+      ]
+    },
+    {
+      "name": "SAGE Magazine",
+      "url": "https://sagemagazine.org/print-issues/",
+      "category": "Outdoors & Wildlife",
+      "description": "Student-run environmental magazine from the Yale School of the Environment, featuring essays, journalism, fiction, poetry and visual art about the natural world.",
+      "scanner": "publisher-issue-index-v1",
+      "issue_count": 17,
+      "checked_on": "2026-12-26",
+      "latest_issue_year": 2026,
+      "catalog_batch": "2026-12-26T06:56:09Z",
+      "issues": [
+        {
+          "title": "SAGE Magazine 2026 Ancient Future(s)",
+          "date": "2026",
+          "url": "https://sagemagazine.org/wp-content/uploads/2026/05/Sage-Magazine_Ancient-Futures.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2025 Eclipsed Ecologies",
+          "date": "2025",
+          "url": "https://sagemagazine.org/wp-content/uploads/2025/05/SAGE-Eclipsed-Ecologies-2025-1.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2024 Kinship",
+          "date": "2024",
+          "url": "https://sagemagazine.org/wp-content/uploads/2024/06/SAGE-2024.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2023 Ecological Memory",
+          "date": "2023",
+          "url": "https://sagemagazine.org/wp-content/uploads/2023/05/2023-SAGE-Magazine.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2022 Cultivation",
+          "date": "2022",
+          "url": "https://sagemagazine.org/wp-content/uploads/2022/04/220427_SAGESpring22-Spreads.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2020 Collision",
+          "date": "2020",
+          "url": "https://sagemagazine.org/wp-content/uploads/2021/11/200406_SAGESpring20-1.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2019 Escalation",
+          "date": "2019",
+          "url": "https://sagemagazine.org/wp-content/uploads/2019/05/200307_SAGE2019_Final_Spreads_Opt.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2018 Degrees of Separation",
+          "date": "2018",
+          "url": "https://sagemagazine.org/wp-content/uploads/2018/05/SAGE2018_FINAL.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2017 Justice Out of Place",
+          "date": "2017",
+          "url": "https://sagemagazine.org/wp-content/uploads/2017/05/SAGE2017_Ver3.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2016 PLACE",
+          "date": "2016",
+          "url": "https://sagemagazine.org/wp-content/uploads/2016/04/SAGE2016-FINAL.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2015 Our Bounded World",
+          "date": "2015",
+          "url": "https://sagemagazine.org/wp-content/uploads/2015/07/SAGE2015_Overall_Final1.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2010",
+          "date": "2010",
+          "url": "https://sagemagazine.org/pdf/sage4-1.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2009",
+          "date": "2009",
+          "url": "https://sagemagazine.org/pdf/sage3-2.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2007 II",
+          "date": "2007",
+          "url": "https://sagemagazine.org/pdf/sage2-2.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2007 I",
+          "date": "2007",
+          "url": "https://sagemagazine.org/pdf/sage2-1.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2006 II",
+          "date": "2006",
+          "url": "https://sagemagazine.org/pdf/sage1-2.pdf"
+        },
+        {
+          "title": "SAGE Magazine 2006 I",
+          "date": "2006",
+          "url": "https://sagemagazine.org/pdf/sage1-1.pdf"
         }
       ]
     }
