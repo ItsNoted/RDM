@@ -35,6 +35,27 @@ class ViewState(TestCase):
     def add(self, sid, name, number, date, **extra):
         return m.issue(sid, name, f'Issue {number}', date, f'https://example.com/{number}.pdf', **extra)
 
+    def test_overview_indexes_migrate_existing_database_and_keep_results(self):
+        from unittest.mock import patch
+        names = ('idx_issues_insights','idx_issues_insights_job','idx_issues_overview')
+        for name in names:
+            m.sql('DROP INDEX '+name)
+        m.init()
+        m.init()
+        for name in names:
+            self.assertEqual(m.sql("SELECT count(*) AS n FROM sqlite_master WHERE type='index' AND name=?",(name,),True)['n'],1)
+        m.sql("UPDATE issues SET body=? WHERE id=?",('large text '*50000+'body-only-needle',self.saved))
+        with patch.object(m.public_catalog_art,'get',return_value={}):
+            view = m.build_discover_titles('',False,None,include_remote_art=False)
+        fixture=next(t for t in view['titles'] if t['id']==self.pid)
+        self.assertEqual((fixture['count'],fixture['saved']),(2,1))
+        summary=m.library_title_summaries()
+        self.assertEqual((summary['saved'],summary['saved_bytes']),(1,512))
+        self.assertEqual(m.library_title_summaries('body-only-needle')['titles'][0]['id'],self.pid)
+        grouped=m.missing_catalog_snapshot(('test',), (m.catalog_feed.url_key('https://example.com/source'),))
+        self.assertEqual(grouped[self.pid]['saved'],1)
+        m.missing_catalog_snapshot.cache_clear()
+
     def test_page_scopes_and_auth(self):
         with TestClient(m.app, base_url='http://localhost') as guest:
             self.assertEqual(guest.get('/api/activity').status_code, 401)

@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: independent v5 archive catalog feed, with backward-compatible v3/v4 limits.
+# Release checkpoint: metadata-only covering indexes for faster library and insights pages.
 
 on:
   workflow_dispatch:

@@ -223,6 +223,11 @@ def init():
         c.execute('CREATE INDEX IF NOT EXISTS idx_issues_indexer_date ON issues(date,id)')
         c.execute('CREATE INDEX IF NOT EXISTS idx_issues_indexer_az ON issues(publication COLLATE NOCASE,title COLLATE NOCASE,id)')
         c.execute("CREATE INDEX IF NOT EXISTS idx_issues_saved ON issues(publication_id) WHERE local_path<>''")
+        # Keep collection summaries away from large extracted issue bodies. These
+        # additive metadata indexes are safe on both new and existing databases.
+        c.execute("CREATE INDEX IF NOT EXISTS idx_issues_insights ON issues(publication_id,local_path,size,rights,source_id)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_issues_insights_job ON issues(id,source_id,publication_id,publication)")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_issues_overview ON issues(publication_id,date DESC,id DESC,publication,title,cover,local_path,size,free,catalog_only,rights,source_id,url)")
         c.execute("CREATE INDEX IF NOT EXISTS idx_jobs_active ON jobs(id) WHERE history_hidden=0 AND status IN ('queued','downloading','processing')")
         c.execute("CREATE INDEX IF NOT EXISTS idx_jobs_recent_failed ON jobs(created DESC,id DESC) WHERE history_hidden=0 AND status='failed'")
         c.execute("CREATE INDEX IF NOT EXISTS idx_sources_work ON sources(status,id) WHERE status IN ('Scanning','Queued')")
@@ -1566,9 +1571,12 @@ def library_title_summaries(query='', include_covers=True):
     needle = query.strip()
     match = ("instr(lower(i.publication || ' ' || i.title || ' ' || i.date || ' ' || "
              "i.description || ' ' || i.body),lower(?))>0") if needle else '1'
+    # Text search deliberately includes extracted body text. Only the default
+    # metadata-only overview can use a covering index.
+    access = ' INDEXED BY idx_issues_overview' if not needle else ''
     rows = sql(f"""SELECT i.id,i.publication_id,i.publication,i.title,i.date,i.size,
                               i.cover,{match} AS matched
-                       FROM issues i WHERE i.local_path<>'' ORDER BY i.date DESC,i.id DESC""",
+                       FROM issues i{access} WHERE i.local_path<>'' ORDER BY i.date DESC,i.id DESC""",
                (needle,) if needle else ())
     groups, saved_rows = {}, {}
     saved_bytes = 0
@@ -1646,10 +1654,10 @@ def missing_catalog_snapshot(_revision, catalog_keys):
         c.row_factory=sqlite3.Row
         c.execute('BEGIN')
         rows=c.execute("""WITH selected AS (SELECT value AS id FROM json_each(?)),
-            known AS (SELECT DISTINCT publication_id FROM issues WHERE source_id IN selected AND publication_id IS NOT NULL)
+            known AS (SELECT DISTINCT publication_id FROM issues INDEXED BY idx_issues_insights WHERE source_id IN selected AND publication_id IS NOT NULL)
             SELECT i.id,i.publication_id,i.publication,i.title,i.date,i.catalog_only,
                    i.source_id IN selected AS listed, coalesce(i.local_path,'')<>'' AS saved
-            FROM issues i WHERE i.publication_id IN known
+            FROM issues i INDEXED BY idx_issues_overview WHERE i.publication_id IN known
               AND (i.source_id IN selected OR coalesce(i.local_path,'')<>'')
             ORDER BY saved DESC,i.catalog_only ASC,i.date DESC,i.id DESC""",(json.dumps(source_ids),)).fetchall()
     groups={}
@@ -2054,7 +2062,7 @@ def build_discover_titles(q,titles_only,source_id,include_remote_art=True):
     match = set(search(q, 'discover')) if query and not titles_only else None
     sql_query = """SELECT i.id,i.publication_id,i.publication,i.date,i.cover,i.local_path,i.size,
                    i.free,i.catalog_only,i.rights,i.source_id,i.url,s.category,s.url AS source_url,s.kind AS source_kind
-                   FROM issues i LEFT JOIN sources s ON s.id=i.source_id
+                   FROM issues i INDEXED BY idx_issues_overview LEFT JOIN sources s ON s.id=i.source_id
                    WHERE (i.rights='' OR i.local_path<>'')"""
     if source_id is not None:
         sql_query += ' AND i.source_id=?'

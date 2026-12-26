@@ -89,7 +89,7 @@ def snapshot(data, sql, *, now=None):
     mags = sql(f"""SELECT s.id AS source_id,s.name AS source,CASE WHEN s.id IS NULL THEN i.publication_id END AS title_id,
                            CASE WHEN s.id IS NULL THEN NULLIF(TRIM(i.publication),'') END AS group_title,j.status,j.retry_state,
                            COUNT(*) AS n30,SUM(j.created>=?) AS n7
-                      FROM jobs j LEFT JOIN issues i ON i.id=j.issue_id
+                      FROM jobs j LEFT JOIN issues i INDEXED BY idx_issues_insights_job ON i.id=j.issue_id
                                   LEFT JOIN sources s ON s.id=i.source_id
                      WHERE j.created BETWEEN ? AND ? AND j.status IN {TERMINAL}
                      GROUP BY s.id,s.name,title_id,group_title,j.status,j.retry_state""",
