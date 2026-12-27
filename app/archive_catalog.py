@@ -54,6 +54,11 @@ WTFDA_INDEX = 'https://wtfda.org/vud-archive/'
 EXTERNAL_SOURCE_URLS = {
     key: VINTAGE_APPLE[key][1] for key in ('vintageapple-macworld', 'vintageapple-macuser', 'vintageapple-pcworld')
 }
+USMODERNIST = {
+    'usmodernist-architectural-forum': ('https://www.usmodernist.org/index-af.htm', 'AF', ('AF',), '1892-01', '1974-03'),
+    'usmodernist-progressive-architecture': ('https://www.usmodernist.org/index-pa.htm', 'PA', ('PP', 'PA'), '1920-06', '1995-12'),
+}
+EXTERNAL_SOURCE_URLS.update({item: value[0] for item, value in USMODERNIST.items()})
 
 
 def external_pdf_key(item, title, stamp, page, pdf):
@@ -65,6 +70,15 @@ def external_pdf_key(item, title, stamp, page, pdf):
     parts = urlsplit(pdf)
     if parts.scheme != 'https':
         raise ValueError('Invalid external archive scheme')
+    if item in USMODERNIST:
+        index_url, folder, prefixes, first, last = USMODERNIST[item]
+        match = re.fullmatch(r'/' + folder + r'/(' + '|'.join(prefixes) + r')-(\d{4})-(0[1-9]|1[0-2])(?:-([A-Za-z0-9]+))?\.pdf', parts.path, re.I)
+        if (page != index_url or parts.netloc != 'www.usmodernist.org' or parts.query
+                or not match or stamp != match[2] + '-' + match[3]
+                or not first <= stamp <= last or (match[4] or '').lower() in {'index', 'details', 's', 'x'} and folder == 'AF'
+                or (match[4] or '').lower() == 'details'):
+            raise ValueError('Invalid USModernist full-issue PDF')
+        return parts.path.casefold()
     if item in VINTAGE_APPLE:
         folder, index_url, name = VINTAGE_APPLE[item]
         if page != index_url or parts.netloc != 'vintageapple.org' or parts.query:
@@ -240,7 +254,7 @@ def index(manifest):
                 mirror_urls.append(pdf)
                 rows.append((f'Issue #{number}', stamp, pdf, page))
         if 'external_pdfs' in source:
-            if not isinstance(source['external_pdfs'], list) or item not in (*VINTAGE_APPLE, CVG_ITEM, WTFDA_ITEM):
+            if not isinstance(source['external_pdfs'], list) or item not in (*VINTAGE_APPLE, *USMODERNIST, CVG_ITEM, WTFDA_ITEM):
                 raise ValueError('Invalid external magazine archive')
             if item == CVG_ITEM:
                 existing = {int(m[1]) for title, *_ in rows if (m := re.fullmatch(r'Issue #(\d+)', title))}
@@ -274,4 +288,6 @@ def index(manifest):
     return items
 
 
-ENTRIES = index(json.loads(Path(__file__).with_name('archive_catalog.json').read_text(encoding='utf-8')))
+ENTRIES = index(json.loads(Path(__file__).with_name('archive_catalog.json').read_text(encoding='utf-8')) +
+                json.loads(Path(__file__).with_name('usmodernist_archive.json').read_text(encoding='utf-8')))
+

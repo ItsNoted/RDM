@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 APP = HERE.parent / "app"
 MANIFESTS = (
     ("archive_catalog.json", "Magazine", None),
+    ("usmodernist_archive.json", "Magazine", None),
     ("bundled_historical_magazines.json", "Magazine", "entries"),
     ("source_catalog.json", "Magazine", None),
     ("source_catalog_field_stream.json", "Magazine", "entries"),
@@ -85,7 +86,7 @@ def manifest_rows():
             issues = data.get("issues")
             low = year(data.get("run_year"))
             high = year(data.get("latest_issue_year"))
-            if filename == "archive_catalog.json" and data.get("external_pdfs"):
+            if filename in ("archive_catalog.json", "usmodernist_archive.json") and data.get("external_pdfs"):
                 archive = archives[name]
                 issues = archive["rows"]
                 years = sorted(y for _, stamp, *_ in issues if (y := year(stamp)))
@@ -245,3 +246,4 @@ if __name__ == "__main__":
     if len(sys.argv) not in (2, 3):
         raise SystemExit("Usage: build.py OUTPUT_DIRECTORY [PUBLISHED_FEED_DIRECTORY]")
     build(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None)
+
