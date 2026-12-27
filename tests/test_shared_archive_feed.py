@@ -172,6 +172,43 @@ class TestSharedArchiveFeed(unittest.TestCase):
                 catalog_feed.validate(json.dumps(self.payload).encode(),
                                       source_categories.LABELS, self.now, 5)
 
+    def test_modern_feed_expands_capacity_without_weakening_existing_schema(self):
+        from tempfile import TemporaryDirectory
+        self.payload['schema_version'] = 6
+        prototype = self.payload['entries'][0]
+        self.payload['entries'] = []
+        for n in range(4):
+            e = deepcopy(prototype)
+            e['name'] = f'Modern fixture {n}'
+            e['item'] = f'modern-fixture-{n}'
+            e['issues'] = [[f'Issue #{k}', '2025-01', e['item'], f'issue-{k}.pdf']
+                           for k in range(1, 1801)]
+            e['specials'] = []
+            self.payload['entries'].append(e)
+        blob = json.dumps(self.payload).encode()
+        _, records = catalog_feed.validate(blob, source_categories.LABELS, self.now, 6)
+        self.assertEqual(sum(r['issue_count'] for r in records), 7200)
+        older = deepcopy(self.payload)
+        older['schema_version'] = 5
+        with self.assertRaisesRegex(ValueError, 'issue budget'):
+            catalog_feed.validate(json.dumps(older).encode(), source_categories.LABELS, self.now, 5)
+        invalid = deepcopy(self.payload)
+        invalid['entries'][0]['issues'][0][3] = 'file.pdf#bad'
+        with self.assertRaises(ValueError):
+            catalog_feed.validate(json.dumps(invalid).encode(), source_categories.LABELS, self.now, 6)
+        @contextmanager
+        def fetch(url, **kwargs):
+            self.assertEqual(url, catalog_feed.URL_V6)
+            response = Response(self.payload)
+            response.url = url
+            yield response
+        with TemporaryDirectory() as folder:
+            cache = catalog_feed.CatalogFeed(Path(folder)/'v6.json', source_categories.LABELS,
+                                            fetch, clock=lambda: self.now, version=6)
+            self.assertEqual(cache.max_bytes, catalog_feed.MAX_BYTES_V6)
+            self.assertEqual(cache.refresh(), 'updated')
+            self.assertEqual(sum(r['issue_count'] for r in cache.items()), 7200)
+
     def test_manual_refresh_and_application_catalog_include_additional_feed(self):
         from tempfile import TemporaryDirectory
         from unittest.mock import Mock, patch
@@ -195,7 +232,7 @@ class TestSharedArchiveFeed(unittest.TestCase):
                                             fetch, clock=lambda: self.now, version=5)
             with patch.multiple(m, catalog_updates=empty, curated_updates=empty,
                                 archive_updates=empty, extended_archive_updates=empty,
-                                additional_archive_updates=cache), patch.object(m.archive_catalog,'ENTRIES',{}):
+                                additional_archive_updates=cache, modern_archive_updates=empty), patch.object(m.archive_catalog,'ENTRIES',{}):
                 self.assertFalse(m.indexed_archives())
                 self.assertEqual(m.check_source_catalog()['result'],'updated')
                 rows=m.indexed_archives()

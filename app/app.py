@@ -1056,9 +1056,10 @@ curated_updates=catalog_feed.CatalogFeed(DATA/'source-catalog-feed-v2.json',sour
 archive_updates=catalog_feed.CatalogFeed(DATA/'shared-archive-feed.json',source_categories.LABELS,fetch,version=3)
 extended_archive_updates=catalog_feed.CatalogFeed(DATA/'extended-archive-feed.json',source_categories.LABELS,fetch,version=4)
 additional_archive_updates=catalog_feed.CatalogFeed(DATA/'additional-archive-feed.json',source_categories.LABELS,fetch,version=5)
+modern_archive_updates=catalog_feed.CatalogFeed(DATA/'modern-archive-feed.json',source_categories.LABELS,fetch,version=6)
 
 def archive_catalog_feeds():
-    return archive_updates, extended_archive_updates, additional_archive_updates
+    return archive_updates, extended_archive_updates, additional_archive_updates, modern_archive_updates
 BUNDLED_HISTORICAL = catalog_feed.load_bundled_historical(
     BASE/'bundled_historical_magazines.json',source_categories.LABELS,datetime.now(timezone.utc).timestamp())
 BUNDLED_NAMES={catalog_feed.name_key(x['name']) for x in (*SOURCE_PACK,FIELD_STREAM_SOURCE,*BUNDLED_HISTORICAL.values(),la84_soccer.listing())}
