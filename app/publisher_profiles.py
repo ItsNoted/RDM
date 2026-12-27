@@ -91,6 +91,8 @@ def name_and_date(p,path,label,context,date_fn,hint=''):
             parts=m.groupdict(default='')
             if p.get('title_uses_label'):parts['label']=label
             if p.get('label_as_month'):parts['mon']=label[:3]
+            if p.get('label_year_from_context') and re.fullmatch(r'20\d{2}', context):
+                parts['year']=context
             if parts.get('short_year') and p.get('short_year_base'):
                 parts['year']=int(parts['short_year'])+int(p['short_year_base'])
             if parts.get('mon'):

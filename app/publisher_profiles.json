@@ -846,7 +846,10 @@
     "label": "^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$",
     "title_pattern": "/uploads/(?P<year>\\d{4})/",
     "title_template": "{month_name} {year}",
-    "label_as_month": true
+    "label_as_month": true,
+    "nested": "/(?:newsletters/)?(?:20(?:0[7-9]|[1-9]\\d))-newsletters(?:-2)?/",
+    "max_pages": 36,
+    "label_year_from_context": true
   },
   {
     "name": "Radio Controlled Soaring Digest",

@@ -59,3 +59,12 @@ class ProfileTests(unittest.TestCase):
             """)
         fetch.assert_not_called()
         self.assertEqual([row[2] for row in rows], ["1911-02", "1918-04-03"])
+
+    def test_turning_journal_rollover_follows_linked_year_and_uses_archive_year(self):
+        url = "https://montgomerycountywoodturners.org/newsletters/"
+        archive = "https://montgomerycountywoodturners.org/2026-newsletters/"
+        rows, fetch = self.parse(url, '<a href="/2026-newsletters/">2026</a><a href="/members/">Members only</a>',
+            (archive, '<a href="/wp-content/uploads/2027/01/December-2026.pdf">Dec</a>'
+                      '<a href="https://example.com/2026-12.pdf">Dec</a>'))
+        fetch.assert_called_once_with(archive)
+        self.assertEqual([r[2] for r in rows], ["December 2026"])

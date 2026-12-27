@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: magazine and ebook discovery without the retired format.
+# Release checkpoint: repair yearly publisher archive and retire two inaccessible sources.
 
 on:
   workflow_dispatch:

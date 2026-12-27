@@ -24,7 +24,7 @@ class TestMDM(unittest.TestCase):
     def test_fresh_install_and_opt_in_source_pack(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(m, 'DB', Path(tmp)/'fresh.sqlite3'), patch.object(m, 'DATA', Path(tmp)):
             m.init()
-            self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],24)
+            self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],sum(x['starter'] for x in m.SOURCE_PACK))
             configured = m.sql('SELECT name,kind,enabled FROM sources')
             self.assertEqual({r['kind'] for r in configured},
                              {'web','raspberrypi','publisher','publisher_nested'})
@@ -38,7 +38,7 @@ class TestMDM(unittest.TestCase):
             original=m.sql('SELECT id,url FROM sources ORDER BY id LIMIT 1',one=True)
             m.sql('UPDATE sources SET enabled=0 WHERE id=?',(original['id'],))
             added=m.add_source_pack()
-            self.assertEqual((added['added'],added['total']),(len(m.SOURCE_PACK)-24,len(m.SOURCE_PACK)))
+            self.assertEqual((added['added'],added['total']),(len(m.SOURCE_PACK)-sum(x['starter'] for x in m.SOURCE_PACK),len(m.SOURCE_PACK)))
             self.assertGreater(added['queued'],0)
             self.assertEqual(m.sql("SELECT COUNT(*) AS n FROM sources WHERE initial_scan_pending=1 AND status='Queued'",one=True)['n'],added['queued'])
             self.assertEqual(m.add_source_pack(),dict(added=0,queued=0,total=len(m.SOURCE_PACK)))
@@ -109,7 +109,7 @@ class TestMDM(unittest.TestCase):
             items=m.source_catalog()['items']
             self.assertTrue(all(x['description'] and x['checked_on'] and x['issue_count']>0 for x in items))
             available=[x for x in items if not x['configured_id']]
-            self.assertEqual(len(available),len(m.SOURCE_PACK)-24+1+len(m.archive_catalog.ENTRIES)+len(m.BUNDLED_HISTORICAL)+2)
+            self.assertEqual(len(available),len(m.SOURCE_PACK)-sum(x['starter'] for x in m.SOURCE_PACK)+1+len(m.archive_catalog.ENTRIES)+len(m.BUNDLED_HISTORICAL)+2)
             self.assertEqual(sum(row["name"]=="Field & Stream" for row in available),1)
             self.assertEqual({x['name']:x['issue_count'] for x in available if x['url'] in m.BUNDLED_HISTORICAL},
                              {'The Liberator':78,'New Masses':55})
