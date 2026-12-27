@@ -59,6 +59,14 @@ USMODERNIST = {
     'usmodernist-progressive-architecture': ('https://www.usmodernist.org/index-pa.htm', 'PA', ('PP', 'PA'), '1920-06', '1995-12'),
 }
 EXTERNAL_SOURCE_URLS.update({item: value[0] for item, value in USMODERNIST.items()})
+ECOLOGIST_ITEM = 'resurgence-ecologist'
+ECOLOGIST_INDEX = 'https://www.resurgence.org/magazine/ecologist/issues1970-1979.html'
+ECOLOGIST_PAGES = {
+    '1970-1979': (1970, 1979), '1980-1989': (1980, 1989),
+    '1990-1999': (1990, 1999), '2000-2012': (2000, 2012),
+}
+EXTERNAL_SOURCE_URLS[ECOLOGIST_ITEM] = ECOLOGIST_INDEX
+
 
 
 def external_pdf_key(item, title, stamp, page, pdf):
@@ -70,6 +78,15 @@ def external_pdf_key(item, title, stamp, page, pdf):
     parts = urlsplit(pdf)
     if parts.scheme != 'https':
         raise ValueError('Invalid external archive scheme')
+    if item == ECOLOGIST_ITEM:
+        issue = re.fullmatch(r'isid=(\d{4}-(?:0[1-9]|1[0-2]))&serial=ecologist', parts.query)
+        page_match = re.fullmatch(r'https://www\.resurgence\.org/magazine/ecologist/issues(\d{4}-\d{4})\.html', page)
+        limits = ECOLOGIST_PAGES.get(page_match[1]) if page_match else None
+        if (parts.netloc != 'www.resurgence.org' or parts.path != '/download.cgi'
+                or not issue or issue[1] != stamp or not '1970-07' <= stamp <= '2009-06'
+                or not limits or not limits[0] <= int(stamp[:4]) <= limits[1]):
+            raise ValueError('Invalid Ecologist full-issue archive URL')
+        return stamp
     if item in USMODERNIST:
         index_url, folder, prefixes, first, last = USMODERNIST[item]
         match = re.fullmatch(r'/' + folder + r'/(' + '|'.join(prefixes) + r')-(\d{4})-(0[1-9]|1[0-2])(?:-([A-Za-z0-9]+))?\.pdf', parts.path, re.I)
@@ -254,7 +271,7 @@ def index(manifest):
                 mirror_urls.append(pdf)
                 rows.append((f'Issue #{number}', stamp, pdf, page))
         if 'external_pdfs' in source:
-            if not isinstance(source['external_pdfs'], list) or item not in (*VINTAGE_APPLE, *USMODERNIST, CVG_ITEM, WTFDA_ITEM):
+            if not isinstance(source['external_pdfs'], list) or item not in (*VINTAGE_APPLE, *USMODERNIST, ECOLOGIST_ITEM, CVG_ITEM, WTFDA_ITEM):
                 raise ValueError('Invalid external magazine archive')
             if item == CVG_ITEM:
                 existing = {int(m[1]) for title, *_ in rows if (m := re.fullmatch(r'Issue #(\d+)', title))}
@@ -289,5 +306,6 @@ def index(manifest):
 
 
 ENTRIES = index(json.loads(Path(__file__).with_name('archive_catalog.json').read_text(encoding='utf-8')) +
-                json.loads(Path(__file__).with_name('usmodernist_archive.json').read_text(encoding='utf-8')))
+                json.loads(Path(__file__).with_name('usmodernist_archive.json').read_text(encoding='utf-8')) +
+                json.loads(Path(__file__).with_name('ecologist_archive.json').read_text(encoding='utf-8')))
 

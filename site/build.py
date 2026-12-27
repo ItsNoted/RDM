@@ -14,6 +14,7 @@ APP = HERE.parent / "app"
 MANIFESTS = (
     ("archive_catalog.json", "Magazine", None),
     ("usmodernist_archive.json", "Magazine", None),
+    ("ecologist_archive.json", "Magazine", None),
     ("bundled_historical_magazines.json", "Magazine", "entries"),
     ("source_catalog.json", "Magazine", None),
     ("source_catalog_field_stream.json", "Magazine", "entries"),
@@ -86,7 +87,7 @@ def manifest_rows():
             issues = data.get("issues")
             low = year(data.get("run_year"))
             high = year(data.get("latest_issue_year"))
-            if filename in ("archive_catalog.json", "usmodernist_archive.json") and data.get("external_pdfs"):
+            if filename in ("archive_catalog.json", "usmodernist_archive.json", "ecologist_archive.json") and data.get("external_pdfs"):
                 archive = archives[name]
                 issues = archive["rows"]
                 years = sorted(y for _, stamp, *_ in issues if (y := year(stamp)))
