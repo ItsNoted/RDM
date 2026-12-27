@@ -15,7 +15,7 @@ See [the Computer Entertainer attribution](computer-entertainer-cover.md) for th
 The magazine grid uses small, original typographic catalog art when no issue cover
 is available or when every supplied image fails to load. This is not publisher
 artwork. It adds no external requests, and a working real cover always takes
-precedence. The compact list and the comics catalog are unchanged.
+precedence. The compact list is unchanged.
 
 ## CQ Amateur Radio
 

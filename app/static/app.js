@@ -1,6 +1,5 @@
-// Extend shared navigation without overwriting the existing magazine/comic layouts.
+// Extend shared navigation without overwriting the existing magazine layouts.
 (()=>{if(window.__rdmBookNav)return;window.__rdmBookNav=true;
- if(window.RdmDiscover?.overview){const old=RdmDiscover.overview;RdmDiscover.overview=(...a)=>old(...a).replace('>Comics</a></nav>','>Comics</a><a href="/discover/books">Books</a></nav>');}
  if(window.RdmLibraryShell?.header){const old=RdmLibraryShell.header;RdmLibraryShell.header=(active,section,...rest)=>{const html=old(active,section,...rest);return section==='sources'?html:html.replace('</nav>','<a href="/library/books"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M5 4h4l3 2 3-2h4v15h-4l-3 2-3-2H5zM12 6v15"/></svg><span>Books</span></a></nav>');};}
 })();
 const $=s=>document.querySelector(s), e=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -600,7 +599,6 @@ function discoverTitleRow(items,category){
  const saved=items.filter(i=>i.downloaded).length, dest=base+'/'+Number(first.publication_id);
  return '<article role="listitem" class="discover-title-row"><a tabindex="-1" aria-hidden="true" href="'+dest+'">'+discoverArt(items,true)+'</a><div class="discover-title-text"><a href="'+dest+'">'+e(first.publication)+'</a><span>'+(publicOverview?'':'<span class="discover-category">'+e(category||'General Collections')+'</span> · ')+items.length+' '+(items.length===1?'issue':'issues')+(saved?' · '+saved+' saved':'')+'</span></div><a class="discover-browse" href="'+dest+'" aria-label="'+e('Browse issues of '+first.publication)+'">'+pubIcon('read')+'<span>Browse</span></a></article>';
 }
-function comicTabs(a,b,label,count){return '<nav class="comic-tabs" aria-label="'+label+'"><a href="'+a+'" aria-current="page">Magazines</a><a href="'+b+'">Comics'+(count?' ('+Number(count)+')':'')+'</a>'+(['/discover','/library'].includes(a)?'<a href="'+a+'/books">Books</a>':'')+'</nav>'}
 const welcomePreviewKey='rdm-start-guide-preview';
 let welcomePreview=new URLSearchParams(location.search).get('guide')==='1',guideDismissed=false;
 try{
@@ -688,15 +686,14 @@ function publicDomainOverview(){
 function groupView(){if(publicOverview)return publicDomainOverview();if(root==='discover'&&!id)return discoverOverview();const p=data.publications.find(x=>x.id===id);if(id&&!p)return empty('Publication not found.');if(root==='library')return libraryView(p);if(id)return publicationView(p);return (id?`<p class="back"><a href="${base}">← All ${root==='library'?'library titles':'magazines'}</a></p>`:'')+heading(root==='library'?'YOUR COLLECTION':'THE READING ROOM',id?p.name:root==='library'?'My library':root==='public-domain'?'Public domain':'Discover magazines',id?'Browse individual issues of this publication.':'Browse by publication. Select a cover to see its issues.',id&&root!=='library'?'<button class="primary" id="titleBulk" onclick="bulk(this)">↓ Download All</button>':root==='public-domain'&&!id?link('/public-domain/search','Search archives','primary'):id?'':link('/admin/sources','Manage sources'))+`<div class="stats" id="stats"></div><div class="toolbar"><input class="search" id="search" placeholder="Search titles, issues or PDF contents…" value="${e(query)}">${root==='public-domain'?`<select id="decade"><option value="">All decades</option>${Array.from(new Set(data.issues.filter(i=>i.rights&&i.date).map(i=>Math.floor(Number(i.date.slice(0,4))/10)*10))).filter(Number.isFinite).sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}s</option>`).join('')}</select>`:''}<select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div><h2 id="resultTitle"></h2><div id="gaps"></div><div id="cards" class="grid"></div>`}
 function removeDownloadControl(j,kind){
  const n=Number(j.id), label=e('Remove '+(j.title||kind+' download')+' from the download queue');
- return `<button type="button" class="queue-remove" data-transfer="${kind==='comic'?'comic-':''}cancel-${n}" aria-label="${label}" title="Remove from queue" onclick="removeDownload('${kind}',${n},this)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7"/></svg></button>`;
+ return `<button type="button" class="queue-remove" data-transfer="cancel-${n}" aria-label="${label}" title="Remove from queue" onclick="removeDownload('${kind}',${n},this)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7"/></svg></button>`;
 }
 async function removeDownload(kind,id,button){
  if(button.disabled)return;
  button.disabled=true;
  try{
-  const path=kind==='comic'?'/comics/transfers/':'/jobs/';
+  const path='/jobs/';
   const result=await api(path+id+'/cancel','POST');
-  if(kind==='comic')await pollComics();
   await refresh();
   toast(result.cleanup_failed?'Removed from queue. The incomplete file could not be removed.':result.active_stopping?'Download is stopping.':'Removed from queue.');
  }catch(err){toast(err.message)}
@@ -734,8 +731,7 @@ function stopMagazineProgress(){
 }
 function paintMagazineSpeed(){
  const speed=$('[data-download-aggregate-speed]');
- if(speed)speed.textContent=fmt((data.active_jobs||[]).filter(active).reduce((n,j)=>n+(j.speed||0),0)
-  +comicJobs.filter(active).reduce((n,j)=>n+(j.speed||0),0))+'/s';
+ if(speed)speed.textContent=fmt((data.active_jobs||[]).filter(active).reduce((n,j)=>n+(j.speed||0),0))+'/s';
 }
 function syncMagazineProgress(){
  if(root!=='downloads'||document.hidden||signingIn||!data.jobs.some(j=>j.status==='downloading'&&!j.stopping)){
@@ -795,7 +791,7 @@ async function retryFailedHistory(){
  const button=document.querySelector(selector);if(button)button.disabled=true;
  try{
   const result=await api('/jobs/retry-failed','POST');
-  await pollComics();await refresh();
+  await refresh();
   toast(result.queued ? result.queued+' failed downloads queued again.' : 'No eligible failed downloads to retry.');
  }catch(err){toast(err.message)}
  finally{historyPending.delete('retry');const button=document.querySelector(selector);if(button)button.disabled=false}
@@ -807,7 +803,7 @@ async function retryInterruptedHistory(){
  const button=document.querySelector(selector);if(button)button.disabled=true;
  try{
   const result=await api('/jobs/retry-interrupted','POST');
-  await pollComics();await refresh();
+  await refresh();
   toast(result.queued ? result.queued+' interrupted downloads queued again.' : 'No eligible interrupted downloads to retry.');
  }catch(err){toast(err.message)}
  finally{historyPending.delete('retry-interrupted');const b=document.querySelector(selector);if(b)b.disabled=false}
@@ -821,7 +817,7 @@ async function clearHistory(kind){
  if(button)button.disabled=true;
  try{
   const result=await api('/jobs/'+action,'POST');
-  await pollComics();await refresh();
+  await refresh();
   const label=kind==='history'?'Download history':'Failed downloads';
   toast(result.cleared ? label+' cleared. Files kept.' : 'No matching entries to clear.');
  }catch(err){toast(err.message)}
@@ -836,59 +832,24 @@ function stopQueueControl(count,stopping){
  return '<button type="button" class="transfer-clear queue-stop" data-transfer="stop-queue" onclick="stopAndClearQueue()" '+(!count||queueStopPending?'disabled':'')+'>'+(queueStopPending||(!count&&stopping)?'Stopping…':'Stop and clear queue')+'</button>';
 }
 async function stopAndClearQueue(){
- if(queueStopPending||!confirm('Stop current and queued magazine and comic downloads? Incomplete files will be removed as they stop. Finished downloads and history will be kept.'))return;
+ if(queueStopPending||!confirm('Stop current and queued magazine downloads? Incomplete files will be removed as they stop. Finished downloads and history will be kept.'))return;
  queueStopPending=true;
  downloadsView($('#content'));
  try{
   const result=await api('/jobs/stop-and-clear','POST');
   toast(result.cleanup_failed?'Queue cleared. Some incomplete files could not be removed.':result.active_stopping?'Queued items cleared. Active downloads are stopping.':result.stopped?'Queue cleared.':'No downloads were queued or running.');
   // Do not reuse a queue snapshot started before the server accepted Stop.
-  await Promise.allSettled([refreshing,comicRequest].filter(Boolean));
-  await Promise.allSettled([pollComics(),refresh()]);
+  await Promise.allSettled([refreshing].filter(Boolean));
+  await Promise.allSettled([refresh()]);
  }catch(err){toast(err.message)}
  finally{queueStopPending=false;downloadsView($('#content'))}
 }
-let comicJobs=[],comicPolling=false,comicTimer,comicRequest=null;
-function comicDownloadRow(j){
- const labels={queued:'Queued',downloading:'Downloading',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'};
- const number=Number(j.number), n=Number(j.id);
- const title=e(j.title), progress=j.status==='downloading'&&!j.stopping;
- const max=Number(j.total), pages=Number(j.pages), known=Number.isFinite(max)&&max>0;
- const meter=progress?'<progress aria-label="Comic download progress" '+(known?'max="'+max+'" value="'+Math.max(0,Math.min(max,pages||0))+'"':'')+'></progress>':'';
- const link='/discover/comics/'+encodeURIComponent(j.slug||'pepper-and-carrot');
- const series=e(j.series||'Pepper & Carrot'), format=e(j.format||'CBZ'), issue=Number(j.issue_number||number);
- const action=j.stopping?'':active(j)?removeDownloadControl(j,'comic'):j.status==='complete'?'<a href="/library/comics/'+number+'/read" data-transfer="comic-read-'+n+'">Read</a>':['failed','interrupted'].includes(j.status)?'<button type="button" data-transfer="comic-retry-'+n+'" onclick="retryComic('+number+',this)">Retry</button>':'';
- return '<li class="transfer-row'+(progress?' transfer-running':'')+'"><div class="transfer-issue"><a href="'+link+'">'+series+' · '+title+'</a><div class="transfer-meta">Comic · '+format+' · Issue #'+issue+'</div></div><div class="transfer-state"><span class="transfer-status '+(progress?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(j.stopping?'Stopping…':labels[j.status]||j.status)+'</span>'+(known&&!j.stopping?'<span class="transfer-size">'+pages+' / '+max+' pages</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
-}
-async function retryComic(number,button){
- button.disabled=true;
- try{await api('/comics/issues/'+number+'/save','POST');await pollComics();toast('Comic queued');}
- catch(err){toast(err.message);}
- finally{button.disabled=false;}
-}
-async function pollComics(){
- if(comicPolling||document.hidden)return;
- clearTimeout(comicTimer);comicPolling=true;
- try{
-  const jobs=await (comicRequest=api('/comics/transfers'));
-  const changed=JSON.stringify(jobs)!==JSON.stringify(comicJobs);
-  comicJobs=jobs;
-  if(ready)updateBadges(data);
-  if(changed&&ready&&section==='downloads'&&!id)downloadsView($('#content'));
- }catch(err){/* Magazine downloads remain usable if comic tracking is unavailable. */}
- finally{comicPolling=false;comicRequest=null;comicTimer=setTimeout(pollComics,comicJobs.some(active)?1500:3500);}
-}
-if(section==='downloads'&&!id){
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollComics();});
- setTimeout(pollComics,0);
-}
 function downloadsView(c){
- const comics=comicJobs.map(j=>({...j,comic:true}));
  const stamp=j=>typeof j.created==='number'?j.created*1000:Date.parse(String(j.created||'').replace(' ','T')+'Z')||0;
- const a=[...data.jobs,...comics].filter(active).sort((x,y)=>Number(x.status==='queued')-Number(y.status==='queued')||stamp(x)-stamp(y)||x.id-y.id), h=[...data.jobs,...comics].filter(j=>!active(j)).sort((x,y)=>stamp(y)-stamp(x)||y.id-x.id);
+ const a=data.jobs.filter(active).sort((x,y)=>Number(x.status==='queued')-Number(y.status==='queued')||stamp(x)-stamp(y)||x.id-y.id), h=data.jobs.filter(j=>!active(j)).sort((x,y)=>stamp(y)-stamp(x)||y.id-x.id);
  const stopping=a.filter(j=>j.stopping).length;
  const focus=c.contains(document.activeElement)?document.activeElement.dataset.transfer:null;
- const block=(label,rows,emptyText,controls='')=>'<section class="transfer-section"><div class="transfer-section-head"><h2>'+label+' <span>'+rows.length+'</span></h2>'+controls+'</div>'+(rows.length?'<ul class="transfer-list">'+rows.map(j=>j.comic?comicDownloadRow(j):downloadRow(j)).join('')+'</ul>':'<p class="transfer-empty">'+emptyText+'</p>')+'</section>';
+ const block=(label,rows,emptyText,controls='')=>'<section class="transfer-section"><div class="transfer-section-head"><h2>'+label+' <span>'+rows.length+'</span></h2>'+controls+'</div>'+(rows.length?'<ul class="transfer-list">'+rows.map(j=>downloadRow(j)).join('')+'</ul>':'<p class="transfer-empty">'+emptyText+'</p>')+'</section>';
  const insight=(label,value)=>'<div><dt>'+label+'</dt><dd'+(label==='Speed'?' data-download-aggregate-speed':'')+'>'+e(value)+'</dd></div>';
  const item=id&&data.jobs.find(j=>j.id===id);
  const stats=insight('Active',a.filter(j=>j.status!=='queued').length)+insight('Queued',a.filter(j=>j.status==='queued').length)+insight('Speed',fmt(a.reduce((s,j)=>s+(j.speed||0),0))+'/s');
@@ -976,16 +937,12 @@ function catalogOverviewTotals(items){
  }
  return {issues,titles:titleKeys.size,unknown,partial};
 }
-function catalogOverviewSummary(items, comicTitles, official){
+function catalogOverviewSummary(items, official){
  const {issues,titles,unknown,partial}=catalogOverviewTotals(items);
- const different=!!official&&(titles!==official.magazines||comicTitles!==official.comics);
- const magazineTitles=official?.magazines??titles;
- comicTitles=official?.comics??comicTitles;
- const combined=Number.isSafeInteger(comicTitles)&&comicTitles>=0;
+ const different=!!official&&titles!==official.magazines;
+ const listed=official?.magazines??titles;
  const issueText='<strong>'+issues.toLocaleString()+'</strong> '+(unknown?'known ':'')+(different?'local ':'')+'magazine '+(issues===1?'issue':'issues');
- const listed=combined?magazineTitles+comicTitles:magazineTitles;
- const titleText='<strong>'+listed.toLocaleString()+'</strong> '+(different?'official catalog ':'listed ')+(combined?'':'magazine ')+(listed===1?'title':'titles')+
-  (combined?' ('+magazineTitles.toLocaleString()+' '+(magazineTitles===1?'magazine':'magazines')+' and '+comicTitles.toLocaleString()+' '+(comicTitles===1?'comic':'comics')+')':'');
+ const titleText='<strong>'+listed.toLocaleString()+'</strong> '+(different?'official catalog ':'listed ')+'magazine '+(listed===1?'title':'titles');
  return issueText+' · '+titleText+(partial?' · Includes issues from shared archives':'');
 }
 async function renderSourceCatalog(c,restore={}){
@@ -1004,7 +961,7 @@ async function renderSourceCatalog(c,restore={}){
     <button type="button" data-catalog-layout="grid">${icon('grid')}<span>Grid</span></button>
     <button type="button" data-catalog-layout="list">${icon('list')}<span>List</span></button>
    </div></div>
-  ${comicTabs('/admin/sources/catalog','/admin/sources/catalog/comics','Source catalog type')}
+
   <div class="source-filter-row" hidden><input class="search" type="search" aria-label="Search source catalog" placeholder="Search sources…">
    <select aria-label="Filter catalog by category"><option value="">All categories</option></select>
    <select aria-label="Filter catalog by status"><option value="">All sources</option><option value="available">Available</option><option value="configured">Added</option><option value="new">New</option><option value="public-domain">Public domain only</option></select>
@@ -1060,11 +1017,11 @@ async function renderSourceCatalog(c,restore={}){
   try{localStorage.setItem('rdm-source-catalog-layout',layout)}catch{}
  });
  try{
-  const {items,feed,latest_batch,comic_titles,listed_counts,deferred_remote}=await api('/sources/catalog?defer_remote=true');
+  const {items,feed,latest_batch,listed_counts,deferred_remote}=await api('/sources/catalog?defer_remote=true');
   if(!page.isConnected)return;
   showUpdate(feed);
   const summary=page.querySelector('#source-catalog-insight');
-  summary.innerHTML=catalogOverviewSummary(items,comic_titles,listed_counts);
+  summary.innerHTML=catalogOverviewSummary(items,listed_counts);
   summary.hidden=false;
   const recency=sourceCatalogRecency;
   const sorted=items.sort(compareCatalogNewest);
@@ -1098,7 +1055,7 @@ async function renderSourceCatalog(c,restore={}){
    const catalogItems=new Map(items.map(item=>[item.key,item]));
    void api('/sources/catalog/enrichment').then(result=>{
     if(!page.isConnected)return;
-    if(result.listed_counts)summary.innerHTML=catalogOverviewSummary(items,comic_titles,result.listed_counts);
+    if(result.listed_counts)summary.innerHTML=catalogOverviewSummary(items,result.listed_counts);
     for(const row of list.children){
      const key=row.dataset.catalogKey,item=catalogItems.get(key),extra=result.covers?.[key];
      if(!item||!extra)continue;
@@ -1297,7 +1254,7 @@ function filesView(){
     '<span>Page '+Number(listed.page)+' of '+Number(listed.pages)+'</span>'+
     (listed.page<listed.pages?'<a class="btn" href="'+e(pageLink(listed.page+1))+'">Next</a>':'')+'</nav>':'';
   return '<div class="storage-page"><div class="storage-header"><div><h1>'+e(pieces.at(-1)||'Files')+'</h1><p>'+count+' saved '+(count===1?'PDF':'PDFs')+'</p></div><a href="/library">My library ↗</a></div>'+
-     '<nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files" aria-current="page">Magazines</a><a href="/files/comics">Comics</a><a href="/files/books">Books</a>'+snapshotTab()+'</nav>'+
+     '<nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files" aria-current="page">Magazines</a><a href="/files/books">Books</a>'+snapshotTab()+'</nav>'+
      '<nav class="storage-crumb" aria-label="File folders"><ol>'+pathLinks+'</ol></nav>'+
      '<form class="files-live-search" role="search"><input class="search" type="search" maxlength="160" aria-label="Search folders and saved magazine files" placeholder="'+(folder?'Search folders and files here…':'Search folders and files…')+'" autocomplete="off"></form><section data-files-browse>'+
      (dirs||rows?'<ul class="storage-list">'+dirs+rows+'</ul>':'<p class="storage-empty">'+(folder?'No downloaded PDFs in this folder.':'No PDFs downloaded yet.')+'</p>')+pager+'</section><section data-files-search-results hidden></section></div>';
@@ -1376,7 +1333,7 @@ body:has(#websnap-reader[open]){overflow:hidden}
 function webSnapshots(c){
  if(!document.body.dataset.webSnapshots){location.replace('/files');return;}
  if(c.querySelector('#websnap'))return;
- c.innerHTML='<div class="storage-page" id="websnap"><div class="storage-header"><div><h1>Web Snapshots</h1><p>Save a public page as one HTML file. Read it offline here.</p></div></div><nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files">Magazines</a><a href="/files/comics">Comics</a><a href="/files/books">Books</a><a href="/files/snapshots" aria-current="page">Web Snapshots</a></nav><form id="websnap-save"><input id="websnap-url" type="url" maxlength="3000" aria-label="Page URL" placeholder="Paste a page URL" autocomplete="off" required><button type="submit">Save page</button></form><section id="websnap-progress" hidden aria-label="Snapshot progress"><div class="snap-head"><div class="snap-sheet" aria-hidden="true"></div><div><span class="snap-kicker">Snapshot progress</span><strong id="websnap-progress-name"></strong><span id="websnap-status" role="status" aria-live="polite" aria-atomic="true"></span></div></div><ol class="snap-stages" aria-label="Capture stages"><li>Capture</li><li>Pack HTML</li><li>Index text</li><li>Ready</li></ol></section><dialog id="websnap-reader" aria-labelledby="websnap-title"><div class="snap-reader-bar"><button class="snap-reader-action" id="websnap-close" type="button" title="Close reader" aria-label="Close reader" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="snap-reader-info"><h2 id="websnap-title"></h2><small id="websnap-reader-host"></small></div><a class="snap-reader-action" id="websnap-download" download="snapshot.html" title="Download HTML" aria-label="Download HTML"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></a></div><p id="websnap-reader-note" hidden>Saved listing only. The embedded book viewer is not available offline.</p><iframe id="websnap-frame" title="Read-only saved page" sandbox="" referrerpolicy="no-referrer"></iframe></dialog><div class="snap-tools"><h2>Saved pages</h2><form class="snap-search" role="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"></circle><path d="m15 15 5 5"/></svg><input type="search" maxlength="180" id="websnap-search" aria-label="Search saved pages" placeholder="Search…"></form></div><p id="websnap-delete-note" class="snap-delete-note" role="status"></p><section id="websnap-results" aria-label="Saved pages"></section></div>';
+ c.innerHTML='<div class="storage-page" id="websnap"><div class="storage-header"><div><h1>Web Snapshots</h1><p>Save a public page as one HTML file. Read it offline here.</p></div></div><nav class="comic-tabs files-format-tabs" aria-label="File type"><a href="/files">Magazines</a><a href="/files/books">Books</a><a href="/files/snapshots" aria-current="page">Web Snapshots</a></nav><form id="websnap-save"><input id="websnap-url" type="url" maxlength="3000" aria-label="Page URL" placeholder="Paste a page URL" autocomplete="off" required><button type="submit">Save page</button></form><section id="websnap-progress" hidden aria-label="Snapshot progress"><div class="snap-head"><div class="snap-sheet" aria-hidden="true"></div><div><span class="snap-kicker">Snapshot progress</span><strong id="websnap-progress-name"></strong><span id="websnap-status" role="status" aria-live="polite" aria-atomic="true"></span></div></div><ol class="snap-stages" aria-label="Capture stages"><li>Capture</li><li>Pack HTML</li><li>Index text</li><li>Ready</li></ol></section><dialog id="websnap-reader" aria-labelledby="websnap-title"><div class="snap-reader-bar"><button class="snap-reader-action" id="websnap-close" type="button" title="Close reader" aria-label="Close reader" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="snap-reader-info"><h2 id="websnap-title"></h2><small id="websnap-reader-host"></small></div><a class="snap-reader-action" id="websnap-download" download="snapshot.html" title="Download HTML" aria-label="Download HTML"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></a></div><p id="websnap-reader-note" hidden>Saved listing only. The embedded book viewer is not available offline.</p><iframe id="websnap-frame" title="Read-only saved page" sandbox="" referrerpolicy="no-referrer"></iframe></dialog><div class="snap-tools"><h2>Saved pages</h2><form class="snap-search" role="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"></circle><path d="m15 15 5 5"/></svg><input type="search" maxlength="180" id="websnap-search" aria-label="Search saved pages" placeholder="Search…"></form></div><p id="websnap-delete-note" class="snap-delete-note" role="status"></p><section id="websnap-results" aria-label="Saved pages"></section></div>';
  const style=document.createElement('style');style.textContent=snapshotProgressStyle;c.querySelector('#websnap').prepend(style);
  const id=x=>c.querySelector('#websnap-'+x), field=id('search'), list=id('results'), status=id('status'), frame=id('frame');let rev=0,timer;
  const reader=id('reader');
@@ -1599,7 +1556,7 @@ function accountSettings(){
 function gutenbergView(c){
  if(c.querySelector('#rdm-books'))return;
  const discovery=root==='discover', lang=discovery?'en':'';
- c.innerHTML='<div class="storage-page" id="rdm-books"><div class="storage-header"><div><h1>'+(discovery?'Books':root==='files'?'Book files':'My books')+'</h1><p id="gb-intro">'+(discovery?'Discover free ebooks':'Saved EPUBs')+'</p></div></div><nav class="comic-tabs'+(root==='files'?' files-format-tabs':'')+'" aria-label="Library type"><a href="/'+root+'">Magazines</a><a href="/'+root+'/comics">Comics</a><a href="/'+root+'/books" aria-current="page">Books</a>'+(root==='files'?snapshotTab():'')+'</nav><form id="gb-filters" role="search"><div class="gb-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15 15 5 5"/></svg><input id="gb-q" type="search" autocomplete="off" aria-label="Search by book title or author" placeholder="Search by title or author" maxlength="180"></div><div class="gb-filter-line"><select id="gb-source" aria-label="Book source"><option value="all">All sources</option><option value="gutenberg">Project Gutenberg</option><option value="wikisource">Wikisource</option><option value="openlibrary">Open Library</option></select><select id="gb-lang" aria-label="Language"><option value="">All languages</option><option value="en">English</option><option value="fr">French</option><option value="de">German</option><option value="es">Spanish</option><option value="it">Italian</option><option value="pt">Portuguese</option></select><select id="gb-genre" aria-label="Genre"><option value="">All genres</option><option value="fiction">Fiction</option><option value="history">History</option><option value="science">Science</option><option value="biography">Biography</option><option value="poetry">Poetry</option><option value="mystery">Mystery</option><option value="adventure">Adventure</option><option value="philosophy">Philosophy</option><option value="travel">Travel</option></select></div></form><div class="gb-summary"><strong id="gb-count" role="status">Loading the catalog…</strong><small>EPUB</small></div><p id="gb-feedback" role="status"></p><section id="gb-results"></section><dialog id="gb-reader" aria-labelledby="gb-reader-title"><div class="gb-reader-bar"><button id="gb-reader-close" class="gb-reader-action" type="button" aria-label="Close reader" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="gb-reader-title-wrap"><h2 id="gb-reader-title"></h2><small id="gb-reader-author"></small></div><a id="gb-reader-download" class="gb-reader-action" aria-label="Download EPUB" title="Download EPUB" download><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></a></div><p id="gb-reader-status" role="status"></p><iframe id="gb-reader-page" title="Read-only book section" sandbox="" referrerpolicy="no-referrer"></iframe><div class="gb-reader-footer"><button id="gb-reader-prev" class="gb-reader-action" type="button" aria-label="Previous section">‹</button><div id="gb-reader-progress">Section 1</div><button id="gb-reader-next" class="gb-reader-action" type="button" aria-label="Next section">›</button></div></dialog></div>';
+ c.innerHTML='<div class="storage-page" id="rdm-books"><div class="storage-header"><div><h1>'+(discovery?'Books':root==='files'?'Book files':'My books')+'</h1><p id="gb-intro">'+(discovery?'Discover free ebooks':'Saved EPUBs')+'</p></div></div><nav class="comic-tabs'+(root==='files'?' files-format-tabs':'')+'" aria-label="Library type"><a href="/'+root+'">Magazines</a><a href="/'+root+'/books" aria-current="page">Books</a>'+(root==='files'?snapshotTab():'')+'</nav><form id="gb-filters" role="search"><div class="gb-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15 15 5 5"/></svg><input id="gb-q" type="search" autocomplete="off" aria-label="Search by book title or author" placeholder="Search by title or author" maxlength="180"></div><div class="gb-filter-line"><select id="gb-source" aria-label="Book source"><option value="all">All sources</option><option value="gutenberg">Project Gutenberg</option><option value="wikisource">Wikisource</option><option value="openlibrary">Open Library</option></select><select id="gb-lang" aria-label="Language"><option value="">All languages</option><option value="en">English</option><option value="fr">French</option><option value="de">German</option><option value="es">Spanish</option><option value="it">Italian</option><option value="pt">Portuguese</option></select><select id="gb-genre" aria-label="Genre"><option value="">All genres</option><option value="fiction">Fiction</option><option value="history">History</option><option value="science">Science</option><option value="biography">Biography</option><option value="poetry">Poetry</option><option value="mystery">Mystery</option><option value="adventure">Adventure</option><option value="philosophy">Philosophy</option><option value="travel">Travel</option></select></div></form><div class="gb-summary"><strong id="gb-count" role="status">Loading the catalog…</strong><small>EPUB</small></div><p id="gb-feedback" role="status"></p><section id="gb-results"></section><dialog id="gb-reader" aria-labelledby="gb-reader-title"><div class="gb-reader-bar"><button id="gb-reader-close" class="gb-reader-action" type="button" aria-label="Close reader" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="gb-reader-title-wrap"><h2 id="gb-reader-title"></h2><small id="gb-reader-author"></small></div><a id="gb-reader-download" class="gb-reader-action" aria-label="Download EPUB" title="Download EPUB" download><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></a></div><p id="gb-reader-status" role="status"></p><iframe id="gb-reader-page" title="Read-only book section" sandbox="" referrerpolicy="no-referrer"></iframe><div class="gb-reader-footer"><button id="gb-reader-prev" class="gb-reader-action" type="button" aria-label="Previous section">‹</button><div id="gb-reader-progress">Section 1</div><button id="gb-reader-next" class="gb-reader-action" type="button" aria-label="Next section">›</button></div></dialog></div>';
  const css=document.createElement('style');css.textContent='#rdm-books{max-width:960px;margin-inline:auto}#rdm-books h1{font-size:clamp(1.5rem,4.3vw,2rem);letter-spacing:-.04em;margin:0}#gb-intro{font-size:.83rem;margin:.2rem 0;color:var(--muted)}#gb-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.7rem;margin:1rem 0}#rdm-books .gb-search{display:flex;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 .6rem;min-width:0}#rdm-books .gb-search:focus-within{border-color:var(--accent)}#rdm-books .gb-search svg{width:17px;height:17px;color:var(--muted);flex:none}#gb-q{width:100%;min-width:0;border:0!important;outline:0;box-shadow:none;padding:.6rem 0;font-size:16px;background:transparent;color:var(--text)} .gb-filter-line{display:flex;gap:.45rem;min-width:0;align-items:center}.gb-filter-line select{min-width:0;padding:.54rem .5rem;font-size:.87rem;border-radius:7px}.gb-summary{display:flex;align-items:center;justify-content:space-between;padding:.45rem .1rem;color:var(--muted);font-size:.77rem}.gb-summary strong{color:var(--text);font-weight:640}#gb-feedback:empty{display:none}#gb-feedback{font-size:.81rem;color:var(--accent);margin:.2rem 0}.gb-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.gb-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:.7rem;padding:.64rem .15rem;border-bottom:1px solid var(--line);min-height:55px}.gb-mark{display:grid;place-items:center;width:32px;height:34px;border-radius:7px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}.gb-mark svg{width:18px;height:18px}.gb-title{display:block;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.91rem;font-weight:650;line-height:1.3;overflow-wrap:anywhere}.gb-meta{display:block;margin-top:.21rem;font-size:.73rem;line-height:1.25;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gb-action{display:inline-flex;align-items:center;gap:.3rem;justify-content:center;min-height:36px;padding:.3rem .48rem;border:0;border-radius:6px;background:transparent;color:var(--accent);font:inherit;font-size:.74rem;font-weight:650;text-decoration:none;cursor:pointer;white-space:nowrap}.gb-action:hover{background:var(--dim)}.gb-action svg{width:17px;height:17px}.gb-action:disabled{opacity:.6}.gb-empty{padding:.8rem 0;color:var(--muted);font-size:.85rem} @media(max-width:600px){#gb-filters{grid-template-columns:1fr;gap:.55rem} .gb-filter-line{display:grid;grid-template-columns:1fr 1fr;width:100%}#gb-source{grid-column:1/-1}.gb-filter-line>*{min-width:0;width:100%} .gb-row{gap:.53rem;grid-template-columns:30px minmax(0,1fr) auto} .gb-mark{width:28px;height:31px}.gb-filter-line select{font-size:16px}}';css.textContent+="#gb-reader{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--panel);color:var(--text);overflow:hidden}#gb-reader:not([open]){display:none}#gb-reader[open]{display:flex;flex-direction:column}body:has(#gb-reader[open]){overflow:hidden}#gb-reader::backdrop{background:var(--bg)}\n#rdm-books .gb-reader-bar,#rdm-books .gb-reader-footer{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:.5rem;padding:.25rem .7rem;min-height:53px;background:var(--panel);border-bottom:1px solid var(--line)}\n#rdm-books .gb-reader-footer{border-top:1px solid var(--line);border-bottom:0;padding-bottom:max(.25rem,env(safe-area-inset-bottom))}\n#rdm-books .gb-reader-title-wrap{text-align:center;min-width:0}#gb-reader-title{font-size:.88rem;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gb-reader-author{display:block;font-size:.69rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#rdm-books .gb-reader-action{display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;border:0;border-radius:7px;background:transparent;color:var(--text);cursor:pointer;font-size:26px;text-decoration:none}#rdm-books .gb-reader-action svg{width:22px;height:22px}#rdm-books .gb-reader-action:hover,#rdm-books .gb-reader-action:focus-visible{background:var(--dim);color:var(--accent)}#rdm-books .gb-reader-action:disabled{opacity:.35}\n#gb-reader-page{display:block;flex:1 1 auto;width:100%;height:0;min-height:0;border:0;background:var(--panel)}#gb-reader-status{font-size:.8rem;color:var(--muted);text-align:center;margin:.35rem}#gb-reader-status:empty{display:none}#gb-reader-progress{font-size:.78rem;font-weight:650;text-align:center;color:var(--muted)}\n#rdm-books .gb-book-actions{display:flex;align-items:center;gap:.14rem}#rdm-books .gb-file-action{padding:.3rem;width:36px;justify-content:center;color:var(--muted)}#rdm-books .gb-read-action{color:var(--accent);padding:.3rem .42rem}#rdm-books .gb-download-progress{grid-column:2/-1;min-width:0;margin:-.25rem .2rem .15rem 0;display:grid;gap:.3rem}#rdm-books .gb-download-progress-label{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.72rem;color:var(--muted)}#rdm-books .gb-download-progress-label strong{font-weight:650;color:var(--text);white-space:nowrap}#rdm-books .gb-download-progress progress{width:100%;height:5px;border:0;border-radius:5px;overflow:hidden;appearance:none;background:var(--line);accent-color:var(--accent)}#rdm-books .gb-download-progress progress::-webkit-progress-bar{background:var(--line);border-radius:5px}#rdm-books .gb-download-progress progress::-webkit-progress-value{background:var(--accent);border-radius:5px;transition:width .25s linear}#rdm-books .gb-download-progress progress::-moz-progress-bar{background:var(--accent);border-radius:5px}#rdm-books .gb-download-progress[data-state=error] progress{display:none}"; c.querySelector('#rdm-books').prepend(css);
  const el=n=>c.querySelector('#gb-'+n),search=el('q'),list=el('results'),status=el('feedback');el('lang').value=lang;el('source').value='all';
  const reader=el('reader'),chapterFrame=el('reader-page');let readerBook=null,sections=0,sectionNumber=1,openFrom=null,readerToken=0;
@@ -1891,10 +1848,10 @@ async function lookupIssues(token,page=1){
 }
 let refreshing=null,pollTimer,polling=false,lastSnapshot=0,failures=0;
 function updateBadges(snapshot){
- const count=Number(snapshot.library_count||0)+Number(snapshot.comic_library_count||0);
+ const count=Number(snapshot.library_count||0);
  $('#libCount').textContent=count;
  try{sessionStorage.setItem('rdm.libraryCount',String(count))}catch{}
- $('#jobCount').textContent=snapshot.active_jobs.length+comicJobs.filter(active).length;
+ $('#jobCount').textContent=snapshot.active_jobs.length;
  window.__rdmBadgeUpdated=Date.now();
  $('#sideFolder').textContent=snapshot.folder;
 }

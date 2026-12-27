@@ -29,7 +29,6 @@ class ActivityTests(unittest.TestCase):
             self.enterContext(patch.object(feed,"_failed",False))
             self.enterContext(patch.object(feed,"_refreshing",threading.Event()))
         self.tracker = Transfers(folder/'comics.sqlite3',lambda: True,lambda: False)
-        self.enterContext(patch.object(m.saved_comic_count,'retry_tracker',self.tracker))
         m.init()
         self.client = self.enterContext(signed_in())
 
@@ -65,14 +64,14 @@ class ActivityTests(unittest.TestCase):
                            VALUES(2,'Fixture Comic','downloading',3,12,?)""",(time.time(),))
             sql.execute("""INSERT INTO jobs(number,title,status,pages,total,created)
                            VALUES(3,'Paused Comic','queued',0,12,?)""",(time.time(),))
-        self.assertEqual(self.get(False),{'counts':{'running':3,'waiting':19}})
+        self.assertEqual(self.get(False),{'counts':{'running':2,'waiting':18}})
         status = self.get()
-        self.assertEqual(status['counts'],{'running':3,'waiting':19})
+        self.assertEqual(status['counts'],{'running':2,'waiting':18})
         self.assertEqual(len(status['waiting']),workspace_activity.LIMIT)
         self.assertTrue(any(r['retry'] and r['detail']=='Queue paused' for r in status['waiting']))
-        self.assertTrue(any(r['title']=='Paused Comic' for r in status['waiting']))
+        self.assertFalse(any(r['title']=='Paused Comic' for r in status['waiting']))
         self.assertTrue(any(r['done']==68 and r['total']==100 and r['unit']=='bytes' for r in status['running']))
-        self.assertTrue(any(r['done']==3 and r['total']==12 and r['unit']=='pages' for r in status['running']))
+        self.assertFalse(any(r['unit']=='pages' for r in status['running']))
         self.assertEqual(len(status['failures']),1)
         self.assertNotIn('private',json.dumps(status))
 
@@ -114,7 +113,7 @@ class ActivityTests(unittest.TestCase):
         self.assertFalse(rate.streams)
 
     def test_regular_and_comic_routes_and_signed_out_response(self):
-        for path in ('/discover','/discover/comics'):
+        for path in ('/discover','/discover/books'):
             page = self.client.get(path)
             self.assertIn('id="workspaceActivity"',page.text)
             self.assertIn('/static/workspace-activity.js',page.text)

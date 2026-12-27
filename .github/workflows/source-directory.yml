@@ -10,9 +10,6 @@ on:
       - 'app/extended_archive_feed.json'
       - 'app/additional_archive_feed.json'
       - 'app/shared_archive_feed.json'
-      - 'app/comic-catalog.json'
-      - 'app/comic-cbr-catalog.json'
-      - 'app/comic-pdf-sources.json'
       - '.github/workflows/source-directory.yml'
   workflow_dispatch:
 concurrency:

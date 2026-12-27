@@ -149,6 +149,8 @@ def snapshot(sql, tracker, *, paused, daily_running, imports, feeds, comic_signa
          "hidden=0 AND j.status='failed' AND j.created >= ?", 'pages'),
     ):
         magazine = select is not None
+        if not magazine and tracker is None:
+            continue
         if not magazine:
             def select(query, params=()):
                 with tracker.db() as db:
@@ -248,7 +250,8 @@ def alerts(sql, tracker, imports, feeds, comic_signals, *, details=False):
             'coalesce(j.failed_at,unixepoch(j.created))','i.publication,i.title',
             lambda r: row('Magazine download',' · '.join(filter(None,(r['publication'],r['title']))),
                           'Download failed.',DOWNLOADS))
-    collect(comic_sql,'jobs',"hidden=0 AND status='failed'",'coalesce(failed_at,created)','title',
+    if tracker is not None:
+        collect(comic_sql,'jobs',"hidden=0 AND status='failed'",'coalesce(failed_at,created)','title',
             lambda r: row('Comic download',r['title'],'Download failed.',DOWNLOADS))
     _, failures=imports.read()
     for feed in feeds:

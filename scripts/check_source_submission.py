@@ -4,8 +4,6 @@ import subprocess
 import sys
 
 MAGAZINES = "app/source_catalog.json"
-BUILTIN_COMICS = "app/comic-pdf-sources.json"
-OPTIONAL_COMICS = ("app/comic-catalog.json", "app/comic-cbr-catalog.json")
 
 
 def rows_at(ref, path):
@@ -13,7 +11,7 @@ def rows_at(ref, path):
     if len(data) > 4 * 1024 * 1024:
         raise ValueError("Catalog manifest is too large.")
     payload = json.loads(data)
-    return payload["series"] if path in OPTIONAL_COMICS else payload
+    return payload
 
 
 def indexed(rows, key):
@@ -40,13 +38,6 @@ def check(base, head):
             raise ValueError("The starter field must be a JSON boolean.")
         if inherited and source["starter"] and any(old.get(k) != source.get(k) for k in ("name", "kind")):
             raise ValueError("A new submission must not replace an existing starter source.")
-    previous_comics = indexed(rows_at(base, BUILTIN_COMICS), "slug")
-    current_comics = indexed(rows_at(head, BUILTIN_COMICS), "slug")
-    if current_comics.keys() - previous_comics.keys():
-        raise ValueError("Submit new comics to an optional comic catalog, not the built-in PDF list.")
-    for path in OPTIONAL_COMICS:
-        if any(source.get("optional") is not True for source in indexed(rows_at(head, path), "slug").values()):
-            raise ValueError("Comic catalog submissions must use optional: true.")
 
 
 if __name__ == "__main__":

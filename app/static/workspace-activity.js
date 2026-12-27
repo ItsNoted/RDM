@@ -142,8 +142,8 @@
   });
   const setBusy = busy => activity.classList.toggle('has-work', Boolean(busy));
   const rows = document.getElementById('activityRows');
-  const allowed = new Set(['/downloads', '/admin/sources', '/admin/sources/comics',
-    '/admin/sources/catalog', '/admin/sources/catalog/comics', '/library/import']);
+  const allowed = new Set(['/downloads', '/admin/sources',
+    '/admin/sources/catalog', '/library/import']);
   let timer, rateTimer, controller, authorized = true, lastRows = '', lastAlerts = '', clearing = false;
   const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const node = (tag, text, cls) => {

@@ -26,11 +26,11 @@
   const started=Date.now(), controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),10000);
   try {
-   const [state,comicJobs]=await Promise.all([read('/api/activity',controller.signal),read('/api/comics/transfers',controller.signal)]);
-   if (!Array.isArray(state.active_jobs)||!Array.isArray(comicJobs)) throw Error('Invalid response');
+   const state=await read('/api/activity',controller.signal);
+   if (!Array.isArray(state.active_jobs)) throw Error('Invalid response');
    if ((window.__rdmBadgeUpdated||0)>started) return; // A newer page poll won.
-   jobs.textContent=String(state.active_jobs.length+comicJobs.filter(active).length);
-   if (library) library.textContent=String(Number(state.library_count||0)+Number(state.comic_library_count||0));
+   jobs.textContent=String(state.active_jobs.length);
+   if (library) library.textContent=String(Number(state.library_count||0));
    window.__rdmBadgeUpdated=Date.now();
   } catch {} finally {clearTimeout(timeout);busy=false;schedule();}
  }
@@ -78,7 +78,7 @@
  if (location.pathname === '/insights') return;
  if (document.documentElement.dataset.comics === 'true') return;
  const script = document.createElement('script');
- script.src = '/static/app.js?v=download-size-storage-1';
+ script.src = '/static/app.js?v=magazines-books-1';
  script.addEventListener('error', () => {
   const content = document.querySelector('#content');
   if (content) content.textContent = 'RDM did not finish loading. Refresh to try again.';

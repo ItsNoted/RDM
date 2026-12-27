@@ -49,13 +49,6 @@ class DisplayCoverTests(unittest.TestCase):
             invalid=root/'invalid.png';invalid.write_bytes(b'broken')
             self.assertIsNone(cache.variant(invalid,98,192))
 
-    def test_official_episode_thumbnail_keys_match_their_issue_and_preserve_original_url(self):
+    def test_retired_format_endpoint_is_not_exposed(self):
         with signed_in() as client:
-            data=client.get('/api/comics').json()
-            rows=data['issues']
-            self.assertGreaterEqual(len(rows),39)
-            for row in rows:
-                n=row['number']
-                self.assertIn(f'E{n:02d}',row['cover'])
-                if n in range(1,40):
-                    self.assertRegex(row['thumbnail'],rf'^https://www\.peppercarrot\.com/cache/gfx_Pepper-and-Carrot_by-David-Revoy_E{n:02d}_480x399px_89q_\d+\.jpg$')
+            self.assertEqual(client.get('/api/comics').status_code,404)

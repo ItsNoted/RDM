@@ -8,11 +8,6 @@ services:
           create_host_path: false
       # Optional: uncomment and set absolute host paths to mount separately.
       # - type: bind
-      #   source: "${RDM_COMICS_DIR:?Set RDM_COMICS_DIR to an absolute host path}"
-      #   target: /comics
-      #   bind:
-      #     create_host_path: false
-      # - type: bind
       #   source: "${RDM_SNAPSHOTS_DIR:?Set RDM_SNAPSHOTS_DIR to an absolute host path}"
       #   target: /data/web-snapshots
       #   bind:

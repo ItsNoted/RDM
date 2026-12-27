@@ -4,8 +4,7 @@ window.RdmLibraryShell = (() => {
   comics:'M4 5h16v14H4zM4 12h16M12 5v7m-2 0v7'
  };
  const tabs=[
-  ['magazines','Magazines','/library?tab=magazines'],
-  ['comics','Comics','/library/comics']
+  ['magazines','Magazines','/library?tab=magazines']
  ];
  const multipleToolbar='<div class="source-multiple-tools" role="group" aria-label="Add multiple sources"><button type="button" data-multiple-start>Add multiple</button><button type="button" data-multiple-commit hidden disabled>Add selected (0)</button><button type="button" data-multiple-cancel hidden>Cancel</button><span data-multiple-status role="status"></span></div>';
  const multipleCheckbox=(key,name,escape)=>'<label class="source-select-checkbox" hidden><input type="checkbox" data-multiple-key="'+escape(key)+'" aria-label="'+escape('Select '+name)+'"><span>Select</span></label>';
@@ -237,9 +236,9 @@ window.RdmLibraryShell = (() => {
   },
   header(active, section='library'){
    const sources=section==='sources';
-   const choices=sources?[['magazines','Magazines','/admin/sources'],['comics','Comics','/admin/sources/comics']]:tabs;
+   const choices=sources?[['magazines','Magazines','/admin/sources']]:tabs;
    const landing=!sources&&/^\/library(?:\/comics)?\/?$/.test(location.pathname);
-   return '<div class="library-shared-head'+(sources?' sources-shared-head':'')+'"><div><h1>'+(sources?'My Sources':'My Library')+'</h1>'+(landing?'<p class="library-shared-description">The magazines and comics you’ve saved on this server, ready to read.</p>':'')+'</div><nav class="library-switch" aria-label="'+(sources?'Source type':'Library type')+'">'+choices.map(([id,label,href])=>
+   return '<div class="library-shared-head'+(sources?' sources-shared-head':'')+'"><div><h1>'+(sources?'My Sources':'My Library')+'</h1>'+(landing?'<p class="library-shared-description">The magazines you’ve saved on this server, ready to read.</p>':'')+'</div><nav class="library-switch" aria-label="'+(sources?'Source type':'Library type')+'">'+choices.map(([id,label,href])=>
     '<a href="'+href+'"'+(id===active?' aria-current="page"':'')+'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[id]+'"/></svg><span>'+label+'</span></a>'
    ).join('')+'</nav></div>';
   }

@@ -24,17 +24,12 @@ class WorkspaceNavTests(TestCase):
     def test_first_paint_workspace_navigation(self):
         routes = {
             '/': 'discover', '/discover/123': 'discover',
-            '/discover/comics/example': 'discover',
             '/admin': 'sources', '/admin/sources/new': 'sources',
-            '/admin/sources/comics': 'sources',
             '/admin/sources/catalog': 'source-catalog',
-            '/admin/sources/catalog/comics': 'source-catalog',
             '/indexer/remote?q=fixture': 'indexer',
             '/public-domain/search': 'public-domain',
             '/library?tab=magazines': 'library',
             '/library/12/organize': 'library',
-            '/library/comics/1/read': 'library',
-            '/files/comics': 'files',
             '/downloads/12': 'downloads',
             '/insights': 'insights', '/whats-new': 'whats-new',
             '/admin/settings': 'settings', '/about': 'about',

@@ -78,7 +78,7 @@ def comic_outcomes(data, cut30, cut7, now):
                   GROUP BY number,status,retry_state""", (cut7,cut30,now))]
 
 
-def snapshot(data, sql, *, now=None):
+def snapshot(data, sql, *, now=None, include_comics=True):
     now = time.time() if now is None else now
     cut7, cut30 = now-7*DAY, now-30*DAY
     names = ('7','30')
@@ -109,7 +109,7 @@ def snapshot(data, sql, *, now=None):
             grouping = ('Magazine title',None,'Unknown magazine')
         add(row,'magazine',grouping)
 
-    comic = comic_outcomes(Path(data),cut30,cut7,now)
+    comic = comic_outcomes(Path(data),cut30,cut7,now) if include_comics else []
     series = comic_series(Path(data)) if comic else {}
     for row in comic:
         key,label = series.get(row['number'],(None,'Unknown comic series'))

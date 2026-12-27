@@ -1,5 +1,5 @@
 name: Publish RDM container image
-# Release checkpoint: metadata-only covering indexes for faster library and insights pages.
+# Release checkpoint: magazine and ebook discovery without the retired format.
 
 on:
   workflow_dispatch:

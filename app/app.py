@@ -137,7 +137,6 @@ FREE_URLS=set(farm_publishers.SOURCES)|set(publisher_profiles.SOURCES)|set(verif
 NASA_SPINOFF_2025_PDF='https://ntts-prod.s3.amazonaws.com/t2p/prod/spinoff/NASA.Spinoff_2025_508.pdf'
 NASA_SPINOFF_2025_COVER='/static/starter-magazine-covers/nasa-spinoff-2025.webp'
 from starter_shelf import STARTER_MAGAZINES, STARTER_MAGAZINE_ART
-import comic_catalog
 
 ONBOARDING_STARTER_URLS=tuple(x['url'] for x in SOURCE_PACK if x['starter'])
 
@@ -260,7 +259,6 @@ def init():
             c.executemany('INSERT OR IGNORE INTO settings VALUES (?,?)',
                           [(key, 'yes') for key in ('seeded', 'presets_v2', 'presets_v3', 'presets_v3_catalog')])
     if fresh_install:
-        comic_catalog.start_fresh(DATA)
         for source, name, label, date, url, artwork, page, description in STARTER_MAGAZINES:
             sid=sql('SELECT id FROM sources WHERE url=?',(source,),True)['id']
             issue(sid,name,label,date,url,cover=artwork,page=page,description=description)
@@ -346,23 +344,19 @@ def reserve_failed_magazines(*, manual=False):
 
 def retry_drained_downloads():
     # States: 0 = legacy/ineligible, 1 = first attempt, 2 = retry reserved or used.
-    # The same admission lock covers both queues; ordinary work always runs first.
+    # Ordinary work always runs before retry reservations.
     with queue_gate:
-        tracker=saved_comic_count.retry_tracker
-        if queue_paused or pending_downloads or running_downloads or tracker.has_active():
+        if queue_paused or pending_downloads or running_downloads:
             return
         if sql("SELECT 1 FROM jobs WHERE status IN ('queued','downloading','processing') LIMIT 1",one=True):
             return
-        reserve_retries(tracker)
+        reserve_retries()
 
-def reserve_retries(tracker,*,manual=False):
+def reserve_retries(*,manual=False):
     jobs=reserve_failed_magazines(manual=manual)
-    try:
-        comics_count=tracker.retry_failed(manual=manual)
-    finally:
-        for jid,iid,dest in jobs:
-            schedule_download(jid,iid,dest)
-    return len(jobs)+comics_count
+    for jid,iid,dest in jobs:
+        schedule_download(jid,iid,dest)
+    return len(jobs)
 
 async def retry_download_loop():
     while True:
@@ -1173,7 +1167,6 @@ initial_scanner=initial_scan.InitialScan(sql,lock,lambda sid: scan(sid),lambda: 
 async def mdm_lifespan(_app):
     auth.initialize()
     restore_paused_downloads()
-    saved_comic_count.retry_tracker.restore_retries()
     retries=asyncio.create_task(retry_download_loop())
     initial_scanner.start()
     daily_scanner.start()
@@ -1200,7 +1193,6 @@ import web_snapshots
 WEB_SNAPSHOT_SOCKET = os.environ.get('RDM_WEB_SNAPSHOT_SOCKET', '')
 web_snapshots.register(app, DATA, WEB_SNAPSHOT_SOCKET)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
-import comics
 
 @app.get('/api/sources/daily')
 def daily_scan_status():
@@ -1248,10 +1240,6 @@ def workspace_shell(path):
 @app.get('/indexer/remote')
 @app.get('/indexer/find')
 @app.get('/discover/books')
-@app.get('/discover/comics')
-@app.get('/discover/comics/{comic_slug}')
-@app.get('/admin/sources/catalog/comics')
-@app.get('/admin/sources/comics')
 @app.get('/discover')
 @app.get('/discover/{pid:int}')
 @app.get('/public-domain')
@@ -1259,15 +1247,11 @@ def workspace_shell(path):
 @app.get('/public-domain/{pid:int}')
 @app.get('/files/snapshots')
 @app.get('/files/books')
-@app.get('/files/comics')
 @app.get('/files')
 @app.get('/library/{pid:int}/organize')
 @app.get('/library/import')
 @app.get('/library/missing')
-@app.get('/library/comics/series/{comic_slug}')
-@app.get('/library/comics/{number:int}/read')
 @app.get('/library/books')
-@app.get('/library/comics')
 @app.get('/library/{pid:int}')
 @app.get('/downloads')
 @app.get('/downloads/{jid:int}')
@@ -1285,8 +1269,6 @@ def home(request: Request): return workspace_shell(request.url.path)
 
 @app.get('/library')
 def library_home(tab:str=''):
-    if tab!='magazines' and saved_comic_count() and not sql("SELECT 1 FROM issues WHERE local_path<>'' LIMIT 1",one=True):
-        return RedirectResponse('/library/comics',status_code=302,headers={'Cache-Control':'no-store'})
     return workspace_shell('/library')
 
 import library_insights
@@ -1351,7 +1333,7 @@ def view_activity(scan=False):
     revisions={row['name']: row['revision'] for row in sql('SELECT name,revision FROM view_revisions')}
     # Cover generation writes files independently of the issue metadata.
     revisions['covers']=str(cover_view_epoch())
-    return dict(revisions=revisions,comic_library_count=saved_comic_count(),daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
+    return dict(revisions=revisions,daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
                 folder=str(ROOT),
                 library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
                 active_jobs=magazine_job_status(sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC')))
@@ -1382,40 +1364,23 @@ def activity(scan:bool=False):
     return view_activity(scan)
 
 
-_catalog_bell_comics_cache = None
-
-
 def catalog_bell_snapshot():
-    # Read the same catalog shown to the user, not My Sources or just remote feeds.
     import catalog_notices
-    global _catalog_bell_comics_cache
     magazine = [(catalog_feed.url_key(e['url']), e.get('catalog_batch'))
                 for e in catalog_entries().values()]
-    try:
-        marker = (DATA / 'comic-catalog-cache.json').stat().st_mtime_ns
-    except OSError:
-        marker = None
-    if _catalog_bell_comics_cache is None or _catalog_bell_comics_cache[0] != marker:
-        try:
-            from comic_pdf import catalog_series
-            rows = tuple((e['slug'], e.get('catalog_batch')) for e in catalog_series(DATA))
-            _catalog_bell_comics_cache = (marker, rows)
-        except (ImportError, OSError, ValueError, TypeError, KeyError):
-            pass
-    comic_entries = _catalog_bell_comics_cache[1] if _catalog_bell_comics_cache else ()
-    return catalog_notices.payload(magazine, comic_entries)
+    return catalog_notices.payload(magazine)
 
 
 @app.get('/api/workspace-activity')
 def workspace_activity_status(details:bool=False, alerts:bool=False, alert_details:bool=False):
-    tracker=saved_comic_count.retry_tracker
+    tracker=None
     feeds=(catalog_updates,curated_updates)
     result=workspace_activity.snapshot(sql, tracker, paused=queue_paused,
         daily_running=daily_scanner.running, imports=workspace_imports, feeds=feeds,
-        comic_signals=saved_comic_count.activity_signals, details=details, legacy_failures=not alerts)
+        comic_signals=lambda: (False,False,None), details=details, legacy_failures=not alerts)
     if alerts:
         result['alerts']=workspace_activity.alerts(sql, tracker, workspace_imports,
-            feeds, saved_comic_count.activity_signals, details=alert_details)
+            feeds, lambda: (False,False,None), details=alert_details)
         result.update(catalog_bell_snapshot())
     return result
 
@@ -2420,12 +2385,7 @@ def source_catalog(defer_remote:bool=False):
                           cover_credit=x.get('cover_credit') if cover_url and cover_link else None,cover_link=cover_link,
                           preview_url=f'/api/sources/catalog/{key}/cover' if preview else ''))
     listed_counts = None if defer_remote else public_catalog_counts.get()
-    comic_titles = None
-    try:
-        comic_titles = comics.catalog_title_count(DATA)
-    except (OSError, ValueError, TypeError, KeyError):
-        pass
-    return {'items':items,'feed':catalog_status(),'listed_counts':listed_counts,'comic_titles':comic_titles,'deferred_remote':defer_remote,
+    return {'items':items,'feed':catalog_status(),'listed_counts':listed_counts,'deferred_remote':defer_remote,
             'latest_batch':max((catalog_recency(x) for x in entries.values()),default='')}
 
 @app.post('/api/sources/catalog/check')
@@ -2725,8 +2685,7 @@ def dismiss_history(*statuses):
 @app.post('/api/jobs/clear-history')
 def clear_download_history():
     magazines=dismiss_history('complete','cancelled','canceled')
-    comics=saved_comic_count.retry_tracker.clear('history')
-    return {'cleared': magazines['cleared']+comics['cleared']}
+    return magazines
 
 @app.post('/api/jobs/clear-completed')
 def clear_completed():
@@ -2735,7 +2694,7 @@ def clear_completed():
 @app.post('/api/jobs/retry-failed')
 def retry_failed_jobs():
     with queue_gate:
-        return {'queued':reserve_retries(saved_comic_count.retry_tracker,manual=True)}
+        return {'queued':reserve_retries(manual=True)}
 
 @app.post('/api/jobs/retry-interrupted')
 def retry_interrupted_jobs():
@@ -2755,20 +2714,17 @@ def retry_interrupted_jobs():
                              WHERE id=? AND status='interrupted'""",((r[0],) for r in rows))
         for jid,iid,dest in rows:
             schedule_download(jid,iid,dest)
-        comic_count=saved_comic_count.retry_tracker.retry_interrupted()
-    return {'queued':len(rows)+comic_count}
+    return {'queued':len(rows)}
 
 
 @app.post('/api/jobs/clear-failed')
 def clear_failed():
     magazines=dismiss_history('failed')
-    comics=saved_comic_count.retry_tracker.clear('failed')
-    return {'cleared': magazines['cleared']+comics['cleared']}
+    return magazines
 
 def auto_clear_completed_enabled():
     return bool(sql("SELECT 1 FROM settings WHERE key='auto_clear_completed_downloads' AND value='1'",one=True))
 
-saved_comic_count=comics.register(app, DATA, fetch, paused=lambda:queue_paused, auto_clear=lambda:auto_clear_completed_enabled(), admission_lock=lock)
 
 class AutoClearCompletedIn(BaseModel):
     enabled: bool = Field(strict=True)
@@ -2829,9 +2785,8 @@ def stop_and_clear_queue():
             stopping,failed=stop_magazine_job(job)
             active_stopping+=stopping
             cleanup_failed+=failed
-        comics,active_comics=saved_comic_count.retry_tracker.stop_and_clear()
         queue_gate.notify_all()
-    return {'stopped':len(jobs)+comics,'active_stopping':active_stopping+active_comics,
+    return {'stopped':len(jobs),'active_stopping':active_stopping,
             'cleanup_failed':cleanup_failed}
 
 
@@ -2848,9 +2803,6 @@ def cancel(jid:int):
     return {'ok':True,'active_stopping':stopping,'cleanup_failed':failed}
 
 
-@app.post('/api/comics/transfers/{jid:int}/cancel')
-def cancel_comic_transfer(jid:int):
-    return saved_comic_count.retry_tracker.cancel(jid)
 
 
 class DownloadParallelismIn(BaseModel):
@@ -3598,4 +3550,4 @@ import gutenberg
 gutenberg.register_gutenberg(app,DATA,clean,connect)
 
 import opds
-opds.register(app, DATA, ROOT, sql, connect, DB, saved_comic_count)
+opds.register(app, DATA, ROOT, sql, connect, DB, None)

@@ -42,10 +42,9 @@ def register(app, data, sql):
     def insights():
         return {
             'magazines': sql(_MAGAZINES, one=True),
-            'comics': comic_totals(data),
             'source_issues': sql("""SELECT COUNT(*) issues,
                 COUNT(CASE WHEN COALESCE(i.local_path,'')<>'' THEN 1 END) saved
                 FROM issues i JOIN sources s ON s.id=i.source_id""", one=True),
-            'download_reliability': download_reliability.snapshot(data,sql),
+            'download_reliability': download_reliability.snapshot(data,sql,include_comics=False),
             'sources': sql("SELECT COUNT(*) total, COALESCE(SUM(CASE WHEN enabled=1 THEN 1 ELSE 0 END),0) enabled FROM sources", one=True)
         }

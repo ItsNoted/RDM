@@ -4,18 +4,9 @@
 
 **Find what to read next. Keep what you download.**
 
-Reading Discovery Manager (RDM) is a self-hosted discovery, download, and library manager for magazines, comics, ebooks, and saved web pages. Find material across supported archives, download it to your own storage, and keep track of what you have and what is missing. A fresh installation includes source presets, not anyone’s library.
+Reading Discovery Manager (RDM) is a self-hosted discovery, download, and library manager for magazines, ebooks, and saved web pages. Find material across supported archives, download it to your own storage, and keep track of what you have and what is missing. A fresh installation includes source presets, not anyone’s library.
 
-[Browse the catalog](https://itsnoted.github.io/RDM/) | [Noted walkthrough](https://fossfeed.com/noted/rdm-magazine-comic-discovery) | [Submit a source](CONTRIBUTING.md)
-
-### Screenshots
-
-| Discover | Insights | Downloads |
-| :---: | :---: | :---: |
-| [![Browse magazine covers](docs/images/rdm-gallery-discover.png)](docs/images/rdm-gallery-discover.png) | [![Library statistics and storage](docs/images/rdm-gallery-insights.png)](docs/images/rdm-gallery-insights.png) | [![Live download queue](docs/images/rdm-gallery-downloads.png)](docs/images/rdm-gallery-downloads.png) |
-| Browse magazines by title and category. | Track collection progress and storage. | Follow downloads in real time. |
-
-*Click any screenshot to view it at full size.*
+[Browse the catalog](https://itsnoted.github.io/RDM/) | [Submit a source](CONTRIBUTING.md)
 
 > [!NOTE]
 > **RDM is built for discovery and organizing reading material.** It provides basic in-browser readers for saved PDFs, EPUBs, and optional web snapshots.
@@ -24,10 +15,10 @@ Reading Discovery Manager (RDM) is a self-hosted discovery, download, and librar
 
 ## Main features
 
-- **Magazine and comic discovery:** Browse an expanding [public source catalog](https://itsnoted.github.io/RDM/), search by title or category, explore publication runs, and download individual issues or whole available collections.
+- **Magazine discovery:** Browse an expanding [public source catalog](https://itsnoted.github.io/RDM/), search by title or category, explore publication runs, and download individual issues or whole available collections.
 - **Over two million searchable free-book catalog entries:** Discover public-domain and open-access books from [Project Gutenberg](https://www.gutenberg.org/), [Wikisource](https://en.wikisource.org/), and [Open Library](https://openlibrary.org/). Search by title or author, download available unrestricted EPUBs with live byte and percentage progress, and read them in the built-in full-screen reader. Catalog totals change and may include overlapping works and editions; not every record has an EPUB.
 - **Web snapshots:** Capture supported public web pages into a single searchable, read-only HTML file, follow capture progress, and open the saved page in a full-screen viewer. Optional isolated browser worker.
-- **OPDS 1.2:** Let compatible reading apps browse and download saved books, magazines, and comics using dedicated, revocable catalog credentials.
+- **OPDS 1.2:** Let compatible reading apps browse and download saved books and magazines using dedicated, revocable catalog credentials.
 - **My Library:** Grid and list views, title covers, missing-issue counts, direct links to missing issues, individual or bulk downloads, and PDF attachment for a missing catalog issue.
 - **Downloads:** Live byte-level progress, transfer speed, simultaneous download limits, pause/resume, retries, history, and optional automatic clearing of completed transfers.
 - **Sources and catalog:** Add a single source or add all catalog sources with an inline confirmation; queue initial scans, filter source errors, and pick up newly published catalog entries without rebuilding the application.
@@ -39,12 +30,12 @@ Reading Discovery Manager (RDM) is a self-hosted discovery, download, and librar
 
 | Page | What it does |
 | --- | --- |
-| **Discover** | Browse magazines, comics, and books; search and filter titles. |
+| **Discover** | Browse magazines and books; search and filter titles. |
 | **My Library** | Browse downloaded publications, open readers, and find missing issues from your enabled catalog sources. |
 | **Catalog / My Sources** | Discover available sources, enable or scan them, and review errors. |
 | **What's New** | See newly available issues from your sources. |
 | **Downloads** | Manage the queue and watch live transfer progress. |
-| **Files** | Browse saved files, folders, books, comics, and optional web snapshots. |
+| **Files** | Browse saved files, folders, books, and optional web snapshots. |
 | **Indexer / Insights** | Search indexed content and review collection statistics. |
 | **Settings** | Manage account access, download limits, automatic downloads, push notifications, and OPDS. |
 
@@ -66,7 +57,7 @@ The override uses the files in snapshot-worker/. Match RDM_SNAPSHOT_UID and RDM_
 
 ## OPDS reading apps
 
-In Settings → OPDS, enable the optional read-only catalog, copy its URL, and save the generated password (shown once). Use the username `rdm` and this password in a compatible OPDS 1.2 client. Only saved books (EPUB), magazines (PDF), and comics (PDF or CBZ) are exposed. Disabling OPDS or generating a new password revokes the previous credential; the regular RDM login is not exposed. Use HTTPS when accessing the catalog outside a trusted local network.
+In Settings → OPDS, enable the optional read-only catalog, copy its URL, and save the generated password (shown once). Use the username `rdm` and this password in a compatible OPDS 1.2 client. Only saved books (EPUB) and magazines (PDF) are exposed. Disabling OPDS or generating a new password revokes the previous credential; the regular RDM login is not exposed. Use HTTPS when accessing the catalog outside a trusted local network.
 
 ## Quick install
 
@@ -84,15 +75,14 @@ services:
     volumes:
       - ./data:/data
       - ./magazines:/magazines
-      - ./comics:/comics
       - ./snapshots:/data/web-snapshots
 ```
 
 For a fresh installation, create the directories and grant RDM's default container user write access, then start it:
 
 ```sh
-mkdir -p data magazines comics snapshots
-sudo chown 1000:1000 data magazines comics snapshots
+mkdir -p data magazines snapshots
+sudo chown 1000:1000 data magazines snapshots
 docker compose up -d
 ```
 
@@ -111,11 +101,11 @@ Copy the password printed in the terminal, then open `http://<server-ip>:8080` a
 
 RDM prompts you to choose a new password before opening the library. The temporary password file is then removed. If the file does not exist on an existing installation, use your current RDM password; recreating the container does not reset the account.
 
-If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090`. The example above keeps data, magazines, comics and snapshots in separate host folders. Snapshot capture requires the optional worker described earlier. Existing installations should retain their current mounts and copy any existing snapshots before adding a separate snapshots mount.
+If port 8080 is taken, change the mapping to `"8090:8080"` and open `http://<server-ip>:8090`. The example above keeps data, magazines and snapshots in separate host folders. Snapshot capture requires the optional worker described earlier. Existing installations should retain their current mounts and copy any existing snapshots before adding a separate snapshots mount.
 
 Keep RDM on a trusted network. The Compose file publishes its port on all interfaces; don’t forward plain HTTP to the Internet.
 
-A fresh install shows five magazine issues and five comic series in Discover, with bundled covers. These are listings, not downloaded files. Choose **Scan starter sources** to find more issues, or browse the **Catalog** to add sources. You can dismiss the **Start here** panel and scan later in **My Sources**. Automatic downloads are off by default.
+A fresh install shows five magazine issues in Discover, with bundled covers. These are listings, not downloaded files. Choose **Scan starter sources** to find more issues, or browse the **Catalog** to add sources. You can dismiss the **Start here** panel and scan later in **My Sources**. Automatic downloads are off by default.
 
 [Build from source on localhost](docs/configuration.md#build-from-source-on-localhost)
 
@@ -212,7 +202,6 @@ to enable push; a trusted HTTPS connection on your private network is enough.
 | --- | --- |
 | `data` → `/data` | SQLite catalog, settings, download history, search index, and generated covers |
 | `magazines` → `/magazines` | Downloaded PDF files, usually grouped by publication and year |
-| `comics` → `/comics` | Downloaded comic PDFs and CBZs, grouped by series |
 | `/data/books` (or `RDM_BOOKS_ROOT`) | Downloaded EPUBs, grouped by author |
 | Optional separate host mount → `/data/web-snapshots` | Saved HTML snapshots and their index (when enabled) |
 
@@ -236,7 +225,7 @@ Whether you use a host folder or a Docker volume, RDM groups PDFs by publication
 
 Seasonal and combined issue labels are kept when available. If RDM cannot determine a year, it uses `Unknown year` rather than guessing. The catalog and cover cache stay in the separate `/data` volume.
 
-Configure media locations using the Compose volume mappings (not the Settings page); see [host folder configuration](docs/configuration.md#use-host-folders). Back up the data, magazines, comics, snapshots, and any separately mounted book storage. When upgrading an existing install, retain its actual volumes, Compose project name, and local overrides. The main Compose now publishes on all interfaces; use the source-build file or keep your previous port mapping if you want loopback only. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
+Configure media locations using the Compose volume mappings (not the Settings page); see [host folder configuration](docs/configuration.md#use-host-folders). Back up the data, magazines, snapshots, and any separately mounted book storage. When upgrading an existing install, retain its actual volumes, Compose project name, and local overrides. The main Compose now publishes on all interfaces; use the source-build file or keep your previous port mapping if you want loopback only. Let active scans and downloads finish before recreating the container. Do not use `docker compose down -v` for an upgrade.
 
 ## Project layout
 
@@ -262,17 +251,3 @@ In **My Library → Import ZIP**, choose a ZIP and an existing magazine or enter
 The default upload limit is **10 GB** (10,000,000,000 bytes). Set `RDM_ZIP_MAX_BYTES` on the container to raise or lower it. Allow room for the archive, unpacked PDFs, and the saved library files. For large imports, mount a writable scratch directory (for example, `./import-work:/import-work`) and set `TMPDIR=/import-work`. RDM preserves at least 4 GiB of free space on the volumes it uses. A reverse proxy may need higher upload and request time limits too.
 
 Open a magazine in **My Library** to **Add missing issue** by PDF upload or direct URL, or use **Organize Files** to review suggested filenames and year folders before applying them. The organizer never overwrites a destination or automatically selects possible duplicates. In **Files**, **Delete PDF** permanently removes the saved copy after you acknowledge it; the issue listing stays.
-
-## Comics
-
-RDM ships with starter comic sources and additional verified comic collections available in **Catalog → Comics**. Each optional entry shows its cover, description, and issue count. **Add** puts the run in **Discover → Comics** immediately without downloading files. The catalog includes metadata and cover thumbnails, not full comic files. Verified refers to the publisher and issue links, not public-domain status.
-
-The Comics catalog lists newly added sources first and checks the project's official data feed when you browse it, at most once every two hours. After installing a version that supports this feed, new catalog entries appear without pulling or rebuilding the app. The bundled and last successfully checked catalogs remain available offline. Set `RDM_CATALOG_AUTO_CHECK=0` to disable automatic catalog checks.
-
-To submit an optional comic source, open a pull request for `app/comic-catalog.json`. Use a new stable catalog ID, the full run with at least three verified direct issue PDFs, and a small source cover at `app/static/comic-catalog-covers/<slug>.webp`. Keep the existing IDs, issue numbers, and storage names unchanged. Do not submit full comic files.
-
-Download an issue when you want it. RDM saves PDF and CBZ comics (publisher CBR downloads are converted to CBZ) in the separate persistent volume at `/comics`. **My Library → Comics** groups your saved issues by series in Grid and List views. You can also view the files under **Files → Comics**, follow transfers in **Downloads**, and compare saved and cataloged issues in **Insights**.
-
-### Reviewed comic download notices
-
-The daily comic link check is advisory and cannot publish notices or remove sources. After manually confirming an unresolved download problem, maintainers can update `app/comic-download-notices.json`. Entries are keyed by the existing comic source slug. Use `{"issues":[2]}` for a specific issue number, or `{"source":true}` only for a verified source-wide problem. Remove the entry or affected issue number after confirming a repair. The comic catalog refresh picks up this list along with its normal two-hour GitHub check. Notices never hide a listing, block a retry, or affect saved comics.

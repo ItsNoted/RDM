@@ -10,7 +10,6 @@ The root `compose.yaml` pulls the prebuilt image and publishes port 8080 on all 
 | `MDM_DATA` | Catalog directory. The container uses `/data`. |
 | `RDM_MAGAZINES_DIR` | Absolute path on the Docker host, used only with `compose.storage.yaml`. |
 | `MDM_STORAGE_ROOT` | Magazine download directory. The container uses `/magazines`. |
-| `RDM_COMICS_ROOT` | Comic download directory. The container uses `/comics`. |
 | `MDM_TRUSTED_HOSTS` | Optional comma-separated hostnames. The source-build Compose file allows `localhost` and `127.0.0.1`. |
 | `MDM_DAILY_SCAN` | Set to `off` to turn off the automatic scan. The default schedule is 3 a.m., 9 a.m., 3 p.m., and 9 p.m. U.S. Eastern time. |
 | `MDM_OCR_PAGES` | Maximum pages to try for OCR on eligible public-domain PDFs; defaults to 20. |
@@ -31,12 +30,12 @@ In **Settings → Downloads**, choose **Simultaneous downloads** and save the li
 
 ## Use host folders
 
-For a **fresh install**, edit the paths on the left side of the four `volumes:` lines in [`examples/compose.yaml`](../examples/compose.yaml). The example uses `/files/RDM/data`, `/files/RDM/magazines`, `/files/RDM/comics`, and `/files/RDM/snapshots`. Leave the paths on the right side alone. Storage paths are configured in Compose rather than in the app Settings. The default Compose stack keeps snapshots in the existing data volume for safe upgrades. Use the optional snapshot bind mount shown in the main Compose, or uncomment the separate comics and snapshots bind options in `compose.storage.yaml` as needed.
+For a **fresh install**, edit the paths on the left side of the three `volumes:` lines in [`examples/compose.yaml`](../examples/compose.yaml). The example uses `/files/RDM/data`, `/files/RDM/magazines`, and `/files/RDM/snapshots`. Leave the paths on the right side alone. Storage paths are configured in Compose rather than in the app Settings. The default Compose stack keeps snapshots in the existing data volume for safe upgrades. Use the optional snapshot bind mount shown in the main Compose, or uncomment the separate snapshots bind option in `compose.storage.yaml` as needed.
 
 Create new folders on the Docker host before starting RDM. Confirm any NAS share is mounted. With short Compose volume syntax, Docker can create missing host paths owned by root. The app’s container user (UID and GID `1000:1000` on Linux by default) needs write access to the chosen folders. Limit permissions changes to those folders, not the whole disk or NAS share. For new local folders at the example paths:
 
 ~~~sh
-sudo install -d -m 0755 -o 1000 -g 1000 /files/RDM/data /files/RDM/magazines /files/RDM/comics /files/RDM/snapshots
+sudo install -d -m 0755 -o 1000 -g 1000 /files/RDM/data /files/RDM/magazines /files/RDM/snapshots
 ~~~
 
 Save the example as `compose.yaml`, then start it from the directory containing that file:
@@ -54,7 +53,6 @@ Do not start an existing installation with an empty host folder mounted over `/d
 
    ~~~sh
    docker compose cp rdm:/magazines/. /files/RDM/magazines/
-   docker compose cp rdm:/comics/. /files/RDM/comics/
    # Only if saved snapshots exist and a separate snapshots mount is desired:
    docker compose cp rdm:/data/web-snapshots/. /files/RDM/snapshots/
    ~~~
@@ -67,11 +65,10 @@ Do not start an existing installation with an empty host folder mounted over `/d
      rdm:
        volumes:
          - /files/RDM/magazines:/magazines
-         - /files/RDM/comics:/comics
          - /files/RDM/snapshots:/data/web-snapshots # optional; copy existing snapshots first
    ~~~
 
-4. Bring up the same Compose project. Verify that your catalog is intact and previously saved magazines, comics and snapshots still open before retiring the old media storage.
+4. Bring up the same Compose project. Verify that your catalog is intact and previously saved magazines and snapshots still open before retiring the old media storage.
 
 A new mount does not automatically copy or erase files in the old volume. Never use `docker compose down -v` to switch folders.
 
@@ -111,4 +108,4 @@ Keep the existing Compose project name and all three volume mappings. The new ro
 
 ## Moving an existing install to a Git checkout
 
-Clone into a separate directory first. Check the mounts at `/data`, `/magazines`, and `/comics`, and keep its port and trusted-host settings. If changing Compose project names, explicitly reference the old volume names in an untracked Compose override. Back up all three locations, wait for scans and downloads to finish, and stop the old container before starting the replacement against its volumes. Never run both copies against the same live data.
+Clone into a separate directory first. Check the mounts at `/data` and `/magazines`, and keep its port and trusted-host settings. If changing Compose project names, explicitly reference the old volume names in an untracked Compose override. Back up both locations, wait for scans and downloads to finish, and stop the old container before starting the replacement against its volumes. Never run both copies against the same live data.

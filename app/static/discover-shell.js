@@ -1,4 +1,4 @@
-/* Shared Magazine and Comic Discovery presentation. */
+/* Magazine Discovery presentation. */
 window.RdmDiscover=(()=>{
  const e=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
  const paths={
@@ -8,7 +8,7 @@ window.RdmDiscover=(()=>{
   storage:'M4 6h16v12H4zM7 14h.01M10 14h7'
  };
  const icon=kind=>'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[kind]+'"/></svg>';
- const tabs=comics=>'<nav class="comic-tabs" aria-label="Discovery type"><a href="/discover"'+(comics?'':' aria-current="page"')+'>Magazines</a><a href="/discover/comics"'+(comics?' aria-current="page"':'')+'>Comics</a></nav>';
+ const tabs=()=>'<nav class="comic-tabs" aria-label="Discovery type"><a href="/discover" aria-current="page">Magazines</a><a href="/discover/books">Books</a></nav>';
  const searchPref='rdm-discover-titles-only';
  const titlesOnly=()=>{try{return localStorage.getItem(searchPref)==='1'}catch{return false}};
  const saveTitlesOnly=checked=>{try{localStorage.setItem(searchPref,checked?'1':'0')}catch{}};

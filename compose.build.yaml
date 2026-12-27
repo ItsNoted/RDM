@@ -11,7 +11,6 @@ services:
     volumes:
       - data:/data
       - magazines:/magazines
-      - comics:/comics
       # Optional: - /path/to/snapshots:/data/web-snapshots
     read_only: true
     tmpfs:
@@ -24,4 +23,3 @@ services:
 volumes:
   data:
   magazines:
-  comics:

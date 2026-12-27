@@ -11,11 +11,9 @@ services:
     volumes:
       - data:/data
       - magazines:/magazines
-      - comics:/comics
       # Optional separate host mount for existing web snapshots (copy first):
       # - /path/to/snapshots:/data/web-snapshots
 
 volumes:
   data:
   magazines:
-  comics:

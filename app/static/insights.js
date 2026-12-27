@@ -52,7 +52,7 @@
    <div id="reliability-sources" aria-live="polite">${sources(r['30'])}</div>
    <details class="reliability-notes"><summary>How these numbers are counted</summary>
     <p>These are rolling 7- and 30-day windows by when each job was queued (UTC), using the latest recorded result. They count download jobs, not every attempt. Hiding rows from Downloads doesn’t erase them from these totals.</p>
-    <p>Retry recovery counts resolved jobs marked as retried. Re-adding something as a new download isn’t counted as a retry. Older and preexisting comic completions without a recorded download marker are excluded${r['30'].unmarked_comic_completions ? ' ('+num(r['30'].unmarked_comic_completions)+' in the last 30 days)' : ''}.</p>
+    <p>Retry recovery counts resolved jobs marked as retried. Re-adding something as a new download isn’t counted as a retry..</p>
    </details>
   </section>`;
  const intro = '<div class="insight-head"><p class="eyebrow">YOUR COLLECTION</p><h1>Insights</h1><p>See what’s in your catalog, what you’ve saved, and how much space it uses.</p></div>';
@@ -63,13 +63,13 @@
   return r.json();
  }).then(data=>{
   if(!data)return;
-  const {magazines:m, comics:c, sources:s, source_issues:si}=data;
-  const sourceTotal=si.issues+c.issues, sourceSaved=si.saved+c.saved;
+  const {magazines:m, sources:s, source_issues:si}=data;
+  const sourceTotal=si.issues, sourceSaved=si.saved;
   const sourceRatio=sourceTotal ? Math.min(100,100*sourceSaved/sourceTotal) : 0;
   content.innerHTML='<div class="insight-page">'+intro+
-   `<div class="insight-hero"><div><div class="insight-total">${num(m.saved+c.saved)}</div><div>Issues saved to your library</div></div><div class="insight-hero-size"><strong>${bytes(m.bytes+c.bytes)}</strong><span>Total library storage</span></div></div>
-   <div class="insight-breakdown"><h2>Catalog &amp; library</h2>${part('Magazines',m,'/discover','titles')}${part('Comics',c,'/discover/comics','series')}</div>
-   <div class="insight-source"><h2>Added source progress</h2><div class="insight-saved"><span><strong>${num(sourceSaved)}</strong> of ${num(sourceTotal)} source issues downloaded</span><progress max="100" value="${sourceRatio}" aria-label="Issues downloaded from added sources"></progress></div><p>Counts only issues from sources you’ve added, including scanned comic sources.</p></div>
+   `<div class="insight-hero"><div><div class="insight-total">${num(m.saved)}</div><div>Issues saved to your library</div></div><div class="insight-hero-size"><strong>${bytes(m.bytes)}</strong><span>Total library storage</span></div></div>
+   <div class="insight-breakdown"><h2>Catalog &amp; library</h2>${part('Magazines',m,'/discover','titles')}</div>
+   <div class="insight-source"><h2>Added source progress</h2><div class="insight-saved"><span><strong>${num(sourceSaved)}</strong> of ${num(sourceTotal)} source issues downloaded</span><progress max="100" value="${sourceRatio}" aria-label="Issues downloaded from added sources"></progress></div><p>Counts only issues from sources you’ve added.</p></div>
    ${data.download_reliability ? reliability(data.download_reliability) : ''}
    <div class="insight-foot"><div><a href="/admin/sources">Magazine sources</a><p>${num(s.enabled)} enabled out of ${num(s.total)} configured</p></div>
    <div><a href="/public-domain">Public domain</a><p>${num(m.public_domain)} issues, included in magazine totals</p></div></div></div>`;

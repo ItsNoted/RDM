@@ -2,7 +2,7 @@
 
 Pull requests for new magazine sources are welcome. Start with the publisher’s archive, or an archive that documents the right to distribute the issues.
 
-**Source submissions are optional only.** New magazine sources must set `starter: false`. Submit new comics to the optional comic catalog with `optional: true`, not the built-in list. Starter selections are maintained separately.
+**Source submissions are optional only.** New magazine sources must set `starter: false`. Starter selections are maintained separately.
 
 1. Try the source in a local RDM install. Start with an existing adapter.
 2. Verify at least **three distinct, complete, downloadable issues**. Include the archive URL and the verified issue links in the pull request.

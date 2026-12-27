@@ -5,9 +5,6 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - app/source_catalog.json
-      - app/comic-catalog.json
-      - app/comic-cbr-catalog.json
-      - app/comic-pdf-sources.json
       - scripts/check_source_submission.py
       - .github/workflows/source-submission.yml
 permissions:

@@ -14,7 +14,6 @@ class RetryTests(unittest.TestCase):
         self.tracker=Transfers(self.path/'comics.sqlite3',lambda:True,lambda:False)
         self.addCleanup(patch.stopall)
         patch.object(m,'DB',self.path/'main.sqlite3').start()
-        patch.object(m.saved_comic_count,'retry_tracker',self.tracker).start()
         patch.object(m,'pending_downloads',{}).start()
         patch.object(m,'running_downloads',set()).start()
         patch.object(m,'queue_paused',False).start()
@@ -36,20 +35,17 @@ class RetryTests(unittest.TestCase):
     def status(self,jid):
         return m.sql('SELECT status,retry_state FROM jobs WHERE id=?',(jid,),one=True)
 
-    def test_first_attempt_waits_for_both_queues_and_is_consumed(self):
+    def test_first_attempt_waits_for_magazine_queue_and_leaves_legacy_jobs(self):
         live=self.comic('downloading')
         pdf=self.magazine(); legacy=self.magazine(state=0); cancelled=self.magazine('cancelled')
         comic=self.comic()
-        with patch.object(m,'schedule_download') as launch,patch.object(self.tracker,'_put_retries') as comics:
-            m.retry_drained_downloads(); launch.assert_not_called()
-            with self.tracker.db() as c: c.execute("UPDATE jobs SET status='complete' WHERE id=?",(live,))
+        with patch.object(m,'schedule_download') as launch:
             with patch.object(m,'queue_paused',True): m.retry_drained_downloads()
             launch.assert_not_called()
-            m.retry_drained_downloads(); launch.assert_called_once(); comics.assert_called_once()
+            m.retry_drained_downloads(); launch.assert_called_once()
             self.assertEqual(self.status(pdf),dict(status='queued',retry_state=2))
             with self.tracker.db() as c:
-                self.assertEqual(tuple(c.execute('SELECT status,retry_state FROM jobs WHERE id=?',(comic,)).fetchone()),('queued',2))
-                c.execute("UPDATE jobs SET status='failed' WHERE id=?",(comic,))
+                self.assertEqual(tuple(c.execute('SELECT status,retry_state FROM jobs WHERE id=?',(comic,)).fetchone()),('failed',1))
             m.update_job(pdf,status='failed')
             m.retry_drained_downloads(); launch.assert_called_once()
             self.assertEqual(self.status(legacy),dict(status='failed',retry_state=0))
@@ -64,14 +60,14 @@ class RetryTests(unittest.TestCase):
             headers={'Origin':'http://localhost'}
             r=client.post('/api/jobs/retry-failed',headers=headers)
             self.assertEqual(r.status_code,200,r.text)
-            self.assertEqual(r.json(),{'queued':2})
+            self.assertEqual(r.json(),{'queued':1})
             self.assertEqual(client.post('/api/jobs/retry-failed',headers=headers).json(),{'queued':0})
             launch.assert_called_once()
         self.assertEqual(self.status(pdf)['status'],'queued')
         self.assertEqual(self.status(hidden)['status'],'failed')
         self.assertEqual(self.status(downloaded)['status'],'failed')
 
-    def test_clear_history_hides_terminal_downloads_in_both_stores(self):
+    def test_clear_history_hides_only_magazine_downloads(self):
         terminal=('complete','cancelled','canceled')
         failed=('failed',)
         current=('queued','downloading','processing','paused','interrupted')
@@ -79,10 +75,10 @@ class RetryTests(unittest.TestCase):
         comics={status:self.comic(status) for status in terminal+failed+current}
         headers={'Origin':'http://localhost'}
         with patch.object(m,'queue_paused',True),signed_in() as client:
-            self.assertEqual(client.post('/api/jobs/clear-history',headers=headers).json(),{'cleared':6})
+            self.assertEqual(client.post('/api/jobs/clear-history',headers=headers).json(),{'cleared':3})
             self.assertEqual(m.sql('SELECT history_hidden FROM jobs WHERE id=?',(magazines['failed'],),one=True)['history_hidden'],0)
             self.assertIn('failed',{job['status'] for job in self.tracker.listing()})
-            self.assertEqual(client.post('/api/jobs/clear-failed',headers=headers).json(),{'cleared':2})
+            self.assertEqual(client.post('/api/jobs/clear-failed',headers=headers).json(),{'cleared':1})
             self.assertEqual(client.post('/api/jobs/clear-failed',headers=headers).json(),{'cleared':0})
             self.assertEqual(client.post('/api/jobs/clear-history',headers=headers).json(),{'cleared':0})
             self.assertEqual(client.post('/api/jobs/retry-failed',headers=headers).json(),{'queued':0})
@@ -93,8 +89,8 @@ class RetryTests(unittest.TestCase):
         with self.tracker.db() as db:
             for status in terminal+failed+current:
                 row=db.execute('SELECT status,hidden FROM jobs WHERE id=?',(comics[status],)).fetchone()
-                self.assertEqual(tuple(row),(status,int(status in terminal+failed)))
-        self.assertEqual({job['status'] for job in self.tracker.listing()},set(current))
+                self.assertEqual(tuple(row),(status,0))
+        self.assertEqual({job['status'] for job in self.tracker.listing()},set(terminal+failed+current))
 
     def test_three_workers_and_processing_finish_before_retry(self):
         rows=[self.magazine('queued') for _ in range(3)]

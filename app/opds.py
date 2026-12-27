@@ -156,6 +156,8 @@ def register(app, data, root, sql, connect, dbpath, comics):
         cid = authorized(request)
         feed, stamp = new_feed(cid, "root", "Reading Discovery Manager", "/opds", NAV)
         for kind, title in KINDS.items():
+            if kind == "comics" and comics is None:
+                continue
             row = entry(feed, cid, "nav-" + kind, title, stamp)
             element(row, "link", rel="subsection", href=page_link(kind, 1), type=ACQ)
         return xml_response(feed, NAV)
@@ -168,7 +170,7 @@ def register(app, data, root, sql, connect, dbpath, comics):
     @app.api_route("/opds/{kind}", methods=["GET", "HEAD"])
     def collection(request: Request, kind: str, page: int = Query(1, ge=1, le=100000)):
         cid = authorized(request)
-        if kind not in KINDS:
+        if kind not in KINDS or (kind == "comics" and comics is None):
             raise HTTPException(404)
         feed, stamp = new_feed(cid, kind + "-" + str(page), KINDS[kind], page_link(kind, page), ACQ)
         if page > 1:
@@ -198,6 +200,8 @@ def register(app, data, root, sql, connect, dbpath, comics):
     def download(request: Request, kind: str, number: int):
         authorized(request)
         if kind == "comics":
+            if comics is None:
+                raise HTTPException(404)
             response = comics.opds_file(number)
             response.headers.update(HEADERS)
             return response

@@ -48,10 +48,7 @@ class TestMDM(unittest.TestCase):
             self.assertEqual(m.sql("SELECT COUNT(*) AS n FROM issues WHERE coalesce(local_path,'')<>''",one=True)['n'],0)
             self.assertFalse(list(Path(tmp).rglob('*.pdf')))
             self.assertFalse(list(Path(tmp).rglob('*.cbz')))
-            import comic_pdf
-            curated=(*m.comic_catalog.rows(Path(tmp)),*comic_pdf.rows(Path(tmp)))
-            self.assertEqual({s['slug'] for s in curated if m.comic_catalog.enabled(Path(tmp),s)},
-                             {'astrobiology-graphic-histories','moose-kid-comics','overwatch-london-calling','spiral-accord-book-one'})
+            self.assertFalse((Path(tmp)/'comic-transfers.sqlite3').exists())
             self.assertEqual(m.sql('SELECT count(*) AS n FROM jobs',one=True)['n'],0)
             m.init()
             self.assertEqual(m.sql('SELECT count(*) AS n FROM sources',one=True)['n'],len(m.SOURCE_PACK))

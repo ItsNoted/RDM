@@ -24,9 +24,6 @@ MANIFESTS = (
     ("additional_archive_feed.json", "Magazine", "entries"),
     ("source_catalog_modern_archive.json", "Magazine", "entries"),
     ("shared_archive_feed.json", "Magazine", "entries"),
-    ("comic-catalog.json", "Comic", "series"),
-    ("comic-cbr-catalog.json", "Comic", "series"),
-    ("comic-pdf-sources.json", "Comic", None),
 )
 
 # Preserve preexisting public links and artwork for this alternate spelling.
@@ -200,7 +197,7 @@ def build(out, feed_dir=None):
         if ident in source_ids and type(row.get("count")) is int and row["count"] > 0
     }
     rows = sorted(visible_by_id.values(), key=lambda row: row["name"].casefold())
-    assert rows and any(r["type"] == "Comic" for r in rows)
+    assert rows and all(r["type"] == "Magazine" for r in rows)
     exported = json.dumps(rows, ensure_ascii=True, separators=(",", ":"))
     assert not re.search(r"https?://|/download/|\.(?:pdf|cbz|cbr)(?:[\s\"?]|$)", exported, re.I), "Media URL or filename in directory data"
     out.mkdir(parents=True, exist_ok=True)
@@ -208,7 +205,7 @@ def build(out, feed_dir=None):
         shutil.copyfile(HERE / name, out / name)
     (out / "catalog.js").write_text("window.RDM_DATA=" + exported + ";\n", encoding="utf-8")
     magazines = sum(row["type"] == "Magazine" for row in rows)
-    comics = sum(row["type"] == "Comic" for row in rows)
+    comics = 0
     counts = {"schema_version": 1, "magazines": magazines, "comics": comics, "total": magazines + comics}
     (out / "catalog-counts.json").write_text(json.dumps(counts, separators=(",", ":")) + "\n")
 

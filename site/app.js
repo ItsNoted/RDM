@@ -17,7 +17,7 @@ function added(x,cls="",fallback="Not recorded"){
 let type="",cat="",page=0,source="",sel=null,searching=false,inferPage=false;
 function readURL(){
  const q=new URLSearchParams(location.search), n=Number(q.get("page"));
- type=["Comic","Magazine"].includes(q.get("type"))?q.get("type"):"";
+ type=["Magazine"].includes(q.get("type"))?q.get("type"):"";
  cat=q.get("category")||""; page=Number.isSafeInteger(n)&&n>0?n-1:0;
  const requested=q.get("source");
  const canonical=requested==="wolf-s-head-2017"?"wolfs-head-2017":requested;
@@ -42,9 +42,9 @@ function save(replace=false){
 function navigate(change,replace=false){change();render();save(replace)}
 function resetList(){page=0;source="";inferPage=false}
 function closeDetail(){navigate(()=>{source=""});rows.querySelector('[aria-current="true"]')?.focus()}
-const magazineCount=data.filter(x=>x.type==="Magazine").length,comicCount=data.filter(x=>x.type==="Comic").length;
+const magazineCount=data.filter(x=>x.type==="Magazine").length;
 $("#total").textContent=data.length.toLocaleString();
-$("#type-counts").textContent=magazineCount.toLocaleString()+" magazine sources · "+comicCount.toLocaleString()+" comic sources";
+$("#type-counts").textContent=magazineCount.toLocaleString()+" magazine sources";
 const matchesType=x=>!type||type===x.type;
 
 function sidebar(){
@@ -82,7 +82,7 @@ function render(){
  if(!now.length)rows.append(el("p","No matches. Try another title or clear the search.","none"));
  for(const x of now){
   const a=el("a",undefined,"row");a.href=url(x.id);if(x.id===sel?.id)a.setAttribute("aria-current","true");
-  const ident=el("span");ident.append(el("span",x.name,"name"),el("span",x.type==="Comic"?"Comic series":x.category,"category"));
+  const ident=el("span");ident.append(el("span",x.name,"name"),el("span",x.category,"category"));
   const mobileAdded=el("span",x.addedDate?"Added ":"","added-mobile");
   mobileAdded.append(added(x,"",x.addedDate?"":"Added date not recorded"));
   ident.append(mobileAdded);
