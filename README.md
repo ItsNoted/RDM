@@ -8,6 +8,15 @@ Reading Discovery Manager (RDM) is a self-hosted discovery, download, and librar
 
 [Browse the catalog](https://itsnoted.github.io/RDM/) | [Submit a source](CONTRIBUTING.md)
 
+## Screenshots
+
+| Discover | Insights | Downloads |
+| :---: | :---: | :---: |
+| [![Browse magazine covers](docs/images/rdm-gallery-discover.png)](docs/images/rdm-gallery-discover.png) | [![Library statistics and storage](docs/images/rdm-gallery-insights.png)](docs/images/rdm-gallery-insights.png) | [![Live download queue](docs/images/rdm-gallery-downloads.png)](docs/images/rdm-gallery-downloads.png) |
+| Browse magazines by title and category. | Track collection progress and storage. | Follow downloads in real time. |
+
+*Click any screenshot to view it at full size.*
+
 > [!NOTE]
 > **RDM is built for discovery and organizing reading material.** It provides basic in-browser readers for saved PDFs, EPUBs, and optional web snapshots.
 >
