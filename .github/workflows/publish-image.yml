@@ -57,3 +57,5 @@ jobs:
             echo "::warning::The image was pushed but an anonymous pull is not yet available. Check the package's visibility and retry."
             echo "The image is not ready for anonymous installs; check package visibility." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+# Release checkpoint: Mantine workspace, optimized polling, pagination and provider cooldowns.

@@ -387,7 +387,6 @@ function libraryLibraryActions(){
  return '<div class="library-overview-actions"><nav class="library-destinations" aria-label="My Library pages">'+
    shortcut('/whats-new','new','What’s New')+shortcut('/library/missing','missing','Missing')+shortcut('/files','files','Files')+
    '</nav><div class="library-maintenance" role="group" aria-label="Library tools">'+
-   shortcut('/library/import','import','Import ZIP')+
    '<button class="library-shortcut" type="button" id="scanLibraryCovers" onclick="startLibraryCoverScan()">'+libraryShortcutIcon('scan')+'<span>Scan for covers</span></button></div></div>';
 }
 function libraryView(p){
@@ -419,13 +418,14 @@ function renderLibraryMissing(c){
  const search=page.querySelector('#missing-search'), filter=page.querySelector('#missing-filter'), extras=page.querySelector('#missing-extras');
  if(search)search.value=fromQuery;
  if(filter)filter.value=show;
+ if(extras&&params.get('issues')==='extras')extras.value='extras';
  const pager=page.querySelector('.library-gap-pager'), prev=pager.querySelector('[data-gap-prev]'), next=pager.querySelector('[data-gap-next]');
  let pageNo=1, timer, controller;
  const bulk=page.querySelector('[data-missing-download-all]');
  const confirmBulk=page.querySelector('[data-missing-bulk-confirm]');
  const cancelBulk=page.querySelector('[data-missing-bulk-cancel]');
  const submitBulk=page.querySelector('[data-missing-bulk-submit]');
- let downloadable=0, bulkPending=false;
+ let downloadable=0, bulkPending=false, allowAttachPdf=false;
  if(bulk){
   bulk.onclick=()=>{
    if(!downloadable||bulkPending)return;
@@ -449,10 +449,11 @@ function renderLibraryMissing(c){
  const queuedLink=path=>'<a class="pub-text-action" href="'+path+'">'+pubIcon('queue')+'<span>Queued</span></a>';
  function missingAction(i){
   const id=Number(i.id);
-  if(i.catalog_only)return '<small>No PDF link</small>';
+  const attach=allowAttachPdf&&!i.queued&&!queuedDownloads.has(id)?'<a class="pub-text-action" href="/issues/new?'+e(new URLSearchParams({publication:pid,missing:id,extras:extras?.value==='extras'?'1':'0'}).toString())+'"><span>Attach PDF</span></a>':'';
+  if(i.catalog_only)return attach||'<small>No PDF link</small>';
   if(queuedDownloads.has(id))return queuedLink('/downloads/'+queuedDownloads.get(id));
   if(i.queued)return queuedLink('/downloads');
-  return '<button class="pub-text-action" type="button" data-missing-download="'+id+'" aria-label="Download '+e(i.title)+'"'+(pendingDownloads.has(id)?' disabled':'')+'>'+pubIcon('download')+'<span>'+(pendingDownloads.has(id)?'Queuing…':'Download')+'</span></button>';
+  return '<button class="pub-text-action" type="button" data-missing-download="'+id+'" aria-label="Download '+e(i.title)+'"'+(pendingDownloads.has(id)?' disabled':'')+'>'+pubIcon('download')+'<span>'+(pendingDownloads.has(id)?'Queuing…':'Download')+'</span></button>'+attach;
  }
  list.addEventListener('click',async event=>{
   const button=event.target.closest('button[data-missing-download]');
@@ -494,6 +495,7 @@ function renderLibraryMissing(c){
     const missing=Number(r.title.missing)||0;
     headlineCount.textContent=missing.toLocaleString()+(missing===1?' issue missing':' issues missing');
     headlineCount.hidden=false;
+    allowAttachPdf=r.attach_pdf===true;
     const extra=extras.value==='extras';
     const total=extra?r.title.extras:r.title.missing;
     downloadable=Number(r.downloadable)||0;bulk.disabled=bulkPending||!downloadable;
@@ -650,7 +652,8 @@ function renderDiscoverSummaries(){
  }
  const list=discoverMode==='list';
  RdmDiscover.mode(cards,list);
- if(!discoverSummaries){cards.innerHTML=empty('Loading magazines…');return}
+ if(!discoverSummaries){delete cards.dataset.rdmPage;delete cards.dataset.rdmPages;delete cards.dataset.rdmMatches;cards.innerHTML=empty('Loading magazines…');return}
+ cards.dataset.rdmPage=String(discoverSummaries.page||1);cards.dataset.rdmPages=String(discoverSummaries.pages||Math.max(1,Math.ceil((discoverSummaries.matches||discoverSummaries.titles.length)/overviewPageSize)));cards.dataset.rdmMatches=String(discoverSummaries.matches??discoverSummaries.titles.length);
  const rows=[...discoverSummaries.titles], added=(a,b)=>b.id-a.id;
  const title=(a,b)=>a.name.localeCompare(b.name)||added(a,b);
  if(!discoverSummaries.page)rows.sort((a,b)=>{
@@ -764,24 +767,23 @@ function syncMagazineProgress(){
  };
 }
 function downloadRow(j,detail=false){
- const status=j.stopping?'Stopping…':({queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status);
+ const cooldown=!j.stopping&&j.status==='queued'&&Number(j.rate_limit_until)>Date.now()/1000;
+ const status=j.stopping?'Stopping…':cooldown?'Rate limited':({queued:'Queued',downloading:'Downloading',processing:'Processing',complete:'Complete',cancelled:'Canceled',canceled:'Canceled',failed:'Failed',interrupted:'Interrupted'}[j.status]||j.status);
  const running=j.status==='downloading'||j.status==='processing';
  const meter=running&&!j.stopping?'<div class="magazine-transfer-meter" data-magazine-meter role="progressbar" aria-label="Transfer progress" aria-valuemin="0" aria-valuemax="100"><span></span></div>':'';
- const metrics=j.stopping?'':running?magazineProgressMetrics(j).label:j.received>0&&j.status!=='queued'?fmt(j.received):'';
+ const metrics=j.stopping?'':cooldown?'Retry after '+new Date(Number(j.rate_limit_until)*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):running?magazineProgressMetrics(j).label:j.received>0&&j.status!=='queued'?fmt(j.received):'';
  const action=j.stopping?'':active(j)?removeDownloadControl(j,'magazine'):j.status==='complete'?'<a data-transfer="read-'+j.id+'" href="/issues/'+j.issue_id+'/read">Read</a>':['failed','interrupted'].includes(j.status)?'<button data-transfer="retry-'+j.id+'" onclick="queue('+j.issue_id+')">Retry</button>':'';
- return '<li class="transfer-row'+(running?' transfer-running':'')+'" data-magazine-progress="'+j.id+'"><div class="transfer-issue">'+(detail?'<strong>':'<a data-transfer="job-'+j.id+'" href="/downloads/'+j.id+'">')+e(j.publication)+' · '+e(j.title)+(detail?'</strong>':'</a>')+'<div class="transfer-meta"><a data-transfer="issue-'+j.id+'" href="/issues/'+j.issue_id+'">Issue details</a>'+(detail?' <span>· '+e(j.destination)+'</span>':'')+' <span class="transfer-attribution">· '+transferAttribution(j)+'</span></div></div><div class="transfer-state"><span class="transfer-status '+(running?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(status)+'</span>'+(metrics?'<span class="transfer-size" data-magazine-bytes>'+e(metrics)+'</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
+ return '<li class="transfer-row'+(running?' transfer-running':'')+'" data-magazine-progress="'+j.id+'"><div class="transfer-issue">'+(detail?'<strong>':'<a data-transfer="job-'+j.id+'" href="/downloads/'+j.id+'">')+e(j.publication)+' · '+e(j.title)+(detail?'</strong>':'</a>')+'<div class="transfer-meta"><a data-transfer="issue-'+j.id+'" href="/issues/'+j.issue_id+'">Issue details</a>'+(detail?' <span>· '+e(j.destination)+'</span>':'')+' <span class="transfer-attribution">· '+transferAttribution(j)+'</span></div></div><div class="transfer-state"><span class="transfer-status '+(cooldown?'cooldown':running?'running':j.status==='complete'?'complete':j.error?'failed':'')+'">'+e(status)+'</span>'+(metrics?'<span class="transfer-size" data-magazine-bytes>'+e(metrics)+'</span>':'')+'</div><div class="transfer-action">'+action+'</div>'+meter+(j.error?'<p class="transfer-error">'+e(j.error)+'</p>':'')+'</li>';
 }
 const historyPending=new Set();
 const clearableTransferStatuses=new Set(['complete','cancelled','canceled']);
 function historyControls(history){
  const clear=history.some(j=>clearableTransferStatuses.has(j.status));
  const failed=history.some(j=>j.status==='failed');
- const interrupted=history.some(j=>j.status==='interrupted');
- if(!clear&&!failed&&!interrupted)return '';
+ if(!clear&&!failed)return '';
  const button=(kind,label,handler,pending=kind)=>'<button type="button" class="transfer-clear" data-transfer="'+kind+'" onclick="'+handler+'" '+(historyPending.has(pending)?'disabled':'')+'>'+label+'</button>';
  return '<div class="transfer-history-actions">'+
   (failed?button('retry-failed','Retry failed','retryFailedHistory()','retry')+button('clear-failed','Clear failed',"clearHistory('failed')"):'')+
-  (interrupted?button('retry-interrupted','Retry interrupted','retryInterruptedHistory()','retry-interrupted'):'')+
   (clear?button('clear-history','Clear history',"clearHistory('history')"):'')+'</div>';
 }
 async function retryFailedHistory(){
@@ -795,18 +797,6 @@ async function retryFailedHistory(){
   toast(result.queued ? result.queued+' failed downloads queued again.' : 'No eligible failed downloads to retry.');
  }catch(err){toast(err.message)}
  finally{historyPending.delete('retry');const button=document.querySelector(selector);if(button)button.disabled=false}
-}
-async function retryInterruptedHistory(){
- if(historyPending.has('retry-interrupted'))return;
- historyPending.add('retry-interrupted');
- const selector='[data-transfer="retry-interrupted"]';
- const button=document.querySelector(selector);if(button)button.disabled=true;
- try{
-  const result=await api('/jobs/retry-interrupted','POST');
-  await refresh();
-  toast(result.queued ? result.queued+' interrupted downloads queued again.' : 'No eligible interrupted downloads to retry.');
- }catch(err){toast(err.message)}
- finally{historyPending.delete('retry-interrupted');const b=document.querySelector(selector);if(b)b.disabled=false}
 }
 async function clearHistory(kind){
  if(!['history','failed'].includes(kind))return;
@@ -844,18 +834,151 @@ async function stopAndClearQueue(){
  }catch(err){toast(err.message)}
  finally{queueStopPending=false;downloadsView($('#content'))}
 }
+const downloadPageSize=30, downloadViewCache=new WeakMap(), downloadMarkupCache=new WeakMap();
+function downloadJobKey(j){return 'm'+j.id}
+function downloadJobMarkup(j,detail=false){return downloadRow(j,detail)}
+function downloadText(node,value){const text=String(value);if(node.textContent!==text)node.textContent=text}
+function downloadHTML(node,value){
+ if(downloadMarkupCache.get(node)===value)return;
+ node.innerHTML=value;
+ downloadMarkupCache.set(node,value);
+}
+function downloadHidden(node,on){
+ const hidden=Boolean(on);
+ if(node.hidden!==hidden)node.hidden=hidden;
+ const display=hidden?'none':'';
+ if(node.style.display!==display)node.style.display=display;
+}
+function downloadRowNode(html){
+ const template=document.createElement('template');
+ template.innerHTML=html;
+ return template.content.firstElementChild;
+}
+function updateDownloadRow(row,j,detail){
+ // Measured magazine bytes are painted separately without touching the meter DOM.
+ const key=JSON.stringify([j.status,j.stopping,j.title,j.publication,j.issue_id,j.destination,j.origin,
+  j.completed_at,j.error,j.rate_limit_until]);
+ if(row.dataset.downloadState===key)return;
+ const next=downloadRowNode(downloadJobMarkup(j,detail));
+ row.dataset.downloadState=key;
+ row.className=next.className;
+ for(const selector of ['.transfer-issue','.transfer-state','.transfer-action','[data-magazine-meter],progress','.transfer-error']){
+  const from=row.querySelector(selector), to=next.querySelector(selector);
+  if(from&&to){
+   if(from.matches('[data-magazine-meter]'))continue;
+   if(from.tagName==='PROGRESS'){
+    for(const attr of ['max','value']){
+     if(to.hasAttribute(attr))from.setAttribute(attr,to.getAttribute(attr));
+     else from.removeAttribute(attr);
+    }
+   }else if(from.innerHTML!==to.innerHTML)from.innerHTML=to.innerHTML;
+  }else if(from)from.remove();
+  else if(to)row.append(to);
+ }
+}
+function mountDownloadRows(list,jobs,detail=false){
+ const wanted=new Set(jobs.map(downloadJobKey));
+ const old=new Map();
+ for(const el of [...list.children]){
+  if(wanted.has(el.dataset.downloadKey))old.set(el.dataset.downloadKey,el);
+  else el.remove();
+ }
+ let cursor=list.firstElementChild;
+ for(const job of jobs){
+  const key=downloadJobKey(job);
+  let row=old.get(key);
+  if(!row){row=downloadRowNode(downloadJobMarkup(job,detail));row.dataset.downloadKey=key;}
+  else updateDownloadRow(row,job,detail);
+  if(row!==cursor)list.insertBefore(row,cursor);
+  cursor=row.nextElementSibling;
+  if(job.status==='downloading'||job.status==='processing')paintMagazineProgress(job);
+ }
+ downloadHidden(list,!jobs.length);
+}
+function transferPagerMarkup(kind,label){
+ return '<nav class="transfer-history-actions" aria-label="'+label+' pages" data-download-part="'+kind+'-pager" hidden>'+
+  '<button type="button" class="transfer-clear" data-transfer="'+kind+'-prev" onclick="changeDownloadPage(\''+kind+'\',-1)">Previous</button>'+
+  '<span class="transfer-meta" data-download-part="'+kind+'-range"></span>'+
+  '<button type="button" class="transfer-clear" data-transfer="'+kind+'-next" onclick="changeDownloadPage(\''+kind+'\',1)">Next</button></nav>';
+}
+function changeDownloadPage(kind,delta){
+ const c=$('#content'), view=downloadViewCache.get(c);
+ if(!view||!['waiting','history'].includes(kind))return;
+ view.pages[kind]=Math.max(0,view.pages[kind]+delta);
+ downloadsView(c);
+}
+function drawTransferPage(view,kind,jobs){
+ const last=Math.max(0,Math.ceil(jobs.length/downloadPageSize)-1);
+ const page=view.pages[kind]=Math.min(last,view.pages[kind]);
+ const offset=page*downloadPageSize, part=view.part;
+ const rows=jobs.slice(offset,offset+downloadPageSize);
+ const list=part(kind+'-list'), pager=part(kind+'-pager');
+ downloadHidden(list,!rows.length);
+ downloadHTML(list,rows.map(j=>downloadJobMarkup(j)).join(''));
+ downloadHidden(pager,!last);
+ downloadText(part(kind+'-range'),jobs.length?(offset+1)+'–'+(offset+rows.length)+' of '+jobs.length.toLocaleString():'0 items');
+ pager.querySelector('[data-transfer="'+kind+'-prev"]').disabled=page===0;
+ pager.querySelector('[data-transfer="'+kind+'-next"]').disabled=page===last;
+}
 function downloadsView(c){
- const stamp=j=>typeof j.created==='number'?j.created*1000:Date.parse(String(j.created||'').replace(' ','T')+'Z')||0;
- const a=data.jobs.filter(active).sort((x,y)=>Number(x.status==='queued')-Number(y.status==='queued')||stamp(x)-stamp(y)||x.id-y.id), h=data.jobs.filter(j=>!active(j)).sort((x,y)=>stamp(y)-stamp(x)||y.id-x.id);
- const stopping=a.filter(j=>j.stopping).length;
- const focus=c.contains(document.activeElement)?document.activeElement.dataset.transfer:null;
- const block=(label,rows,emptyText,controls='')=>'<section class="transfer-section"><div class="transfer-section-head"><h2>'+label+' <span>'+rows.length+'</span></h2>'+controls+'</div>'+(rows.length?'<ul class="transfer-list">'+rows.map(j=>downloadRow(j)).join('')+'</ul>':'<p class="transfer-empty">'+emptyText+'</p>')+'</section>';
- const insight=(label,value)=>'<div><dt>'+label+'</dt><dd'+(label==='Speed'?' data-download-aggregate-speed':'')+'>'+e(value)+'</dd></div>';
- const item=id&&data.jobs.find(j=>j.id===id);
- const stats=insight('Active',a.filter(j=>j.status!=='queued').length)+insight('Queued',a.filter(j=>j.status==='queued').length)+insight('Speed',fmt(a.reduce((s,j)=>s+(j.speed||0),0))+'/s');
- c.innerHTML='<div class="transfer-page">'+(id?'<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+(item?'<ul class="transfer-list">'+downloadRow(item,true)+'</ul>':'<p class="transfer-empty">Download not found.</p>'):'<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+stats+'</dl></div>'+block('Current downloads',a,data.download_paused?'Queue paused.':'Nothing downloading or queued.',('<div class="transfer-queue-actions">'+queuePauseText(!!data.download_paused)+stopQueueControl(a.length-stopping,stopping)+'</div>'))+(stopping?'<p class="transfer-empty" role="status">Stopping '+stopping+' '+(stopping===1?'download':'downloads')+'. Incomplete files will be removed when the workers stop.</p>':'')+(data.download_paused&&a.length?'<p class="transfer-empty">Queue paused. Active downloads can finish; no new ones will start.</p>':'')+block('Download history',h,'No download history to show.',historyControls(h)))+'</div>';
- if(focus)c.querySelector('[data-transfer="'+focus+'"]')?.focus({preventScroll:true});
- for(const j of data.jobs)if(j.status==='downloading'||j.status==='processing')paintMagazineProgress(j);
+ const focused=document.activeElement, focus=c.contains(focused)?focused.dataset.transfer:null;
+ let view=downloadViewCache.get(c);
+ if(!view||!c.contains(view.page)){
+  const detail='<a href="/downloads" class="transfer-back">← All downloads</a><h1>Download details</h1>'+
+   '<ul class="transfer-list" data-download-part="active-list"></ul><p class="transfer-empty" data-download-part="empty-active">Download not found.</p>';
+  const main='<div class="transfer-head"><h1>Downloads</h1><dl aria-label="Transfer summary">'+
+   '<div><dt>Active</dt><dd data-download-part="active-total"></dd></div><div><dt>Queued</dt><dd data-download-part="waiting-total"></dd></div>'+
+   '<div><dt>Speed</dt><dd data-download-aggregate-speed></dd></div></dl></div>'+
+   '<section class="transfer-section"><div class="transfer-section-head"><h2>Current downloads <span data-download-part="active-count"></span></h2>'+
+   '<div class="transfer-queue-actions" data-download-part="queue-actions"></div></div>'+
+   '<p class="transfer-empty" data-download-part="empty-active"></p><ul class="transfer-list" data-download-part="active-list"></ul>'+
+   '<p class="transfer-empty" role="status" data-download-part="stopping"></p><p class="transfer-empty" data-download-part="paused"></p></section>'+
+   '<section class="transfer-section" data-download-part="waiting-section"><div class="transfer-section-head"><h2>Waiting <span data-download-part="waiting-count"></span></h2>'+
+   transferPagerMarkup('waiting','Waiting queue')+'</div><ul class="transfer-list" data-download-part="waiting-list"></ul></section>'+
+   '<section class="transfer-section"><div class="transfer-section-head"><h2>Download history <span data-download-part="history-count"></span></h2>'+
+   '<div data-download-part="history-actions"></div></div>'+transferPagerMarkup('history','Download history')+
+   '<ul class="transfer-list" data-download-part="history-list"></ul><p class="transfer-empty" data-download-part="empty-history">No download history to show.</p></section>';
+  c.innerHTML='<div class="transfer-page">'+(id?detail:main)+'</div>';
+  const page=c.firstElementChild;
+  const parts=new Map([...page.querySelectorAll('[data-download-part]')].map(n=>[n.dataset.downloadPart,n]));
+  view={page,pages:{waiting:0,history:0},part:name=>parts.get(name)};
+  downloadViewCache.set(c,view);
+ }
+ const part=view.part;
+ if(id){
+  const item=data.jobs.find(j=>j.id===id);
+  mountDownloadRows(part('active-list'),item?[item]:[],true);
+  downloadHidden(part('empty-active'),item);
+ }else{
+  const all=data.jobs;
+  const stamp=new Map(all.map(j=>[j,typeof j.created==='number'?j.created*1000:Date.parse(String(j.created||'').replace(' ','T')+'Z')||0]));
+  const order=(x,y)=>stamp.get(x)-stamp.get(y)||x.id-y.id;
+  const activeJobs=all.filter(active), running=activeJobs.filter(j=>j.status!=='queued').sort(order), waiting=activeJobs.filter(j=>j.status==='queued').sort(order);
+  const activeKeys=new Set(activeJobs.map(downloadJobKey));
+  const history=all.filter(j=>!active(j)&&!activeKeys.has(downloadJobKey(j))).sort((x,y)=>order(y,x));
+  const stopping=activeJobs.filter(j=>j.stopping).length;
+  for(const [key,total] of [['active-total',running.length],['waiting-total',waiting.length],['active-count',activeJobs.length],['waiting-count',waiting.length],['history-count',history.length]])downloadText(part(key),total.toLocaleString());
+  downloadHTML(part('queue-actions'),queuePauseText(!!data.download_paused)+stopQueueControl(activeJobs.length-stopping,stopping));
+  downloadHTML(part('history-actions'),historyControls(history));
+  mountDownloadRows(part('active-list'),running);
+  downloadHidden(part('empty-active'),running.length);
+  downloadText(part('empty-active'),waiting.length?'Nothing downloading now.':data.download_paused?'Queue paused.':'Nothing downloading or queued.');
+  downloadHidden(part('stopping'),!stopping);
+  if(stopping)downloadText(part('stopping'),'Stopping '+stopping+' '+(stopping===1?'download':'downloads')+'. Incomplete files will be removed when the workers stop.');
+  downloadHidden(part('paused'),!(data.download_paused&&activeJobs.length));
+  if(!part('paused').hidden)downloadText(part('paused'),'Queue paused. Active downloads can finish; no new ones will start.');
+  downloadHidden(part('waiting-section'),!waiting.length);
+  drawTransferPage(view,'waiting',waiting);
+  drawTransferPage(view,'history',history);
+  downloadHidden(part('empty-history'),history.length);
+  paintMagazineSpeed();
+ }
+ if(focus&&(!focused.isConnected||focused.disabled)){
+  const buttons=[...c.querySelectorAll('[data-transfer]')];
+  const restored=buttons.find(b=>b.dataset.transfer===focus&&!b.disabled);
+  const fallback=/^(waiting|history)-(prev|next)$/.test(focus)?buttons.find(b=>b.dataset.transfer===focus.replace(/(prev|next)$/,x=>x==='prev'?'next':'prev')&&!b.disabled):null;
+  (restored||fallback)?.focus({preventScroll:true});
+ }
  syncMagazineProgress();
 }
 
@@ -938,12 +1061,13 @@ function catalogOverviewTotals(items){
  return {issues,titles:titleKeys.size,unknown,partial};
 }
 function catalogOverviewSummary(items, official){
- const {issues,titles,unknown,partial}=catalogOverviewTotals(items);
- const different=!!official&&titles!==official.magazines;
- const listed=official?.magazines??titles;
- const issueText='<strong>'+issues.toLocaleString()+'</strong> '+(unknown?'known ':'')+(different?'local ':'')+'magazine '+(issues===1?'issue':'issues');
- const titleText='<strong>'+listed.toLocaleString()+'</strong> '+(different?'official catalog ':'listed ')+'magazine '+(listed===1?'title':'titles');
- return issueText+' · '+titleText+(partial?' · Includes issues from shared archives':'');
+ const {issues,unknown}=catalogOverviewTotals(items);
+ const available=items.length, added=items.filter(item=>item.configured_id).length;
+ const inApp='<strong>'+available.toLocaleString()+'</strong> magazine sources in RDM · <strong>'+added.toLocaleString()+'</strong> added';
+ const directory=Number.isSafeInteger(official?.magazines)
+  ?'<br><a href="https://itsnoted.github.io/RDM/" target="_blank" rel="noopener noreferrer">Public directory</a>: '+official.magazines.toLocaleString()+' magazine titles'+(official.magazines>available?' (includes listings you can’t add in RDM)':'')
+  :'';
+ return inApp+' · '+issues.toLocaleString()+' '+(unknown?'known ':'')+'issues'+directory;
 }
 async function renderSourceCatalog(c,restore={}){
  if(c.querySelector('.source-pack-page'))return;
@@ -1021,7 +1145,10 @@ async function renderSourceCatalog(c,restore={}){
   if(!page.isConnected)return;
   showUpdate(feed);
   const summary=page.querySelector('#source-catalog-insight');
-  summary.innerHTML=catalogOverviewSummary(items,listed_counts);
+  const catalogItems=new Map(items.map(item=>[item.key,item]));
+  let publicCounts=listed_counts;
+  const showCatalogCounts=()=>{summary.innerHTML=catalogOverviewSummary(items,publicCounts);};
+  showCatalogCounts();
   summary.hidden=false;
   const recency=sourceCatalogRecency;
   const sorted=items.sort(compareCatalogNewest);
@@ -1052,10 +1179,9 @@ async function renderSourceCatalog(c,restore={}){
   filters.hidden=false;order.hidden=false;
   if(deferred_remote){
    // Keep keyboard focus, scroll position, filters, and selection intact.
-   const catalogItems=new Map(items.map(item=>[item.key,item]));
    void api('/sources/catalog/enrichment').then(result=>{
     if(!page.isConnected)return;
-    if(result.listed_counts)summary.innerHTML=catalogOverviewSummary(items,result.listed_counts);
+    if(result.listed_counts){publicCounts=result.listed_counts;showCatalogCounts();}
     for(const row of list.children){
      const key=row.dataset.catalogKey,item=catalogItems.get(key),extra=result.covers?.[key];
      if(!item||!extra)continue;
@@ -1091,9 +1217,11 @@ async function renderSourceCatalog(c,restore={}){
    if(button)button.outerHTML=addedLink(id,row.dataset.name,state);
    row.querySelector('[data-catalog-title]').innerHTML=titleLink(id,row.dataset.name);
    row.dataset.added='yes';
+   const item=catalogItems.get(row.dataset.catalogKey);
+   if(item)item.configured_id=id;
    row.querySelector('.source-select-checkbox')?.remove();
   };
-  const reorder=()=>{sortCatalog();filter();};
+  const reorder=()=>{sortCatalog();filter();showCatalogCounts();};
   multiple=RdmLibraryShell.addAllSources(page,{
    keys:()=>[...list.querySelectorAll('button[data-source-pack-key]')].map(b=>b.dataset.sourcePackKey),
    blocked:()=>checking||!!addingSingle,changed:updateButtons,
@@ -1688,7 +1816,7 @@ function gutenbergView(c){
  search.oninput=()=>{clearTimeout(timer);++revision;current?.abort();const remote=discovery&&['all','openlibrary'].includes(el('source').value);timer=setTimeout(()=>refresh(),remote?900:200)};el('lang').onchange=()=>{clearTimeout(timer);refresh();};el('genre').onchange=()=>{clearTimeout(timer);refresh();};el('source').onchange=()=>{clearTimeout(timer);const noGenre=['wikisource','openlibrary'].includes(el('source').value);el('genre').disabled=noGenre;if(noGenre)el('genre').value='';refresh();};el('filters').onsubmit=ev=>{ev.preventDefault();clearTimeout(timer);refresh();};refresh();
 }
 
-function render(){const c=$('#content');if(parts[1]==='books'&&['discover','library','files'].includes(root)){RdmLibraryShell.setWorkspaceNav(root);$('#crumb').textContent='Books';gutenbergView(c);return;}if(missingLibraryPage){RdmLibraryShell.setWorkspaceNav('library');$('#crumb').textContent='Missing';renderLibraryMissing(c);return;}const navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){$('#crumb').textContent='Import ZIP';if(!$('#zipForm'))importZipView(c);return;}$('#crumb').textContent=({indexer:'Search Archive',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){if(parts[1]==='snapshots')webSnapshots(c);else renderFilesPage(c);return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;if(discoveryOverview){discoverSummaries=null;searchRequest?.abort();void lookupIssues(++searchToken)}renderCards()};$('#search').oninput=ev=>{
+function render(){const c=$('#content');if(parts[1]==='books'&&['discover','library','files'].includes(root)){RdmLibraryShell.setWorkspaceNav(root);$('#crumb').textContent='Books';gutenbergView(c);return;}if(missingLibraryPage){RdmLibraryShell.setWorkspaceNav('library');$('#crumb').textContent='Missing';renderLibraryMissing(c);return;}const navView=section==='sources'&&mode==='catalog'?'source-catalog':section;RdmLibraryShell.setWorkspaceNav(navView);if(organizePage){$('#crumb').textContent='Organize Files';if(!$('#organizeFilesPage'))organizeFilesView(c);return;}if(zipImportPage){location.replace('/library?tab=magazines');return;}$('#crumb').textContent=({indexer:'Search Archive',discover:'Discover','public-domain':'Public domain',library:'My Library','whats-new':'What’s New',files:'Files',downloads:'Downloads',sources:'My Sources',settings:'Settings',issues:'Issue',about:'About','source-catalog':'Catalog'})[navView]||'Workspace';if(root==='about'){c.replaceChildren($('#aboutContent').content.cloneNode(true));return}if(root==='files'){if(parts[1]==='snapshots')webSnapshots(c);else renderFilesPage(c);return}if(root==='whats-new'){whatsNew(c);return}if(root==='indexer'){indexView();return}if(root==='public-domain'&&parts[1]==='search'){c.innerHTML=remoteView();return}if(isGroup){c.innerHTML=groupView();if(libraryOverview)watchLibraryCoverScan();if(discoveryOverview||libraryOverview)$('#cards')?.insertAdjacentHTML('afterend','<div class="formactions"><button id="overviewMore" type="button" hidden onclick="showMoreTitles()"></button></div>');if($('#search')){if($('#decade')){$('#decade').value=decade;$('#decade').onchange=ev=>{decade=ev.target.value;renderCards()}}$('#sort').value=sort;$('#sort').onchange=ev=>{sort=ev.target.value;titleLimit=overviewPageSize;if(discoveryOverview){discoverSummaries=null;searchRequest?.abort();void lookupIssues(++searchToken)}renderCards()};$('#search').oninput=ev=>{
  query=ev.target.value;matches=null;
  const token=++searchToken;
  titleLimit=overviewPageSize;libraryQueryResult=null;if(discoveryOverview)discoverSummaries=null;
@@ -1783,7 +1911,7 @@ const scope=missingLibraryPage?'meta':libraryOverview?'library-titles':(zipImpor
  root==='downloads'?'downloads':root==='whats-new'?'updates':
  root==='files'?'files':root==='issues'&&id?'issue':
  root==='library'?'library':discoveryOverview?'meta':isGroup?(id?'publication':publicOverview?'public':'discover'):'meta';
-const stateParams=new URLSearchParams({scope,item:id||0});
+const stateParams=new URLSearchParams({scope,item:id||0,compact_jobs:"true"});
 if(scope==='files'||scope==='updates')stateParams.set('fast_overviews','true');
 if(scope==='files'){
  const fileParams=new URLSearchParams(location.search);
@@ -1827,10 +1955,6 @@ async function lookupIssues(token,page=1){
    const summary=await api('/discover-titles?'+new URLSearchParams({q:query.trim(),titles_only:discoverTitlesOnly,page,order:sort,...(/^\d{1,12}$/.test(new URLSearchParams(location.search).get('source_id')||'')?{source_id:new URLSearchParams(location.search).get('source_id')}:{})}),'GET',undefined,controller.signal);
    if(token===searchToken){
     const fresh=summary.titles;
-    if(page>1&&summary.page&&discoverSummaries){
-     const seen=new Set(discoverSummaries.titles.map(row=>row.id));
-     summary.titles=[...discoverSummaries.titles,...fresh.filter(row=>!seen.has(row.id))];
-    }
     discoverSummaries=summary;renderCards();
     if(summary.page)void enrichDiscoverArt(fresh,token,controller.signal);
    }
@@ -1846,6 +1970,13 @@ async function lookupIssues(token,page=1){
   if(token===searchToken){matches=new Set(ids);renderCards()}
  }catch(err){if(err.name!=='AbortError'&&!signingIn)toast(err.message)}
 }
+window.rdmDiscoverGoToPage=async function(page){
+ if(!discoveryOverview||!discoverSummaries||!Number.isSafeInteger(page)||page<1||page>Math.max(1,Number(discoverSummaries.pages)||Math.ceil(Number(discoverSummaries.matches??discoverSummaries.titles.length)/overviewPageSize)))return false;
+ clearTimeout(searchDelay);searchRequest?.abort();
+ const token=++searchToken;
+ await lookupIssues(token,page);
+ return token===searchToken&&Number(discoverSummaries?.page)===page;
+};
 let refreshing=null,pollTimer,polling=false,lastSnapshot=0,failures=0;
 function updateBadges(snapshot){
  const count=Number(snapshot.library_count||0);
@@ -1861,6 +1992,7 @@ function refresh(){
   try{
    if(!ready&&discoveryOverview){if(!$('#cards'))render();void lookupIssues(++searchToken)}
    const next=await api('/state?'+stateParams);
+   if(scope!=='downloads'&&scope!=='updates')next.jobs=next.active_jobs||[];
    data=next;lastSnapshot=Date.now();
    updateBadges(next);
    if(!ready){ready=true;if(!discoveryOverview||!$('#cards'))render()}
@@ -1903,16 +2035,15 @@ async function poll(){
  try{
   if(!ready){await refresh();return}
   const current=data,requestEpoch=inlineDownloadEpoch;
-  const snapshot=await api('/activity'+(section==='settings'?'?scan=true':''));
+  const snapshot=await api('/activity?'+new URLSearchParams({scan:section==='settings',compact_jobs:scope!=='downloads'}));
   updateBadges(snapshot);
   if(refreshing||data!==current||requestEpoch!==inlineDownloadEpoch)return;
   const stale=(dependencies[discoveryOverview?'discover':scope]||[]).some(key=>snapshot.revisions[key]!==data.revisions[key]);
   if(stale&&(!isLarge||Date.now()-lastSnapshot>=30000)){
    await refresh();
   }else{
-   const compare=scope==='downloads'?jobs=>JSON.stringify(jobs.map(j=>[j.id,j.status,Boolean(j.stopping)])):inlineIssuePage?jobs=>JSON.stringify(jobs.map(j=>j.issue_id)):jobProgress;
-   const before=compare(data.active_jobs),after=compare(snapshot.active_jobs);
-   const pauseChanged=data.download_paused!==snapshot.download_paused;
+   const compare=inlineIssuePage?jobs=>JSON.stringify(jobs.map(j=>j.issue_id)):jobProgress;
+   const changed=scope!=='downloads'&&compare(data.active_jobs)!==compare(snapshot.active_jobs);
    data.active_jobs=snapshot.active_jobs;
    data.daily_scan=snapshot.daily_scan;
    data.download_paused=snapshot.download_paused;
@@ -1920,15 +2051,10 @@ async function poll(){
    data.folder=snapshot.folder;
    if(scope==='downloads'){
     data.jobs=[...snapshot.active_jobs.filter(j=>!id||j.id===id),...data.jobs.filter(j=>!active(j))];
-    if(before!==after||pauseChanged)render();
-    else{
-     for(const j of snapshot.active_jobs)if(j.status==='downloading'||j.status==='processing')paintMagazineProgress(j);
-     paintMagazineSpeed();
-     syncMagazineProgress();
-    }
+    downloadsView($('#content'));
    }else if(scope!=='updates'){
     data.jobs=snapshot.active_jobs;
-    if(before!==after){
+    if(changed){
      if(isGroup&&id)renderCards();
      else if(scope==='issue'&&!mode)render();
      else if(root==='indexer'&&!parts[1])loadIndex();
@@ -2262,8 +2388,10 @@ async function importZipView(c){
 
 
 async function manualPdfView(c){
- const pid=new URLSearchParams(location.search).get('publication')||'';
+ const params=new URLSearchParams(location.search), pid=params.get('publication')||'';
  const existing=/^[1-9][0-9]{0,8}$/.test(pid);
+ const iid=existing&&/^[1-9][0-9]{0,11}$/.test(params.get('missing')||'')?params.get('missing'):'';
+ const missingBack='/library/missing?'+new URLSearchParams({title:pid,...(params.get('extras')==='1'?{issues:'extras'}:{})});
  c.innerHTML=heading('MY LIBRARY',existing?'Add missing issue':'Add PDF',
    existing?'Upload a PDF you already have, or add a direct PDF URL.':'Add a direct PDF URL.')+
   '<form id="issueForm" class="zip-fields"><label>Magazine title<input name="publication" required '+(existing?'readonly':'')+'></label>'+
@@ -2273,7 +2401,7 @@ async function manualPdfView(c){
   '<label id="pdfUploadField">PDF file<input name="pdf" type="file" accept=".pdf,application/pdf"><small>Up to 256 MiB in this preview.</small></label>'+
   '<label id="pdfUrlField">Direct PDF URL<input name="url" type="url" maxlength="2048"></label>'+
   '<p id="pdfFolder" class="small"></p><p id="pdfEntryStatus" role="status"></p><div class="formactions">'+
-  link(existing?'/library/'+Number(pid):'/library','Cancel')+'<button type="submit" class="primary" disabled>Add issue</button></div></form>';
+  link(iid?missingBack:existing?'/library/'+Number(pid):'/library','Cancel')+'<button type="submit" class="primary" disabled>Add issue</button></div></form>';
  const form=$('#issueForm'), button=form.querySelector('button.primary'), status=$('#pdfEntryStatus');
  function toggle(){
   const upload=form.elements.method.value==='upload';
@@ -2290,6 +2418,14 @@ async function manualPdfView(c){
    const magazine=state.publications.find(x=>x.id===Number(pid));
    if(!magazine)throw Error('Magazine title not found.');
    form.elements.publication.value=magazine.name;
+   if(iid){
+    const candidate=await api('/library/issues/'+iid+'/pdf-target');
+    if(candidate.publication_id!==Number(pid))throw Error('That issue belongs to another magazine.');
+    form.elements.title.value=candidate.title;form.elements.title.readOnly=true;
+    form.elements.date.value=candidate.date;form.elements.date.readOnly=true;
+    form.elements.method.value='upload';form.elements.method.disabled=true;form.elements.method.closest('label').hidden=true;
+    toggle();form.elements.title.required=false;
+   }
  }catch(err){status.textContent=err.message;return}
  button.disabled=false;
  form.onsubmit=async ev=>{
@@ -2303,7 +2439,7 @@ async function manualPdfView(c){
     const file=form.elements.pdf.files[0];if(!file)throw Error('Choose a PDF file.');
     const r=await fetch('/api/library/issues/upload',{method:'POST',body:file,headers:{
      'Content-Type':'application/pdf','X-Import-Title':encodeURIComponent(title),
-     'X-Import-Date':date,'X-Import-Publication':pid}});
+     'X-Import-Date':date,'X-Import-Publication':pid,...(iid?{'X-Catalog-Issue':iid}:{})}});
     if(r.status===401){location.assign('/login');return}
     const result=await r.json().catch(()=>({}));
     if(!r.ok)throw Error(typeof result.detail==='string'?result.detail:'Could not upload this PDF.');
@@ -2311,7 +2447,10 @@ async function manualPdfView(c){
    }else{
     item=await api('/issues','POST',{publication:form.elements.publication.value,title,date,url:form.elements.url.value.trim()});
    }
-   location.href='/issues/'+Number(item.id);
+   if(iid){
+    if(Number(item.id)!==Number(iid))throw Error('RDM could not confirm the attachment matched this catalog issue.');
+    location.href=missingBack;
+   }else location.href='/issues/'+Number(item.id);
   }catch(err){status.textContent=err.message;button.disabled=false}
  };
 }

@@ -12,8 +12,8 @@ Reading Discovery Manager (RDM) is a self-hosted discovery, download, and librar
 
 | Discover | Insights | Downloads |
 | :---: | :---: | :---: |
-| [![Browse magazine covers](docs/images/rdm-gallery-discover.png)](docs/images/rdm-gallery-discover.png) | [![Library statistics and storage](docs/images/rdm-gallery-insights.png)](docs/images/rdm-gallery-insights.png) | [![Live download queue](docs/images/rdm-gallery-downloads.png)](docs/images/rdm-gallery-downloads.png) |
-| Browse magazines by title and category. | Track collection progress and storage. | Follow downloads in real time. |
+| [![Browse magazine covers](docs/images/rdm-gallery-discover.webp)](docs/images/rdm-gallery-discover.webp) | [![Library statistics and storage](docs/images/rdm-gallery-insights.webp)](docs/images/rdm-gallery-insights.webp) | [![Live download queue](docs/images/rdm-gallery-downloads.webp)](docs/images/rdm-gallery-downloads.webp) |
+| Browse magazines by title and category. | Track collection progress and storage. | Manage the queue and review download status. |
 
 *Click any screenshot to view it at full size.*
 
@@ -23,6 +23,8 @@ Reading Discovery Manager (RDM) is a self-hosted discovery, download, and librar
 > **For reading:** [Okular](https://okular.kde.org/) is a free, open-source desktop PDF reader for Windows and Linux. [Komga](https://komga.org/) is a self-hosted web app for reading PDFs in your browser.
 
 ## Main features
+
+- **Responsive workspace:** A compact [Mantine](https://mantine.dev/) interface with collapsible navigation, paginated magazine discovery, mobile list views and lightweight background requests.
 
 - **Magazine discovery:** Browse an expanding [public source catalog](https://itsnoted.github.io/RDM/), search by title or category, explore publication runs, and download individual issues or whole available collections.
 - **Over two million searchable free-book catalog entries:** Discover public-domain and open-access books from [Project Gutenberg](https://www.gutenberg.org/), [Wikisource](https://en.wikisource.org/), and [Open Library](https://openlibrary.org/). Search by title or author, download available unrestricted EPUBs with live byte and percentage progress, and read them in the built-in full-screen reader. Catalog totals change and may include overlapping works and editions; not every record has an EPUB.

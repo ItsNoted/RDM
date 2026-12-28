@@ -6,12 +6,14 @@ from hashlib import sha256
 from urllib.parse import urlparse, urljoin, unquote, parse_qs
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import requests, fitz
 from bs4 import BeautifulSoup
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.gzip import GZipMiddleware, DEFAULT_EXCLUDED_CONTENT_TYPES
 from pydantic import BaseModel, Field
 from sources import PRESETS
 import archives
@@ -77,6 +79,7 @@ lock = threading.RLock()
 cancels = {}
 pending_downloads = {}
 running_downloads = set()
+running_download_hosts = {}
 # Byte telemetry is ephemeral. The job DB records only state changes and final sizes.
 download_progress = {}
 download_progress_lock = threading.Lock()
@@ -178,6 +181,19 @@ def add_pack_entries(c, starter_only=False, queue_initial=False, entries=None, b
         queued += row.rowcount * int(pending)
     return added, queued
 
+def recover_bulk_initial_scans(c):
+    # Bulk catalog entries used to bypass their initial scan. Queue only
+    # enabled, never-attempted, empty sources that have a supported scanner.
+    skipped=tuple(sorted(initial_scan.SKIP_KINDS))
+    return c.execute(
+        "UPDATE sources SET status='Queued',initial_scan_pending=1,scan_retry_at=0,scan_retry_count=0 "
+        "WHERE enabled=1 AND bulk_catalog_added=1 AND coalesce(last_scan,'')='' "
+        "AND status='Ready' AND initial_scan_pending=0 "
+        "AND kind NOT IN (" + ','.join('?' for _ in skipped) + ") "
+        "AND NOT EXISTS(SELECT 1 FROM issues WHERE source_id=sources.id)",
+        skipped).rowcount
+
+
 def init():
     with connect(DB) as c:
         c.executescript('''CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE IF NOT EXISTS sources(id INTEGER PRIMARY KEY,name TEXT,url TEXT UNIQUE,kind TEXT,last_scan TEXT DEFAULT '',status TEXT DEFAULT 'Ready'); CREATE TABLE IF NOT EXISTS issues(id INTEGER PRIMARY KEY,source_id INTEGER,publication TEXT,title TEXT,date TEXT,url TEXT UNIQUE,cover TEXT,page TEXT,description TEXT,local_path TEXT DEFAULT '',size INTEGER DEFAULT 0,pages INTEGER DEFAULT 0,body TEXT DEFAULT ''); CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,issue_id INTEGER,status TEXT,received INTEGER DEFAULT 0,total INTEGER DEFAULT 0,speed REAL DEFAULT 0,error TEXT DEFAULT '',destination TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);''')
@@ -190,6 +206,8 @@ def init():
             if column not in {col[1] for col in c.execute('PRAGMA table_info(sources)')}:
                 c.execute(f'ALTER TABLE sources ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0')
         auto_downloads.migrate(c)
+        if 'rate_limit_attempts' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
+            c.execute('ALTER TABLE jobs ADD COLUMN rate_limit_attempts INTEGER NOT NULL DEFAULT 0')
         if 'retry_state' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
             c.execute('ALTER TABLE jobs ADD COLUMN retry_state INTEGER NOT NULL DEFAULT 0')
         if 'history_hidden' not in {col[1] for col in c.execute('PRAGMA table_info(jobs)')}:
@@ -247,6 +265,7 @@ def init():
         c.execute("UPDATE sources SET status='Scan interrupted; scan again' WHERE initial_scan_pending=0 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET status='Queued' WHERE initial_scan_pending=1 AND enabled=1 AND status IN ('Scanning','Queued')")
         c.execute("UPDATE sources SET initial_scan_pending=0 WHERE initial_scan_pending=1 AND (enabled=0 OR status<>'Queued')")
+        recover_bulk_initial_scans(c)
         c.execute('INSERT OR IGNORE INTO settings VALUES("folder",?)',(str(ROOT),))
     fresh_install = False
     with connect(DB) as c:
@@ -282,13 +301,58 @@ queue_paused=bool(sql("SELECT value FROM settings WHERE key='download_paused' AN
 stored_limit = sql("SELECT value FROM settings WHERE key='download_parallelism'", one=True)
 download_parallelism = int(stored_limit['value']) if stored_limit and stored_limit['value'] in {'1','2','3'} else 1
 
+def download_host(url):
+    try:
+        return (urlparse(url or '').hostname or '').lower().removeprefix('www.')
+    except ValueError:
+        return ''
+
+
+def rate_limit_delay(retry_after, attempts, now):
+    # Retry-After can be a number of seconds or an HTTP date.
+    # Never shorten the upstream requested wait; back off on repeat failures.
+    fallback = min(3600, 300 * (2 ** min(4, max(0, attempts - 1))))
+    try:
+        header = str(retry_after or '').strip()
+        delay = float(header) if header.isdigit() else parsedate_to_datetime(header).timestamp() - now
+        if delay >= 0:
+            return max(fallback, delay)
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return fallback
+
+
+def load_download_host_cooldowns():
+    row = sql("SELECT value FROM settings WHERE key='download_host_cooldowns'",one=True)
+    try:
+        saved=json.loads(row['value']) if row else {}
+        now=time.time()
+        return {str(host):float(until) for host,until in saved.items() if float(until)>now}
+    except (ValueError,TypeError,AttributeError):
+        return {}
+
+
+download_host_cooldowns=load_download_host_cooldowns()
+
+
+def next_download_job(pending, busy_hosts, cooldowns, now):
+    # Honor the configured global parallelism; only a real rate limit gates a host.
+    # Hosts in cooldown never block work for other hosts.
+    return next((jid for jid,(_,_,host) in pending.items()
+                 if cooldowns.get(host,0)<=now),None)
+
+
 def dispatch_downloads():
-    """Admit the oldest jobs while holding queue_gate's shared lock."""
+    """Admit eligible oldest jobs while holding queue_gate's shared lock."""
     while not queue_paused and pending_downloads and len(running_downloads) < download_parallelism:
-        jid = next(iter(pending_downloads))
-        iid, dest = pending_downloads.pop(jid)
+        jid=next_download_job(pending_downloads,set(running_download_hosts.values()),download_host_cooldowns,time.time())
+        if jid is None:
+            return
+        iid,dest,host=pending_downloads.pop(jid)
         running_downloads.add(jid)
-        pool.submit(run_download, jid, iid, dest, cancels[jid])
+        running_download_hosts[jid]=host
+        pool.submit(run_download,jid,iid,dest,cancels[jid])
+
 
 def run_download(jid, iid, dest, event):
     try:
@@ -296,21 +360,53 @@ def run_download(jid, iid, dest, event):
     finally:
         with queue_gate:
             running_downloads.discard(jid)
-            cancels.pop(jid, None)
+            running_download_hosts.pop(jid,None)
+            if jid in pending_downloads and event.is_set():
+                pending_downloads.pop(jid,None)
+                update_job(jid,status='cancelled',retry_state=0,error='',speed=0)
+            if jid not in pending_downloads:
+                cancels.pop(jid, None)
             dispatch_downloads()
+
 
 def schedule_download(jid, iid, dest):
     with queue_gate:
-        cancels[jid] = threading.Event()
-        pending_downloads[jid] = (iid, dest)
+        item=sql('SELECT url FROM issues WHERE id=?',(iid,),True)
+        cancels[jid]=threading.Event()
+        pending_downloads[jid]=(iid,dest,download_host(item['url'] if item else ''))
         dispatch_downloads()
+
+
+def defer_rate_limited_download(jid,iid,dest,err):
+    # Called under queue_gate, after any incomplete file was cleaned up.
+    response=getattr(err,'response',None)
+    if response is None or response.status_code!=429:
+        return False
+    host=running_download_hosts.get(jid,'')
+    actual=download_host(getattr(response,'url',''))
+    row=sql('SELECT rate_limit_attempts FROM jobs WHERE id=?',(jid,),True)
+    attempts=int(row['rate_limit_attempts'] or 0)+1
+    now=time.time()
+    until=now+rate_limit_delay(response.headers.get('Retry-After'),attempts,now)
+    for h in {host,actual}-{''}:
+        download_host_cooldowns[h]=max(download_host_cooldowns.get(h,0),until)
+    # Persist across service restarts. Do not revive already-failed jobs.
+    live={h:t for h,t in download_host_cooldowns.items() if t>now}
+    sql("INSERT OR REPLACE INTO settings(key,value) VALUES('download_host_cooldowns',?)",(json.dumps(live),))
+    if attempts<=3:
+        update_job(jid,status='queued',rate_limit_attempts=attempts,received=0,total=0,speed=0,error='')
+        pending_downloads[jid]=(iid,dest,host)
+    else:
+        update_job(jid,status='failed',rate_limit_attempts=attempts,retry_state=2,received=0,total=0,speed=0,
+                   error='Source rate limit persisted after three delayed retries. Retry later.')
+    return True
 
 
 def restore_paused_downloads():
     # Reconstitute all pending work in original admission order. Pausing is
     # persisted independently and dispatch_downloads respects that setting.
     with queue_gate:
-        for job in sql("""SELECT j.id,j.issue_id,j.destination,i.local_path,i.catalog_only
+        for job in sql("""SELECT j.id,j.issue_id,j.destination,i.local_path,i.catalog_only,i.url
                          FROM jobs j LEFT JOIN issues i ON i.id=j.issue_id
                          WHERE j.status='queued' ORDER BY j.id"""):
             jid=job['id']
@@ -324,7 +420,7 @@ def restore_paused_downloads():
                 update_job(jid,status='complete',received=size,total=size,speed=0,error='')
                 continue
             cancels[jid]=threading.Event()
-            pending_downloads[jid]=(job['issue_id'],job['destination'])
+            pending_downloads[jid]=(job['issue_id'],job['destination'],download_host(job['url']))
         dispatch_downloads()
 
 
@@ -338,7 +434,7 @@ def reserve_failed_magazines(*, manual=False):
                             AND (n.id>j.id OR n.status IN ('queued','downloading','processing')))
             ORDER BY j.id""",(int(manual),)).fetchall()
         rows=[(jid,iid,dest) for jid,iid,dest,path in rows if not path or not Path(path).is_file()]
-        c.executemany("""UPDATE jobs SET retry_state=2,status='queued',received=0,total=0,speed=0,error=''
+        c.executemany("""UPDATE jobs SET retry_state=2,status='queued',rate_limit_attempts=0,received=0,total=0,speed=0,error=''
                          WHERE id=?""",((r[0],) for r in rows))
     return rows
 
@@ -346,6 +442,7 @@ def retry_drained_downloads():
     # States: 0 = legacy/ineligible, 1 = first attempt, 2 = retry reserved or used.
     # Ordinary work always runs before retry reservations.
     with queue_gate:
+        dispatch_downloads()
         if queue_paused or pending_downloads or running_downloads:
             return
         if sql("SELECT 1 FROM jobs WHERE status IN ('queued','downloading','processing') LIMIT 1",one=True):
@@ -626,6 +723,8 @@ def download(jid, iid, dest, event):
         with queue_gate:
             if event.is_set() or isinstance(err,InterruptedError):
                 update_job(jid,status='cancelled',retry_state=0,error=cleanup_error,received=received,total=total,speed=0)
+            elif not cleanup_error and defer_rate_limited_download(jid,iid,dest,err):
+                pass
             else:
                 update_job(jid,status='failed',error=cleanup_error or str(err)[:400],received=received,total=total,speed=0)
     finally:
@@ -1189,6 +1288,9 @@ async def mdm_lifespan(_app):
 
 app=FastAPI(title='Reading Discovery Manager',lifespan=mdm_lifespan)
 app.middleware('http')(auth.middleware)
+# Compress text/JSON assets on the wire without buffering PDF transfers or real-time SSE.
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=3,
+                   exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES,'application/pdf','application/octet-stream'))
 import web_snapshots
 WEB_SNAPSHOT_SOCKET = os.environ.get('RDM_WEB_SNAPSHOT_SOCKET', '')
 web_snapshots.register(app, DATA, WEB_SNAPSHOT_SOCKET)
@@ -1276,6 +1378,7 @@ library_insights.register(app, DATA, sql)
 
 ACTIVE_JOBS_SQL = "jobs.history_hidden=0 AND jobs.status IN ('queued','downloading','processing')"
 JOB_ROWS = "SELECT jobs.*,issues.title,issues.publication FROM jobs JOIN issues ON issues.id=jobs.issue_id"
+COMPACT_JOB_ROWS = "SELECT jobs.id,jobs.issue_id,jobs.status,jobs.received,jobs.total,jobs.speed FROM jobs JOIN issues ON issues.id=jobs.issue_id"
 ISSUE_COLUMNS = "id,source_id,publication,publication_id,title,date,url,cover,page,description,local_path,size,pages,catalog_only,rights,free"
 LIST_COLUMNS = "id,source_id,publication,publication_id,title,date,cover,description,local_path,size,catalog_only,rights,free"
 SCOPES = {'full','meta','index','sources','source','discover','public','publication','library','files','issue','downloads','updates','library-titles'}
@@ -1322,6 +1425,10 @@ def magazine_job_status(rows):
     for job in rows:
         if job['status']=='downloading' and job['id'] in samples:
             job.update(samples[job['id']])
+        pending=pending_downloads.get(job['id'])
+        if job['status']=='queued' and pending:
+            until=download_host_cooldowns.get(pending[2],0)
+            if until>time.time():job['rate_limit_until']=until
         event=cancels.get(job['id'])
         if event is not None and event.is_set() and job['status'] in ('queued','downloading','processing'):
             job['stopping']=True
@@ -1329,14 +1436,14 @@ def magazine_job_status(rows):
     return rows
 
 
-def view_activity(scan=False):
+def view_activity(scan=False, compact_jobs=False):
     revisions={row['name']: row['revision'] for row in sql('SELECT name,revision FROM view_revisions')}
     # Cover generation writes files independently of the issue metadata.
     revisions['covers']=str(cover_view_epoch())
     return dict(revisions=revisions,daily_scan=daily_scanner.status() if scan else {},download_paused=queue_paused,
                 folder=str(ROOT),
                 library_count=sql("SELECT count(*) AS n FROM issues WHERE local_path<>''",one=True)['n'],
-                active_jobs=magazine_job_status(sql(JOB_ROWS+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC')))
+                active_jobs=magazine_job_status(sql((COMPACT_JOB_ROWS if compact_jobs else JOB_ROWS)+' WHERE '+ACTIVE_JOBS_SQL+' ORDER BY jobs.id DESC')))
 
 
 @app.get('/api/jobs/progress')
@@ -1360,8 +1467,8 @@ async def stream_download_progress(request: Request):
 
 
 @app.get('/api/activity')
-def activity(scan:bool=False):
-    return view_activity(scan)
+def activity(scan:bool=False, compact_jobs:bool=False):
+    return view_activity(scan,compact_jobs)
 
 
 def catalog_bell_snapshot():
@@ -1819,11 +1926,11 @@ def indexed_files_page(folder, page):
 
 @app.get('/api/state')
 def state(compact:bool=False, about:int=0, scope:str='full', item:int=0,
-          fast_overviews:bool=False, folder:str='', file_page:int=1):
+          fast_overviews:bool=False, folder:str='', file_page:int=1, compact_jobs:bool=False):
     if scope not in SCOPES:
         raise HTTPException(400,'Unknown state scope')
     legacy=scope=='full'
-    header=view_activity(legacy or scope=='meta')
+    header=view_activity(legacy or scope=='meta',compact_jobs and not legacy)
     where,args=issue_scope(scope,item)
     fast=fast_overviews and scope in ('files','updates')
     issues=[]
@@ -1890,7 +1997,7 @@ def state(compact:bool=False, about:int=0, scope:str='full', item:int=0,
         jobs=sql(JOB_ROWS+" WHERE jobs.history_hidden=0 AND jobs.status='complete'"
                  " ORDER BY coalesce(nullif(jobs.completed_at,''),jobs.created) DESC,jobs.id DESC LIMIT 30")
     else:
-        jobs=header['active_jobs']
+        jobs=[] if compact_jobs and not legacy else header['active_jobs']
     library_overview = {'library_titles':cached_library_overview(overview_revision())} if scope=='library-titles' else {}
     quick = {}
     if fast and scope=='files':
@@ -2309,6 +2416,19 @@ def source_cover_choices():
     return covers
 
 
+@lru_cache(maxsize=2)
+def cached_source_cover_choices(_revision):
+    return source_cover_choices()
+
+
+@lru_cache(maxsize=2)
+def cached_source_years(_revision, current_year):
+    return {row['source_id']:row['year'] for row in sql(
+        "SELECT source_id, max(CAST(substr(date,1,4) AS INTEGER)) AS year FROM issues "
+        "WHERE source_id IS NOT NULL AND (date GLOB '[0-9][0-9][0-9][0-9]' OR date GLOB '[0-9][0-9][0-9][0-9]-*') "
+        "AND CAST(substr(date,1,4) AS INTEGER) BETWEEN 1000 AND ? GROUP BY source_id", (current_year+1,))}
+
+
 public_catalog_counts = catalog_counts.Cache(fetch)
 public_catalog_art = catalog_art.Cache(fetch)
 
@@ -2332,13 +2452,11 @@ async def source_catalog_enrichment():
 def source_catalog(defer_remote:bool=False):
     configured = {row['url']:row['id'] for row in sql('SELECT id,url FROM sources')}
     current_year=datetime.now(timezone.utc).year
-    known_years={row['source_id']:row['year'] for row in sql(
-        "SELECT source_id, max(CAST(substr(date,1,4) AS INTEGER)) AS year FROM issues "
-        "WHERE source_id IS NOT NULL AND (date GLOB '[0-9][0-9][0-9][0-9]' OR date GLOB '[0-9][0-9][0-9][0-9]-*') "
-        "AND CAST(substr(date,1,4) AS INTEGER) BETWEEN 1000 AND ? GROUP BY source_id", (current_year+1,))}
+    revision=overview_revision()
+    known_years=cached_source_years(revision,current_year)
     items = []
     entries=catalog_entries()
-    covers=source_cover_choices()
+    covers=cached_source_cover_choices(revision)
     public_art = {} if defer_remote else public_catalog_art.get()
     normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
     for key,x in entries.items():
@@ -2433,11 +2551,12 @@ def add_all_catalog_sources(x:CatalogAddAllIn):
         raise HTTPException(409,'The catalog changed. Refresh it before adding sources.')
     with connect(DB) as c:
         c.execute('BEGIN IMMEDIATE')
-        added,_=add_pack_entries(c,entries=(entries[key] for key in keys),bulk_catalog=True)
+        added,queued=add_pack_entries(c,queue_initial=True,entries=(entries[key] for key in keys),bulk_catalog=True)
         configured=dict(c.execute('SELECT url,id FROM sources'))
         normalized={catalog_feed.url_key(u):sid for u,sid in configured.items()}
         source_ids={key:configured_catalog_id(entries[key],configured,normalized) for key in keys}
-    return {'added':added,'source_ids':source_ids}
+    if queued: initial_scanner.notify()
+    return {'added':added,'queued':queued,'source_ids':source_ids}
 
 @app.post('/api/sources/catalog/{key}')
 def add_catalog_source(key:str):

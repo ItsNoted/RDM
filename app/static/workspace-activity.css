@@ -125,6 +125,16 @@ body>aside>.brand:has(>.rdm-side-imprint){margin:0 3px 17px;padding:0 0 21px;bor
  .rdm-side-fullname{text-align:left;font-size:8px;letter-spacing:.19px}
 }
 
+
+/* Magazine download meters track observed bytes, not estimated future progress. */
+.transfer-page .magazine-transfer-meter{grid-column:1/-1;width:100%;height:7px;margin:5px 0 2px;border-radius:999px;overflow:hidden;background:#39444a;color:var(--accent)}
+.magazine-transfer-meter>span{display:block;width:100%;height:100%;border-radius:inherit;background:currentColor;transform-origin:left;transform:scaleX(var(--download-fraction,0));transition:transform .18s linear}
+.magazine-transfer-meter.resetting>span{transition:none}
+.magazine-transfer-meter.indeterminate>span{width:30%;transform:translateX(-100%);transition:none;animation:rdm-download-sweep 1.4s ease-in-out infinite}
+@keyframes rdm-download-sweep{to{transform:translateX(335%)}}
+@media(prefers-reduced-motion:reduce){.magazine-transfer-meter>span{transition:none}.magazine-transfer-meter.indeterminate>span{animation:none;transform:none}}
+@media(forced-colors:active){.transfer-page .magazine-transfer-meter{background:Canvas;color:Highlight;border:1px solid GrayText;forced-color-adjust:none}}
+
 /* Keep all library formats in a compact, single-row segmented control. */
 .library-shared-head:not(.sources-shared-head) .library-switch{
  display:inline-grid; grid-template-columns:repeat(3,max-content);
@@ -149,4 +159,13 @@ body>aside>.brand:has(>.rdm-side-imprint){margin:0 3px 17px;padding:0 0 21px;bor
 }
 @media(max-width:380px){
  .library-shared-head:not(.sources-shared-head) .library-switch>a>svg{display:none}
+}
+
+/* Magazine-only catalog: preserve controls before result cards after tab removal. */
+@media(min-width:1050px){
+ .source-pack-page:has(>.source-catalog-updatebar):not(:has(>.comic-tabs))>.source-filter-row{grid-area:2 / 1 / 3 / -1}
+ .source-pack-page:has(>.source-catalog-updatebar):not(:has(>.comic-tabs))>.source-catalog-updatebar{grid-area:3 / 1 / 4 / -1}
+ .source-pack-page:has(>.source-catalog-updatebar):not(:has(>.comic-tabs))>.source-catalog-results-status{grid-area:4 / 1 / 5 / -1}
+ .source-pack-page:has(>.source-catalog-updatebar):not(:has(>.comic-tabs))>.source-catalog-empty{grid-area:5 / 1 / 6 / -1}
+ .source-pack-page:has(>.source-catalog-updatebar):not(:has(>.comic-tabs))>.source-pack-results{grid-area:6 / 1 / 7 / -1}
 }

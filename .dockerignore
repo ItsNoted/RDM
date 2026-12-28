@@ -14,3 +14,6 @@
 !app/static/licensed-catalog-covers/*.webp
 !app/static/starter-magazine-covers/
 !app/static/starter-magazine-covers/*.webp
+
+!app/static/rdm-mantine/
+!app/static/rdm-mantine/**

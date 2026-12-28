@@ -26,7 +26,7 @@
   const started=Date.now(), controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),10000);
   try {
-   const state=await read('/api/activity',controller.signal);
+   const state=await read('/api/activity?compact_jobs=true',controller.signal);
    if (!Array.isArray(state.active_jobs)) throw Error('Invalid response');
    if ((window.__rdmBadgeUpdated||0)>started) return; // A newer page poll won.
    jobs.textContent=String(state.active_jobs.length);
@@ -75,10 +75,15 @@
  archivedNav?.remove();
  const searchNav = document.querySelector('#nav [data-view="indexer"] span');
  if(searchNav)searchNav.textContent='Search Archive';
+ const about=document.getElementById('aboutContent')?.content;
+ const searchAbout=about?.querySelector('a[href="/indexer"]');
+ if(searchAbout)searchAbout.textContent='Search Archive';
+ const pdAbout=about?.querySelector('a[href="/public-domain"]');
+ if(pdAbout){pdAbout.href='/admin/sources/catalog?status=public-domain';const dd=pdAbout.closest('dt')?.nextElementSibling;if(dd)dd.textContent='Use the Public domain only filter in Catalog to browse verified public-domain sources.';}
  if (location.pathname === '/insights') return;
  if (document.documentElement.dataset.comics === 'true') return;
  const script = document.createElement('script');
- script.src = '/static/app.js?v=magazines-books-1';
+ script.src = '/static/app.js?v=rdm-mantine-dec28-release-4';
  script.addEventListener('error', () => {
   const content = document.querySelector('#content');
   if (content) content.textContent = 'RDM did not finish loading. Refresh to try again.';

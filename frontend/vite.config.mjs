@@ -1,0 +1,2 @@
+import {defineConfig} from "vite";
+export default defineConfig({base:"/static/rdm-mantine/",build:{outDir:"../app/static/rdm-mantine",emptyOutDir:true,minify:"esbuild",cssCodeSplit:false,rollupOptions:{input:"src/main.jsx",output:{entryFileNames:"rdm-shell.js",chunkFileNames:"chunks/[name]-[hash].js",assetFileNames:asset=>asset.name?.endsWith(".css")?"mantine.css":"assets/[name]-[hash][extname]"}}}});

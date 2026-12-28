@@ -7,7 +7,7 @@
   const brand = document.querySelector('body > aside > .brand');
   const aside = brand?.parentElement;
   const nav = aside?.querySelector('#nav');
-  if (header && brand && nav && typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function') {
+  if (!document.getElementById('rdm-mantine-root') && header && brand && nav && typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function') {
     const mobile = window.matchMedia('(max-width: 720px)');
     const icon = '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     const menu = document.createElement('button');
