@@ -1,7 +1,7 @@
 # Security status
 
-**Checked:** 2026-12-27 (Eastern)
+**Checked:** 2026-12-28 (Eastern)
 
-**Revision reviewed:** `main@3bac6c7f79e9d67ece281a8742208ca3ef879d85`
+**Revision reviewed:** `main@5502ed51471baae38fe595a929f769851b3da5a2`
 
-Gitleaks, Semgrep and fresh Trivy source/runtime scans ran; no new actionable scanner findings. Previously reviewed historical candidates and upstream Pillow/Debian vulnerabilities remain. One Semgrep rule timed out; runtime precedes catalog-only changes. No deployment.
+Gitleaks, Semgrep and fresh Trivy source/runtime scans ran; no newly confirmed actionable findings. Three previously reviewed historical candidates and upstream Pillow/Debian vulnerabilities remain; published runtime predates catalog-only changes. No deployment.
